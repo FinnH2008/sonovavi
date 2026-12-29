@@ -1,0 +1,236 @@
+/** PlaybackInfo: was die App mit welcher Datei anfangen kann. */
+import type {
+  MediaSourceInfo,
+  PlaybackInfoResponse,
+} from '@jellyfin/sdk/lib/generated-client/models';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { newId, normalizeId, NotFoundError } from '@sonovavi/core';
+import type { MediaFile } from '@sonovavi/db';
+import {
+  decideStream,
+  defaultTracks,
+  parseDeviceProfile,
+  sourceFiles,
+  sourceIdOf,
+  toMediaSource,
+  type DeviceProfile,
+  type StreamDecision,
+  type SubtitleDelivery,
+} from '@sonovavi/jellyfin';
+import type { AppContext } from '../context.js';
+import { findPlayable, trackPreferences } from './data.js';
+import { bodyOf, clientInfo, idParam, queryOf, subjectOf } from './http.js';
+import type { PlayState } from './state.js';
+
+interface Wishes {
+  maxBitrate?: number;
+  audioIndex?: number;
+  subtitleIndex?: number;
+  sourceId?: string;
+  profile?: DeviceProfile;
+  enableDirectPlay: boolean;
+  enableDirectStream: boolean;
+  enableTranscoding: boolean;
+  allowVideoStreamCopy: boolean;
+  allowAudioStreamCopy: boolean;
+}
+
+/** Körper vor Suchparameter, so macht es auch der Jellyfin-Server. */
+function wishesOf(request: FastifyRequest): Wishes {
+  const body = bodyOf(request);
+  const query = queryOf(request);
+  const read = (name: string): unknown => body[name] ?? query.str(name);
+  const number = (name: string) => {
+    const value = read(name);
+    return value === undefined || value === null || value === ''
+      ? undefined
+      : Number.isFinite(Number(value))
+        ? Number(value)
+        : undefined;
+  };
+  const flag = (name: string) =>
+    String(read(name) ?? 'true').toLowerCase() !== 'false';
+  const maxBitrate = number('maxstreamingbitrate');
+  const audioIndex = number('audiostreamindex');
+  const subtitleIndex = number('subtitlestreamindex');
+  const sourceId = read('mediasourceid');
+  const profile = parseDeviceProfile(body.deviceprofile);
+  return {
+    ...(maxBitrate && { maxBitrate }),
+    ...(audioIndex !== undefined && { audioIndex }),
+    ...(subtitleIndex !== undefined && { subtitleIndex }),
+    ...(typeof sourceId === 'string' &&
+      sourceId && { sourceId: normalizeId(sourceId) }),
+    ...(profile && { profile }),
+    enableDirectPlay: flag('enabledirectplay'),
+    enableDirectStream: flag('enabledirectstream'),
+    enableTranscoding: flag('enabletranscoding'),
+    allowVideoStreamCopy: flag('allowvideostreamcopy'),
+    allowAudioStreamCopy: flag('allowaudiostreamcopy'),
+  };
+}
+
+function transcodingUrl(input: {
+  itemId: string;
+  sourceId: string;
+  playSessionId: string;
+  deviceId: string;
+  token: string;
+  decision: StreamDecision;
+}): string {
+  const { decision } = input;
+  const hls = decision.hls;
+  const query = new URLSearchParams({
+    DeviceId: input.deviceId,
+    MediaSourceId: input.sourceId,
+    PlaySessionId: input.playSessionId,
+    api_key: input.token,
+    VideoCodec: hls?.video.codec ?? 'copy',
+    AudioCodec: hls?.audio.codec ?? 'copy',
+    ...(decision.audioIndex !== undefined && {
+      AudioStreamIndex: String(decision.audioIndex),
+    }),
+    ...(decision.subtitleIndex >= 0 && {
+      SubtitleStreamIndex: String(decision.subtitleIndex),
+      SubtitleMethod:
+        decision.subtitles.get(decision.subtitleIndex)?.method ?? 'Encode',
+    }),
+    TranscodeReasons: decision.reasons.join(','),
+  });
+  return `/videos/${input.itemId}/master.m3u8?${query.toString()}`;
+}
+
+export function playbackRoutes(
+  app: FastifyInstance,
+  ctx: AppContext,
+  state: PlayState,
+): void {
+  const handler = async (
+    request: FastifyRequest,
+  ): Promise<PlaybackInfoResponse> => {
+    const body = bodyOf(request);
+    const who = subjectOf(
+      ctx,
+      request,
+      typeof body.userid === 'string' ? body.userid : undefined,
+    );
+    const playable = await findPlayable(ctx, idParam(request), who.viewer);
+    if (!playable) throw new NotFoundError();
+    const { item, files } = playable;
+    const wishes = wishesOf(request);
+    const candidates = wishes.sourceId
+      ? files.filter(
+          (file) => sourceIdOf(item.id, file, files) === wishes.sourceId,
+        )
+      : sourceFiles(files);
+    const playSessionId = newId();
+    const info = clientInfo(request);
+    const token = info.token ?? '';
+    const remembered = ctx.store.watching.get(who.user.id, item.id);
+
+    const toSource = (file: MediaFile, first: boolean): MediaSourceInfo => {
+      const sourceId = sourceIdOf(item.id, file, files);
+      const defaults = defaultTracks(
+        file,
+        trackPreferences(who.user),
+        remembered && {
+          audio: remembered.audio_index,
+          subtitle: remembered.subtitle_index,
+        },
+      );
+      // Gewählte Spurnummern meinen nur die verlangte (oder erste) Datei.
+      const audioIndex = (first && wishes.audioIndex) || defaults.audio;
+      const subtitleIndex =
+        (first ? wishes.subtitleIndex : undefined) ?? defaults.subtitle;
+      const decision = decideStream(file, wishes.profile, {
+        ...(audioIndex !== undefined && { audioIndex }),
+        subtitleIndex,
+        ...(wishes.maxBitrate && { maxBitrate: wishes.maxBitrate }),
+        enableDirectPlay: wishes.enableDirectPlay,
+        enableDirectStream: wishes.enableDirectStream,
+        enableTranscoding: wishes.enableTranscoding,
+        allowVideoStreamCopy: wishes.allowVideoStreamCopy,
+        allowAudioStreamCopy: wishes.allowAudioStreamCopy,
+        canCopyVideo: ctx.playback.canCopyVideo(file.id),
+      });
+      const deliveries = new Map<number, SubtitleDelivery>(
+        [...decision.subtitles].map(([index, plan]) => [
+          index,
+          {
+            method: plan.method,
+            ...(plan.format && {
+              url: `/Videos/${item.id}/${sourceId}/Subtitles/${index}/0/Stream.${plan.format}?api_key=${token}`,
+            }),
+          },
+        ]),
+      );
+      const { hls } = decision;
+      state.remember(playSessionId, sourceId, {
+        userId: who.identity.user.id,
+        itemId: item.id,
+        reasons: decision.reasons,
+        subtitleIndex: decision.subtitleIndex,
+        playlistSubtitles: hls?.subtitlesInPlaylist
+          ? [...decision.subtitles]
+              .filter(([, plan]) => plan.method === 'Hls')
+              .map(([index]) => index)
+          : [],
+        ...(hls && {
+          plan: {
+            file,
+            ...(decision.audioIndex !== undefined && {
+              audioIndex: decision.audioIndex,
+            }),
+            video: hls.video,
+            audio: hls.audio,
+            segmentType: hls.segmentType,
+          },
+        }),
+      });
+      return {
+        ...toMediaSource(file, {
+          id: sourceId,
+          defaults: {
+            ...(decision.audioIndex !== undefined && {
+              audio: decision.audioIndex,
+            }),
+            subtitle: decision.subtitleIndex,
+          },
+          deliveries,
+        }),
+        // Ohne diese Angabe fragt die Weboberfläche Intro und Abspann gar nicht ab.
+        HasSegments: ctx.store.files.segments(file.id).length > 0,
+        SupportsDirectPlay: decision.directPlay,
+        SupportsDirectStream: decision.directStream,
+        SupportsTranscoding: decision.directPlay
+          ? wishes.enableTranscoding
+          : decision.transcoding,
+        ...(hls && {
+          TranscodingUrl: transcodingUrl({
+            itemId: item.id,
+            sourceId,
+            playSessionId,
+            deviceId: info.deviceId,
+            token,
+            decision,
+          }),
+          TranscodingSubProtocol: 'hls' as const,
+          TranscodingContainer: hls.segmentType,
+        }),
+      };
+    };
+
+    const sources = candidates.map((file, index) =>
+      toSource(file, index === 0),
+    );
+    state.grant(request.ip, item.id);
+    return {
+      MediaSources: sources,
+      PlaySessionId: playSessionId,
+      ...(sources.length === 0 && { ErrorCode: 'NoCompatibleStream' as const }),
+    };
+  };
+
+  app.get('/Items/:id/PlaybackInfo', handler);
+  app.post('/Items/:id/PlaybackInfo', handler);
+}

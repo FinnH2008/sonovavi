@@ -1,0 +1,74 @@
+.leinwand {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--saal);
+}
+.leinwand-licht {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      90vw 70vh at 78% -8%,
+      color-mix(in oklab, var(--licht-2) 62%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      70vw 60vh at 8% 104%,
+      color-mix(in oklab, var(--licht-3) 20%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(
+      color-mix(in oklab, var(--licht-1) 60%, var(--saal)),
+      var(--saal) 82%
+    );
+}
+.leinwand-bild {
+  position: absolute;
+  inset: 0;
+  opacity: calc(1 - var(--dim) * 0.84);
+  transition: opacity 600ms linear;
+  animation: leinwand-auf 1300ms var(--gleiten) both;
+  transform-origin: 60% 40%;
+  mask-image: linear-gradient(#000 52%, transparent 100%);
+}
+.leinwand-bild img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 22%;
+  filter: blur(calc(var(--dim) * 26px));
+  transition: filter 600ms linear;
+}
+/* Das Bild kommt gestaucht vom Film und wird auf der Leinwand entzerrt. */
+@keyframes leinwand-auf {
+  from {
+    clip-path: inset(0 0 0 100%);
+    transform: scaleX(1.22) scaleY(1.03);
+  }
+  to {
+    clip-path: inset(0);
+    transform: none;
+  }
+}
+.leinwand-schatten {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(8 7 10 / 78%),
+      rgb(8 7 10 / 30%) 42%,
+      transparent 68%
+    ),
+    linear-gradient(transparent 42%, rgb(8 7 10 / 72%) 84%, var(--saal));
+}
+@media (max-width: 760px) {
+  .leinwand-bild {
+    inset: 0 0 34% 0;
+  }
+  .leinwand-schatten {
+    background: linear-gradient(transparent 18%, var(--saal) 66%);
+  }
+}

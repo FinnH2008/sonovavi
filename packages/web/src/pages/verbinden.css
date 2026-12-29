@@ -1,0 +1,108 @@
+.verbinden {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 56px clamp(40px, 7vw, 120px);
+  padding: 0 var(--rand);
+}
+.verbinden-code,
+.verbinden-fertig {
+  display: grid;
+  flex: 0 1 520px;
+  justify-items: start;
+  gap: 16px;
+  min-height: 240px;
+  align-content: start;
+}
+.verbinden-felder {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 8px repeat(3, minmax(0, 1fr));
+  gap: clamp(6px, 1vw, 10px);
+  width: 100%;
+}
+/* Zwei Dreiergruppen lassen sich leichter ablesen. */
+.verbinden-felder input:nth-child(4) {
+  grid-column: 5;
+}
+.verbinden-felder input {
+  width: 100%;
+  min-width: 0;
+  height: clamp(64px, 8vw, 96px);
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  background: var(--flaeche);
+  font-size: clamp(30px, 3.6vw, 46px);
+  font-stretch: 122%;
+  font-weight: 760;
+  text-align: center;
+  caret-color: transparent;
+  transition:
+    background var(--kurz),
+    transform var(--mittel) var(--feder);
+}
+.verbinden-felder input:focus {
+  outline: none;
+  border-color: var(--leinwand);
+  background: var(--flaeche-hoch);
+  transform: scale(1.06);
+}
+.verbinden-felder input::selection {
+  background: transparent;
+  color: inherit;
+}
+.verbinden-felder[data-fehler] input {
+  border-color: var(--fehler);
+}
+.verbinden-fehler {
+  min-height: 1.45em;
+  color: var(--fehler);
+}
+.verbinden-haken {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--gut);
+  color: #0b0a0c;
+}
+.verbinden-fertig h2 {
+  font-size: clamp(34px, 4vw, 56px);
+}
+.verbinden-fertig p {
+  max-width: 42ch;
+  color: var(--text-2);
+  font-size: 18px;
+}
+.verbinden-fertig p strong {
+  color: var(--text);
+}
+.verbinden-hilfe {
+  display: grid;
+  flex: 1 1 360px;
+  gap: 14px;
+  max-width: 560px;
+  color: var(--text-2);
+}
+.verbinden-hilfe h2 {
+  color: var(--text);
+  font-size: 24px;
+}
+.verbinden-adresse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  color: var(--text);
+}
+.verbinden-adresse p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(22px, 2.4vw, 32px);
+  font-weight: 700;
+  user-select: all;
+}
+.verbinden-warnung {
+  color: var(--warnung);
+}

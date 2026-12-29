@@ -1,0 +1,103 @@
+.saaltuer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  padding: 10px var(--rand);
+}
+.saaltuer input {
+  width: min(100%, 5.2em);
+  padding: 0.08em 0.2em;
+  border: 0;
+  border-radius: 20px;
+  background: var(--flaeche);
+  font-size: clamp(64px, 12vw, 168px);
+  font-weight: 780;
+  font-stretch: 122%;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+.saaltuer input::placeholder {
+  color: rgb(246 241 233 / 14%);
+}
+.saaltuer input:focus {
+  outline: 3px solid var(--leinwand);
+}
+.saaltuer-hinweis {
+  padding: 24px var(--rand);
+  color: var(--text-3);
+}
+
+.foyer {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 100dvh;
+  padding: calc(var(--leiste) + 20px) var(--rand) 60px;
+  text-align: center;
+}
+.foyer-film {
+  font-size: 20px;
+  font-weight: 620;
+}
+.foyer-film span {
+  margin-left: 12px;
+  font-weight: 450;
+  color: var(--text-2);
+}
+.foyer h1 {
+  display: flex;
+  gap: 0.06em;
+  font-size: clamp(86px, 18vw, 270px);
+}
+/* Die Leinwand im Saal: die Lichtspur des Films, der gleich läuft. */
+.foyer-leinwand {
+  width: min(620px, 82vw);
+  height: 13px;
+  margin-top: 26px;
+  border-radius: 3px;
+  box-shadow: 0 26px 90px 14px
+    color-mix(in oklab, var(--licht-3) 46%, transparent);
+}
+.foyer-plaetze {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 12px clamp(8px, 1.4vw, 16px);
+  width: min(560px, 78vw);
+  margin-top: 58px;
+}
+.foyer-plaetze li {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 0.86;
+  border-radius: 42% 42% 22% 22%;
+  background: rgb(246 241 233 / 11%);
+  color: #0b0a0c;
+  font-size: 19px;
+  font-weight: 760;
+  transition: background var(--mittel);
+}
+.foyer-plaetze li[data-besetzt] {
+  animation: platz-nehmen 620ms var(--feder);
+}
+@keyframes platz-nehmen {
+  from {
+    transform: translateY(-26px) scale(0.8);
+  }
+}
+.foyer-leute {
+  margin-top: 22px;
+  color: var(--text-2);
+}
+.foyer-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 26px;
+}
+.foyer-knoepfe .knopf > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}

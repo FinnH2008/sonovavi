@@ -1,0 +1,604 @@
+import type {
+  Chapter,
+  CreditKind,
+  ExtraKind,
+  ImageKind,
+  ItemType,
+  LibraryKind,
+  Rating,
+  SegmentKind,
+  SegmentSource,
+} from './domain.js';
+
+/**
+ * Vertrag zwischen Server (`/api/*`) und Web-App. Zeiten sind Millisekunden,
+ * Zeitpunkte Unix-Millisekunden, Farben `#rrggbb`. Farbspuren sind
+ * Base64-kodierte RGB-Bytes.
+ */
+
+// Konten --------------------------------------------------------------------
+export const INTRO_MODES = ['always', 'daily', 'off'] as const;
+export const PREROLL_MODES = ['always', 'movies', 'off'] as const;
+
+export interface Preferences {
+  /** Vorspann beim Öffnen der App. */
+  introOnStart: (typeof INTRO_MODES)[number];
+  /** Vorspann vor dem Abspielen, wie im Kino. */
+  introBeforePlay: (typeof PREROLL_MODES)[number];
+  introSound: boolean;
+  /** Trailer aus der eigenen Mediathek vor einem Film, 0 bis 3. */
+  trailersBeforeMovie: number;
+  autoplayNext: boolean;
+  /** Vorspann von Serien ohne Nachfrage überspringen. */
+  autoSkipIntro: boolean;
+  ambientLight: boolean;
+  reduceMotion: boolean;
+}
+
+export const DEFAULT_PREFERENCES: Preferences = {
+  introOnStart: 'daily',
+  introBeforePlay: 'movies',
+  introSound: true,
+  trailersBeforeMovie: 0,
+  autoplayNext: true,
+  autoSkipIntro: false,
+  ambientLight: true,
+  reduceMotion: false,
+};
+
+export interface ApiProfile {
+  id: string;
+  name: string;
+  color: string;
+  hasPassword: boolean;
+  hasPin: boolean;
+}
+
+export type SubtitleMode = 'off' | 'smart' | 'always' | 'forced';
+
+export interface ApiUser extends ApiProfile {
+  isAdmin: boolean;
+  maxAge: number | null;
+  libraryIds: string[] | null;
+  audioLanguage: string | null;
+  subtitleLanguage: string | null;
+  /** smart: Untertitel nur, wenn der Ton in einer fremden Sprache läuft. */
+  subtitleMode: SubtitleMode;
+  preferences: Preferences;
+}
+
+/** GET /api/state */
+export interface AppState {
+  appName: string;
+  version: string;
+  serverId: string;
+  setupDone: boolean;
+  user: ApiUser | null;
+  libraries: { id: string; name: string; kind: LibraryKind }[];
+}
+
+// Titel ---------------------------------------------------------------------
+export interface ApiImage {
+  url: string;
+  blurhash?: string;
+  /** Breite geteilt durch Höhe. */
+  aspect?: number;
+}
+
+export type Badge = '4K' | 'HDR' | 'Dolby Vision' | 'Atmos' | 'DTS:X' | '3D';
+
+export interface CardItem {
+  id: string;
+  type: ItemType;
+  title: string;
+  year?: number;
+  /** Bei laufenden Serien fehlt das Endjahr. */
+  endYear?: number;
+  runtimeMs?: number;
+  seriesId?: string;
+  seriesTitle?: string;
+  seasonNumber?: number;
+  number?: number;
+  numberEnd?: number;
+  tagline?: string;
+  /** In Listen auf 320 Zeichen gekürzt, im Detail vollständig. */
+  overview?: string;
+  genres: string[];
+  /** Drei prägende Farben, dunkel nach hell. */
+  colors: string[];
+  /** 48 Farbproben für kleine Lichtspuren. */
+  light?: string;
+  images: Partial<Record<ImageKind, ApiImage>>;
+  badges: Badge[];
+  ratingLabel?: string;
+  score?: number;
+  positionMs: number;
+  played: boolean;
+  favorite: boolean;
+  /** Eigene Bewertung, 0,5 bis 5 in halben Schritten. */
+  stars?: number;
+  unplayedCount?: number;
+  childCount?: number;
+  addedAt: number;
+  extraKind?: ExtraKind;
+  matchState: string;
+}
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+}
+
+export interface Shelf {
+  id: string;
+  title: string;
+  /** wide: Szenenbild 16:9, poster: Plakat 2:3. */
+  shape: 'wide' | 'poster';
+  items: CardItem[];
+  /** Pfad in der Web-App, unter dem alles aus der Reihe steht. */
+  href?: string;
+}
+
+/** GET /api/home */
+export interface HomeData {
+  hero: CardItem[];
+  shelves: Shelf[];
+}
+
+/** GET /api/items — alle Angaben als Suchparameter */
+export interface ItemsQuery {
+  type?: 'movie' | 'series' | 'video' | 'collection' | 'episode';
+  library?: string;
+  genre?: string;
+  person?: string;
+  collection?: string;
+  decade?: number;
+  year?: number;
+  search?: string;
+  sort?:
+    | 'title'
+    | 'added'
+    | 'released'
+    | 'score'
+    | 'runtime'
+    | 'played'
+    | 'random'
+    | 'light'
+    | 'tempo'
+    | 'hue'
+    | 'position';
+  desc?: boolean;
+  played?: boolean;
+  favorite?: boolean;
+  uhd?: boolean;
+  hdr?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+/** GET /api/filters?library=…&type=… */
+export interface FilterOptions {
+  genres: { id: string; name: string; count: number }[];
+  decades: number[];
+  ratingLabels: string[];
+}
+
+export interface ApiCredit {
+  personId: string;
+  name: string;
+  kind: CreditKind;
+  role?: string;
+  image?: string;
+}
+
+export interface ApiTrack {
+  index: number;
+  language?: string;
+  /** Fertig beschriftet: „Deutsch · 5.1 · Dolby Digital“. */
+  label: string;
+  codec: string;
+  channels?: number;
+  isDefault: boolean;
+  isForced: boolean;
+  isCommentary: boolean;
+  /** Bild-Untertitel müssen ins Bild gerechnet werden. */
+  isText?: boolean;
+  /** Fertige WebVTT-Adresse, sofern Text. */
+  url?: string;
+}
+
+export interface ApiFile {
+  id: string;
+  /** „Director’s Cut · 2160p“ */
+  label: string;
+  path?: string;
+  size: number;
+  container: string;
+  durationMs: number;
+  bitrate: number;
+  width?: number;
+  height?: number;
+  fps?: number;
+  videoCodec: string;
+  dynamicRange: string;
+  audio: ApiTrack[];
+  subtitles: ApiTrack[];
+  analyzed: boolean;
+  /** Nur für die Verwaltung: Abschnitte je Fassung. */
+  segments?: ApiSegment[];
+}
+
+export interface ApiSegment {
+  kind: SegmentKind;
+  startMs: number;
+  endMs: number;
+  source: SegmentSource;
+}
+
+export interface ApiTrickplay {
+  /** `{n}` wird durch die Nummer des Bogens ersetzt. */
+  url: string;
+  width: number;
+  height: number;
+  columns: number;
+  rows: number;
+  count: number;
+  intervalMs: number;
+}
+
+export interface ApiLight {
+  /** 240 Farbproben. */
+  colors: string;
+  brightness: number;
+  warmth: number;
+  saturation: number;
+  tempo: number;
+  tempoCurve: number[];
+  words: string[];
+  aspect?: number;
+  stingerMs?: number;
+}
+
+export interface ItemDetail extends CardItem {
+  /** Nur für die Verwaltung. */
+  sortTitle?: string;
+  originalTitle?: string;
+  premiereDate?: string;
+  endDate?: string;
+  status?: string;
+  country?: string;
+  language?: string;
+  awards?: string;
+  homepage?: string;
+  trailerUrl?: string;
+  genreRefs: { id: string; name: string }[];
+  studios: string[];
+  networks: string[];
+  ratings: Rating[];
+  credits: ApiCredit[];
+  files: ApiFile[];
+  chapters: Chapter[];
+  segments: ApiSegment[];
+  lightTrack?: ApiLight;
+  trickplay?: ApiTrickplay;
+  seasons: CardItem[];
+  extras: CardItem[];
+  collections: { id: string; title: string; items: CardItem[] }[];
+  /** Ähnlich nach Farbe, Helligkeit und Tempo. */
+  looksLike: { item: CardItem; similarity: number }[];
+  /** Ähnlich nach Genre, Besetzung und Schlagworten. */
+  similar: CardItem[];
+  /** Was „Abspielen“ startet; bei Serien die nächste Folge. */
+  playTarget?: { id: string; label: string; positionMs: number };
+  /** Woher jede Angabe stammt: Feld → Dienst. */
+  sources: Record<string, string>;
+  locked: string[];
+  providerIds: Record<string, string>;
+}
+
+// Abspielen -----------------------------------------------------------------
+export interface PlayCapabilities {
+  h264: boolean;
+  hevc: boolean;
+  av1: boolean;
+  vp9: boolean;
+  hdr: boolean;
+  aac: boolean;
+  opus: boolean;
+  ac3: boolean;
+  eac3: boolean;
+  flac: boolean;
+  /** Matroska direkt im Videoelement. */
+  mkv: boolean;
+  maxHeight?: number;
+}
+
+/** POST /api/play/:itemId */
+export interface PlayRequest {
+  capabilities: PlayCapabilities;
+  fileId?: string;
+  audioIndex?: number;
+  /** −1 schaltet Untertitel aus. */
+  subtitleIndex?: number;
+  startMs?: number;
+  /** Obergrenze in Bit je Sekunde; erzwingt bei Bedarf eine Umwandlung. */
+  maxBitrate?: number;
+  maxHeight?: number;
+}
+
+export interface PlayTicket {
+  sessionId: string;
+  item: CardItem;
+  file: ApiFile;
+  method: 'direct' | 'remux' | 'transcode';
+  /** Gründe in Klartext, warum nicht direkt abgespielt wird. */
+  reasons: string[];
+  url: string;
+  isHls: boolean;
+  mime: string;
+  durationMs: number;
+  startMs: number;
+  audioIndex?: number;
+  subtitleIndex?: number;
+  chapters: Chapter[];
+  segments: ApiSegment[];
+  lightTrack?: ApiLight;
+  trickplay?: ApiTrickplay;
+  previous?: CardItem;
+  next?: CardItem;
+}
+
+/** POST /api/play/session/:id/progress und …/stop */
+export interface PlayProgress {
+  positionMs: number;
+  paused: boolean;
+  audioIndex?: number;
+  subtitleIndex?: number;
+}
+
+// Besonderes ----------------------------------------------------------------
+/** GET /api/wall */
+export interface WallItem {
+  id: string;
+  title: string;
+  year?: number;
+  runtimeMs: number;
+  light: string;
+  brightness: number;
+  warmth: number;
+  tempo: number;
+  hue: number;
+  score?: number;
+  poster?: string;
+  backdrop?: string;
+}
+
+/** GET /api/evening/field */
+export interface EveningPoint {
+  id: string;
+  title: string;
+  /** 0 dunkel bis 1 hell */
+  light: number;
+  /** 0 ruhig bis 1 rasant */
+  pace: number;
+  runtimeMs: number;
+  poster?: string;
+  color: string;
+}
+
+/** POST /api/evening mit EveningWish */
+export interface EveningSuggestion {
+  items: CardItem[];
+  totalMs: number;
+  spareMs: number;
+  fit: number;
+}
+
+export interface QuoteResult {
+  item: CardItem;
+  fileId: string;
+  startMs: number;
+  endMs: number;
+  text: string;
+  language: string;
+  trickplay?: ApiTrickplay;
+}
+
+/** GET /api/search?q=… */
+export interface SearchResults {
+  items: CardItem[];
+  people: { id: string; name: string; image?: string; count: number }[];
+  quotes: QuoteResult[];
+}
+
+/** GET /api/people/:id */
+export interface PersonDetail {
+  id: string;
+  name: string;
+  image?: string;
+  biography?: string;
+  birthday?: string;
+  deathday?: string;
+  birthplace?: string;
+  works: { item: CardItem; kinds: CreditKind[]; role?: string }[];
+}
+
+/** GET /api/connect?from=…&to=… */
+export interface ConnectionPath {
+  steps: (
+    | { kind: 'item'; item: CardItem }
+    | { kind: 'person'; id: string; name: string; image?: string }
+  )[];
+}
+
+/** GET /api/diary */
+export interface DiaryEntry {
+  id: string;
+  item: CardItem;
+  startedAt: number;
+  endedAt: number;
+  client: string;
+  device: string;
+  note?: string;
+}
+
+/** GET /api/diary/stats?year=… */
+export interface DiaryStats {
+  count: number;
+  watchedMs: number;
+  months: { month: string; count: number; watchedMs: number }[];
+  genres: { name: string; count: number }[];
+  people: {
+    id: string;
+    name: string;
+    kind: string;
+    count: number;
+    image?: string;
+  }[];
+  years: number[];
+}
+
+/** Gemeinsam schauen: POST /api/rooms { itemId }, /api/rooms/:code/join … */
+export interface Room {
+  code: string;
+  item: CardItem;
+  hostId: string;
+  members: { userId: string; name: string; color: string; ready: boolean }[];
+  playing: boolean;
+  positionMs: number;
+  /** Serverzeit, zu der `positionMs` galt. */
+  at: number;
+}
+
+// Verwaltung ----------------------------------------------------------------
+export interface ApiLibrary {
+  id: string;
+  name: string;
+  kind: LibraryKind;
+  paths: string[];
+  itemCount: number;
+  scannedAt: number | null;
+  /** Ordner, die gerade nicht lesbar sind. */
+  unreachable: string[];
+}
+
+/** GET /api/admin/folders?path=… */
+export interface FolderListing {
+  path: string;
+  parent: string | null;
+  folders: { name: string; path: string }[];
+  /** Zahl der Videodateien direkt in diesem Ordner und eine Ebene tiefer. */
+  videoCount: number;
+  suggestedKind: LibraryKind;
+}
+
+export interface ApiProvider {
+  id: string;
+  name: string;
+  description: string;
+  needsKey: boolean;
+  hasKey: boolean;
+  /** Schlüssel stammt aus der Umgebung und ist hier nicht änderbar. */
+  fromEnv: boolean;
+  enabled: boolean;
+  kinds: ('movie' | 'series' | 'anime')[];
+  provides: string[];
+  signupUrl?: string;
+  attribution?: string;
+}
+
+/** GET /api/admin/status */
+export interface AdminStatus {
+  scan: { running: boolean; libraryName?: string; done: number; total: number };
+  metadata: { pending: number; unmatched: number };
+  analysis: {
+    running: boolean;
+    enabled: boolean;
+    current?: string;
+    progress: number;
+    done: number;
+    total: number;
+    failed: number;
+  };
+  quotes: number;
+  counts: { movies: number; series: number; episodes: number; videos: number };
+  storage: {
+    database: number;
+    images: number;
+    trickplay: number;
+    transcodes: number;
+  };
+  hwaccel: string;
+  ffmpeg: string;
+  playing: NowPlaying[];
+}
+
+export interface NowPlaying {
+  sessionId: string;
+  userName: string;
+  userColor: string;
+  client: string;
+  device: string;
+  item: CardItem;
+  positionMs: number;
+  durationMs: number;
+  paused: boolean;
+  method: 'direct' | 'remux' | 'transcode';
+  reasons: string[];
+}
+
+export interface MatchCandidate {
+  provider: string;
+  providerId: string;
+  title: string;
+  originalTitle?: string;
+  year?: number;
+  overview?: string;
+  poster?: string;
+  /** 0 bis 1 */
+  confidence: number;
+}
+
+export interface ArtworkCandidate {
+  provider: string;
+  kind: ImageKind;
+  url: string;
+  previewUrl: string;
+  width?: number;
+  height?: number;
+  language?: string;
+  score?: number;
+}
+
+/** GET /api/devices */
+export interface ApiDevice {
+  id: string;
+  client: string;
+  deviceName: string;
+  appVersion: string;
+  userName: string;
+  createdAt: number;
+  lastSeenAt: number;
+  isCurrent: boolean;
+}
+
+/** GET /api/events (Server-Sent Events), Feld `data` als JSON */
+export type ServerEvent =
+  | {
+      type: 'scan';
+      running: boolean;
+      libraryId?: string;
+      done: number;
+      total: number;
+    }
+  | { type: 'library'; itemIds: string[]; removedIds: string[] }
+  | { type: 'analysis'; itemId: string; progress: number; finished: boolean }
+  | { type: 'userdata'; userId: string; itemIds: string[] }
+  | { type: 'playing' }
+  | { type: 'room'; code: string; room: Room | null; by?: string }
+  | { type: 'reaction'; code: string; emoji: string; by: string };
+
+/** Fehlerantworten: Status ≥ 400 mit diesem Körper. */
+export interface ApiErrorBody {
+  error: { code: string; message: string };
+}

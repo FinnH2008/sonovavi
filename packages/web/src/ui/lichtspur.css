@@ -1,0 +1,17 @@
+.lichtspur {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--flaeche);
+}
+.lichtspur canvas {
+  width: 100%;
+  height: 100%;
+}
+.lichtspur-rest {
+  position: absolute;
+  inset: 0;
+  background: rgb(8 7 10 / 74%);
+  border-left: 2px solid var(--leinwand);
+}

@@ -1,0 +1,23 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/core"
+    },
+    {
+      "path": "./packages/db"
+    },
+    {
+      "path": "./packages/media"
+    },
+    {
+      "path": "./packages/metadata"
+    },
+    {
+      "path": "./packages/jellyfin"
+    },
+    {
+      "path": "./packages/server"
+    }
+  ]
+}

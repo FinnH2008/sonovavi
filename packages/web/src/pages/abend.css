@@ -1,0 +1,317 @@
+.abend {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+  gap: 34px clamp(34px, 5vw, 96px);
+  padding: calc(var(--leiste) + 34px) var(--rand) 110px;
+}
+.abend-wunsch {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+}
+.abend-satz {
+  font-size: clamp(34px, 4.5vw, 78px);
+  font-stretch: 114%;
+  font-weight: 720;
+  line-height: 1.04;
+  letter-spacing: -0.026em;
+}
+.abend-satz > span {
+  display: block;
+  color: var(--text-3);
+}
+.abend-uhr {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in oklab, var(--licht-3) 62%, white);
+  transition: color var(--lang) linear;
+}
+.abend-uhr span {
+  animation: klappen 260ms var(--gleiten);
+  transform-origin: 50% 50%;
+}
+@keyframes klappen {
+  from {
+    transform: rotateX(80deg);
+    opacity: 0.2;
+  }
+}
+
+.abend-lineal {
+  --wert: 0.4;
+  position: relative;
+  height: 92px;
+}
+.abend-lineal input {
+  appearance: none;
+  position: absolute;
+  top: 0;
+  /* Der Regler beginnt erst bei der kürzesten Dauer; so liegt der Griff
+     genau am Ende der Strecke. */
+  left: calc(var(--ab) * 100% - 4px);
+  z-index: 1;
+  width: calc((1 - var(--ab)) * 100% + 8px);
+  height: 58px;
+  background: none;
+  cursor: grab;
+}
+.abend-lineal input:active {
+  cursor: grabbing;
+}
+.abend-lineal input:focus-visible {
+  outline: none;
+}
+.abend-lineal input::-webkit-slider-thumb {
+  appearance: none;
+  width: 8px;
+  height: 58px;
+  border-radius: 8px;
+  background: var(--leinwand);
+  box-shadow: 0 0 0 0 rgb(246 241 233 / 30%);
+  transition: box-shadow var(--kurz);
+}
+.abend-lineal input::-moz-range-thumb {
+  width: 8px;
+  height: 58px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--leinwand);
+}
+.abend-lineal input:is(:hover, :focus-visible)::-webkit-slider-thumb {
+  box-shadow: 0 0 0 7px rgb(246 241 233 / 22%);
+}
+.abend-strecke {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  width: calc(var(--wert) * 100%);
+  height: 48px;
+  display: flex;
+  align-items: center;
+  padding-left: 18px;
+  overflow: hidden;
+  container-type: inline-size;
+  border-radius: 12px;
+  background: linear-gradient(
+    90deg,
+    var(--licht-1),
+    var(--licht-2) 55%,
+    var(--licht-3)
+  );
+}
+.abend-strecke em {
+  font-style: normal;
+  font-weight: 640;
+  white-space: nowrap;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 60%);
+}
+@container (max-width: 150px) {
+  .abend-strecke em {
+    display: none;
+  }
+}
+.abend-lineal::before {
+  content: '';
+  position: absolute;
+  inset: 5px 0 auto;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--flaeche);
+}
+.abend-lineal li {
+  position: absolute;
+  bottom: 0;
+  font-size: 15px;
+  color: var(--text-3);
+  transform: translateX(-50%);
+  font-variant-numeric: tabular-nums;
+}
+
+.abend-feld-rahmen {
+  position: relative;
+  align-self: start;
+  padding: 26px 0;
+}
+.abend-feld {
+  position: relative;
+  aspect-ratio: 1 / 0.82;
+  border-radius: 22px;
+  cursor: crosshair;
+  touch-action: none;
+  background:
+    linear-gradient(rgb(246 241 233 / 15%), transparent 74%), rgb(8 7 10 / 42%);
+  box-shadow: inset 0 0 0 1px var(--linie);
+}
+.abend-feld i {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  margin: 0 0 -6.5px -6.5px;
+  border-radius: 50%;
+  opacity: 0.78;
+  transition:
+    transform var(--mittel) var(--feder),
+    opacity var(--kurz);
+}
+.abend-feld i[data-zu-lang] {
+  opacity: 0.2;
+  transform: scale(0.6);
+}
+.abend-feld i[data-gewaehlt] {
+  opacity: 1;
+  transform: scale(1.9);
+  box-shadow: 0 0 0 1.5px var(--leinwand);
+  z-index: 1;
+}
+.abend-griff {
+  position: absolute;
+  z-index: 2;
+  width: 58px;
+  height: 58px;
+  margin: 0 0 -29px -29px;
+  border-radius: 50%;
+  border: 4px solid var(--leinwand);
+  box-shadow:
+    0 10px 34px rgb(0 0 0 / 50%),
+    0 0 70px 10px color-mix(in oklab, var(--licht-3) 46%, transparent);
+  pointer-events: none;
+  transition: transform var(--mittel) var(--feder);
+}
+.abend-griff[data-ruht] {
+  border-style: dashed;
+  opacity: 0.6;
+}
+.abend-feld:active .abend-griff {
+  transform: scale(1.16);
+}
+.abend-achse {
+  position: absolute;
+  font-size: 15px;
+  color: var(--text-3);
+  pointer-events: none;
+}
+.abend-achse[data-seite='oben'] {
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.abend-achse[data-seite='unten'] {
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.abend-achse[data-seite='links'] {
+  bottom: 0;
+  left: 4px;
+}
+.abend-achse[data-seite='rechts'] {
+  bottom: 0;
+  right: 4px;
+}
+.abend-egal {
+  position: absolute;
+  top: -8px;
+  right: 0;
+  min-height: 32px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 15px;
+  color: var(--text-2);
+}
+.abend-egal:hover {
+  color: var(--text);
+}
+
+.abend-programme {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 34px;
+  margin-top: 12px;
+}
+.programm {
+  display: grid;
+  grid-template-columns: clamp(180px, 23vw, 360px) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 46px);
+  align-items: center;
+}
+.programm-bild {
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--saal-hell);
+}
+.programm-bild img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 900ms var(--gleiten);
+}
+.programm:hover .programm-bild img {
+  transform: scale(1.05);
+}
+.programm h2 {
+  font-size: clamp(23px, 2.6vw, 44px);
+}
+.programm-text > p {
+  margin-top: 6px;
+  color: var(--text-2);
+}
+.programm-lauf {
+  display: flex;
+  gap: 5px;
+  margin-top: 16px;
+}
+.programm-lauf li {
+  flex-basis: 0;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.programm-lauf .lichtspur {
+  height: 16px;
+  margin-bottom: 6px;
+  border-radius: 5px;
+}
+.programm-luft {
+  height: 16px;
+  border-radius: 5px;
+  background: repeating-linear-gradient(
+    115deg,
+    var(--flaeche-hoch) 0 2px,
+    transparent 2px 8px
+  );
+}
+.programm footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-top: 14px;
+  color: var(--text-2);
+}
+.abend-gemeinsam {
+  color: var(--text-3);
+}
+.abend-gemeinsam a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 980px) {
+  .abend {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 130px;
+  }
+  .abend-feld {
+    aspect-ratio: 1 / 0.72;
+  }
+}
+@media (max-width: 620px) {
+  .programm {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+}

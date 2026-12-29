@@ -1,0 +1,351 @@
+.einstellungen {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 660px);
+  align-items: start;
+  gap: clamp(28px, 5vw, 80px);
+  padding: 0 var(--rand);
+}
+.einstellungen > nav {
+  position: sticky;
+  top: calc(var(--leiste) + 20px);
+  display: grid;
+  gap: 2px;
+  margin-left: -16px;
+}
+.einstellungen > nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 99px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-2);
+  transition: color var(--kurz);
+}
+.einstellungen > nav a > span:last-child {
+  position: relative;
+}
+.einstellungen > nav a:hover {
+  color: var(--text);
+}
+.einstellungen > nav a[aria-current] {
+  color: #0b0a0c;
+}
+.einstellungen-marke {
+  position: absolute;
+  inset: 0;
+  border-radius: 99px;
+  background: var(--leinwand);
+}
+.einstellungen-inhalt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 44px;
+  animation: auftauchen 420ms var(--gleiten) both;
+}
+.einstellungen-inhalt section {
+  /* Sonst legt sich der Schatten der Vorschau über die folgende Schrift. */
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 12px;
+}
+.einstellungen-inhalt section > h2 {
+  font-size: 21px;
+}
+.einstellungen-inhalt section > :is(.schalter, .einstellungen-zeile),
+.einstellungen-inhalt section > [role='radiogroup']:not(.wahl, .farbwahl),
+.einstellungen-inhalt section > ul,
+.einstellungen-inhalt section > dl {
+  justify-self: stretch;
+}
+.einstellungen-leise {
+  max-width: 60ch;
+  color: var(--text-2);
+}
+.einstellungen-leise a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.einstellungen-inhalt section.einstellungen-ich {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.einstellungen-ich .profilbild {
+  --groesse: 88px;
+}
+.einstellungen-ich h2 {
+  font-size: 30px;
+  overflow-wrap: anywhere;
+}
+.einstellungen-ich p {
+  color: var(--text-3);
+}
+
+.farbwahl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 4px 0;
+}
+.farbwahl > * {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition:
+    transform var(--mittel) var(--feder),
+    box-shadow var(--kurz);
+}
+.farbwahl > :is([aria-checked='true'], [data-gewaehlt]) {
+  box-shadow:
+    inset 0 0 0 3px var(--saal),
+    0 0 0 2.5px var(--leinwand);
+}
+.farbwahl > :focus-visible,
+.farbwahl > :focus-within {
+  transform: scale(1.18);
+}
+@media (hover: hover) {
+  .farbwahl > :hover {
+    transform: scale(1.12);
+  }
+}
+.farbwahl-eigene {
+  display: grid;
+  place-items: center;
+  background: var(--flaeche-hoch);
+}
+.farbwahl-eigene:focus-within {
+  outline: 3px solid var(--leinwand);
+  outline-offset: 4px;
+}
+.farbwahl-eigene input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.einstellungen-zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 6px 0;
+}
+.einstellungen-zeile p {
+  display: grid;
+}
+.einstellungen-zeile strong {
+  font-size: 17px;
+  font-weight: 580;
+}
+.einstellungen-zeile small {
+  color: var(--text-3);
+  font-size: 15px;
+}
+.einstellungen-inhalt section.einstellungen-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+}
+.einstellungen-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 8px;
+}
+.einstellungen-form .dialog-knoepfe {
+  margin-top: 10px;
+}
+.einstellungen-paar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  justify-self: stretch;
+  gap: 16px;
+}
+
+.einstellungen-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+  min-height: 60px;
+  margin: 0 -14px;
+  padding: 9px 14px;
+  border-radius: var(--radius);
+  box-sizing: content-box;
+}
+.einstellungen-option > span {
+  display: grid;
+}
+.einstellungen-option strong {
+  font-size: 17px;
+  font-weight: 580;
+}
+.einstellungen-option small {
+  color: var(--text-3);
+  font-size: 15px;
+}
+.einstellungen-option > svg {
+  flex: none;
+  opacity: 0;
+}
+.einstellungen-option[aria-checked='true'] {
+  background: var(--flaeche);
+}
+.einstellungen-option[aria-checked='true'] > svg {
+  opacity: 1;
+}
+.einstellungen-option:focus-visible {
+  outline: 3px solid var(--leinwand);
+  outline-offset: 0;
+}
+.einstellungen-inhalt [role='radiogroup'] > .einstellungen-option {
+  width: 100%;
+}
+
+.vorschau {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #060508;
+  box-shadow: 0 40px 90px rgb(0 0 0 / 55%);
+}
+.vorschau canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+.vorschau .knopf {
+  position: absolute;
+  inset: auto 0 clamp(10px, 6%, 36px);
+  width: max-content;
+  margin-inline: auto;
+}
+
+.geraete li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+}
+.geraete li > svg {
+  flex: none;
+  color: var(--text-3);
+}
+.geraete p {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.geraete strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-weight: 580;
+}
+.geraete em {
+  padding: 1px 10px;
+  border-radius: 99px;
+  background: var(--flaeche-hoch);
+  font-size: 14px;
+  font-style: normal;
+}
+.geraete small {
+  color: var(--text-3);
+  font-size: 14px;
+}
+
+.info-dienste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+.info-dienste a {
+  display: inline-block;
+  padding: 8px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.info-tasten {
+  display: grid;
+  gap: 10px;
+}
+.info-tasten > div {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+.info-tasten dt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.info-tasten dd {
+  color: var(--text-2);
+}
+.info-tasten kbd {
+  min-width: 34px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: var(--flaeche-hoch);
+  font: 600 14px var(--schrift);
+  text-align: center;
+}
+
+.wechsel-liste {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+}
+.wechsel-liste button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 10px;
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+.wechsel-liste button:focus-visible {
+  outline: none;
+  background: var(--leinwand);
+  color: #0b0a0c;
+}
+@media (hover: hover) {
+  .wechsel-liste button:hover:not(:focus-visible) {
+    background: var(--flaeche);
+  }
+}
+
+@media (max-width: 760px) {
+  .einstellungen {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .einstellungen > nav {
+    position: static;
+    display: flex;
+    overflow-x: auto;
+    margin: 0 calc(var(--rand) * -1);
+    padding: 4px var(--rand);
+    scroll-padding: 0 var(--rand);
+    scrollbar-width: none;
+  }
+  .einstellungen > nav a {
+    flex: none;
+  }
+  .info-tasten > div {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+}

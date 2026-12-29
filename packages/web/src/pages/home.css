@@ -1,0 +1,197 @@
+.held {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: min(100dvh, 1300px);
+  min-height: 560px;
+  padding-bottom: clamp(150px, 23vh, 240px);
+}
+.held-text {
+  padding: 0 var(--rand);
+  max-width: min(100%, 1100px);
+}
+.held h1 {
+  font-size: clamp(46px, 7.4vw, 132px);
+}
+.held h1[data-lang] {
+  font-size: clamp(38px, 5.2vw, 92px);
+}
+.held-logo img {
+  width: auto;
+  max-width: min(74vw, 560px);
+  max-height: 22vh;
+  object-fit: contain;
+  object-position: left bottom;
+}
+.held-daten {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin-top: 22px;
+  font-size: 17px;
+  font-weight: 560;
+}
+.held-wertung {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.held-marke {
+  padding: 1px 8px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1.5px var(--text-3);
+  font-size: 14px;
+  font-weight: 680;
+}
+.freigabe {
+  display: inline-grid;
+  place-items: center;
+  min-width: 27px;
+  height: 27px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 14px;
+  font-weight: 780;
+  box-shadow: inset 0 0 0 1.5px var(--text-3);
+}
+.freigabe[style] {
+  box-shadow: none;
+}
+.held-inhalt {
+  max-width: 54ch;
+  margin-top: 13px;
+  font-size: clamp(17px, 1.3vw, 21px);
+  color: var(--text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.held-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 26px;
+}
+.held-ende {
+  margin-left: 8px;
+  font-size: 15px;
+  color: var(--text-3);
+}
+
+/* Der Horizont: die Lichtspur des Titels über die ganze Breite. */
+.held-spur {
+  --kopf: 0;
+  --szene: transparent;
+  position: absolute;
+  inset: auto 0 clamp(92px, 14vh, 148px);
+  height: 16px;
+}
+.held-licht {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  background: none;
+  animation: horizont 1300ms 200ms var(--gleiten) both;
+}
+@keyframes horizont {
+  from {
+    clip-path: inset(48% 50%);
+  }
+  40% {
+    clip-path: inset(44% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.held-kopf {
+  position: absolute;
+  top: -9px;
+  bottom: -9px;
+  left: calc(var(--kopf) * 100%);
+  width: 3px;
+  border-radius: 3px;
+  background: var(--leinwand);
+  opacity: 0.95;
+}
+.held-schein {
+  position: absolute;
+  left: calc(var(--kopf) * 100%);
+  bottom: 0;
+  width: 70vw;
+  height: 46vh;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    closest-side at 50% 100%,
+    var(--szene),
+    transparent
+  );
+  opacity: 0.42;
+  pointer-events: none;
+}
+.held-punkte {
+  position: absolute;
+  right: var(--rand);
+  bottom: clamp(128px, 19vh, 200px);
+  display: flex;
+  gap: 8px;
+}
+.held-punkte button {
+  width: 30px;
+  height: 7px;
+  border-radius: 99px;
+  opacity: 0.6;
+  transition:
+    width var(--mittel) var(--gleiten),
+    opacity var(--kurz);
+}
+.held-punkte button:hover {
+  opacity: 1;
+}
+.held-punkte button[aria-current='true'] {
+  width: 64px;
+  opacity: 1;
+}
+.start-reihen {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
+  margin-top: clamp(-104px, -11vh, -64px);
+  padding-bottom: 120px;
+}
+.start-reihen[data-ohne-held] {
+  margin-top: 0;
+  padding-top: calc(var(--leiste) + 20px);
+}
+@media (max-width: 760px) {
+  .held {
+    height: 88dvh;
+    padding-bottom: 128px;
+  }
+  .held-daten {
+    font-size: 15px;
+    gap: 5px 13px;
+    margin-top: 16px;
+  }
+  .held-ende {
+    width: 100%;
+    margin: 0;
+  }
+  .held-spur {
+    height: 10px;
+    bottom: 84px;
+  }
+  .held-punkte {
+    right: auto;
+    left: var(--rand);
+    bottom: 108px;
+  }
+  .start-reihen {
+    margin-top: -58px;
+  }
+}

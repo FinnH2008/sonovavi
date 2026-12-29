@@ -1,0 +1,318 @@
+.karte {
+  --kipp-x: 0deg;
+  --kipp-y: 0deg;
+  --glanz-x: 50%;
+  --glanz-y: 0%;
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--karte-breite, 196px);
+  perspective: 900px;
+  color: var(--text-2);
+  scroll-snap-align: start;
+}
+.karte[data-form='wide'] {
+  width: var(--karte-breit, 336px);
+}
+.karte:focus-visible {
+  outline: none;
+}
+.karte-bild {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: var(--radius);
+  transform: rotateX(var(--kipp-x)) rotateY(var(--kipp-y));
+  transition:
+    transform var(--mittel) var(--gleiten),
+    box-shadow var(--mittel) var(--gleiten);
+  box-shadow:
+    inset 0 0 0 1px rgb(246 241 233 / 10%),
+    0 6px 18px rgb(0 0 0 / 34%);
+  will-change: transform;
+}
+.karte[data-form='wide'] .karte-bild {
+  aspect-ratio: 16 / 9;
+}
+.karte-bild img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.karte-ersatz {
+  display: grid;
+  place-items: center start;
+  align-content: end;
+  height: 100%;
+  padding: 16px;
+  font-size: 23px;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+/* Glanz wie auf einem Hochglanzplakat; er folgt der Hand. */
+.karte-glanz {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--glanz-x) var(--glanz-y),
+    rgb(255 255 255 / 30%),
+    rgb(255 255 255 / 5%) 38%,
+    transparent 62%
+  );
+  transition: opacity var(--mittel) var(--gleiten);
+}
+/* Der waagerechte Lichtstreif eines Breitwandobjektivs. */
+.karte-glanz::after {
+  content: '';
+  position: absolute;
+  left: -40%;
+  right: -40%;
+  top: var(--glanz-y);
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--licht-3) 40%, white) 50%,
+    transparent
+  );
+  transform: scaleX(0.1);
+  transition: transform 700ms var(--gleiten);
+}
+.karte-spur {
+  height: 4px;
+  margin-top: 11px;
+  transition:
+    height var(--mittel) var(--gleiten),
+    margin var(--mittel) var(--gleiten);
+}
+.karte-text {
+  display: grid;
+  gap: 1px;
+  margin-top: 9px;
+  font-size: 14px;
+  line-height: 1.35;
+  transition: transform var(--mittel) var(--gleiten);
+}
+.karte-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.karte-text strong {
+  font-weight: 620;
+  font-size: 15px;
+  color: var(--text);
+}
+@media (hover: hover) {
+  .karte:hover .karte-bild {
+    transform: scale(1.055) rotateX(var(--kipp-x)) rotateY(var(--kipp-y));
+    transition-duration: 120ms, var(--mittel);
+    box-shadow:
+      inset 0 0 0 1px rgb(246 241 233 / 18%),
+      0 26px 60px -8px rgb(0 0 0 / 72%);
+  }
+  .karte:hover .karte-glanz {
+    opacity: 1;
+  }
+  .karte:hover .karte-glanz::after {
+    transform: none;
+  }
+  .karte:hover .karte-spur {
+    height: 10px;
+    margin-top: 16px;
+    margin-bottom: -11px;
+  }
+  .karte:hover .karte-text {
+    transform: translateY(11px);
+  }
+  .karte:hover {
+    z-index: 2;
+  }
+}
+.karte:focus-visible {
+  z-index: 2;
+}
+.karte:focus-visible .karte-bild {
+  transform: scale(1.085) rotateX(var(--kipp-x)) rotateY(var(--kipp-y));
+  transition-timing-function: var(--feder);
+  transition-duration: 620ms;
+  box-shadow:
+    0 0 0 3px var(--leinwand),
+    0 34px 70px -8px rgb(0 0 0 / 80%);
+}
+.karte:focus-visible .karte-glanz {
+  opacity: 1;
+}
+.karte:focus-visible .karte-glanz::after {
+  transform: none;
+}
+.karte:focus-visible .karte-spur {
+  height: 10px;
+  margin-top: 22px;
+  margin-bottom: -17px;
+}
+.karte:focus-visible .karte-text {
+  transform: translateY(17px);
+}
+.karte:active .karte-bild {
+  transform: scale(0.97);
+}
+.karte-4k,
+.karte-gesehen,
+.karte-offen {
+  position: absolute;
+  top: 9px;
+  display: grid;
+  place-items: center;
+  height: 24px;
+  border-radius: 7px;
+  background: rgb(8 7 10 / 66%);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.karte-4k {
+  left: 9px;
+  padding: 0 7px;
+}
+.karte-gesehen {
+  right: 9px;
+  width: 24px;
+  border-radius: 50%;
+}
+.karte-offen {
+  right: 9px;
+  min-width: 24px;
+  padding: 0 7px;
+  border-radius: 99px;
+  background: var(--leinwand);
+  color: #0a0a0a;
+}
+.karte-start {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgb(8 7 10 / 58%);
+  color: var(--text);
+  transition:
+    background var(--kurz),
+    color var(--kurz),
+    transform var(--mittel) var(--feder);
+}
+.karte:is(:hover, :focus-visible) .karte-start {
+  background: var(--leinwand);
+  color: #0a0a0a;
+  transform: scale(1.08);
+}
+
+.reihe {
+  position: relative;
+}
+.reihe-kopf {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 0 var(--rand);
+  margin-bottom: 4px;
+}
+.reihe-kopf h2 {
+  font-size: clamp(19px, 1.55vw, 27px);
+  font-weight: 680;
+}
+.reihe-kopf a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 6px;
+  font-size: 15px;
+  color: var(--text-3);
+  transition: color var(--kurz);
+}
+.reihe-kopf a:hover {
+  color: var(--text);
+}
+.reihe-bahn {
+  display: flex;
+  gap: var(--luecke);
+  overflow-x: auto;
+  padding: 18px var(--rand) 34px;
+  scroll-padding-inline: var(--rand);
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.reihe-bahn::-webkit-scrollbar {
+  display: none;
+}
+.reihe-pfeil {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-top: -36px;
+  border-radius: 50%;
+  background: rgb(20 18 23 / 88%);
+  opacity: 0;
+  transition:
+    opacity var(--kurz),
+    transform var(--mittel) var(--feder);
+}
+.reihe-pfeil[data-seite='links'] {
+  left: calc(var(--rand) * 0.5 - 23px);
+}
+.reihe-pfeil[data-seite='rechts'] {
+  right: calc(var(--rand) * 0.5 - 23px);
+}
+.reihe-pfeil:hover {
+  transform: scale(1.1);
+  background: var(--leinwand);
+  color: #0a0a0a;
+}
+@media (hover: hover) and (min-width: 900px) {
+  .reihe:hover .reihe-pfeil:not([hidden]) {
+    opacity: 1;
+  }
+}
+@media (hover: none), (max-width: 899px) {
+  .reihe-pfeil {
+    display: none;
+  }
+}
+
+.raster {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(var(--karte-breite, 176px), 1fr)
+  );
+  gap: 34px var(--luecke);
+  padding: 0 var(--rand);
+}
+.raster .karte {
+  width: auto;
+}
+@media (max-width: 760px) {
+  :root {
+    --karte-breite: 118px;
+    --karte-breit: 252px;
+  }
+  .raster {
+    gap: 24px 14px;
+    --karte-breite: 104px;
+  }
+}
+@media (min-width: 1800px) {
+  :root {
+    --karte-breite: 236px;
+    --karte-breit: 416px;
+  }
+}

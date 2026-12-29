@@ -1,0 +1,230 @@
+.verbindung-wahl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 420px));
+  align-items: start;
+  gap: 18px 40px;
+  padding: 0 var(--rand);
+  margin-bottom: 46px;
+}
+.verbindung-ende {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.verbindung-ende-titel {
+  font-size: 15px;
+  font-weight: 600;
+}
+.verbindung-ende > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+}
+.verbindung-ende > div > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.verbindung-ende strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 19px;
+}
+.verbindung-ende small {
+  font-size: 14px;
+  color: var(--text-3);
+}
+.verbindung-ende-bild {
+  flex: none;
+  width: 48px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--flaeche-hoch);
+}
+.verbindung-ende-bild[data-art='person'] {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  height: 48px;
+  border-radius: 50%;
+}
+.verbindung-ende-bild img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.verbindung-laedt {
+  padding: 0 var(--rand);
+  color: var(--text-3);
+}
+.kette-rahmen h2 {
+  padding: 0 var(--rand);
+  font-size: clamp(30px, 3.6vw, 60px);
+}
+.kette {
+  --bild: 150px;
+  display: flex;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding: 34px var(--rand) 30px;
+  scrollbar-width: none;
+}
+.kette-glied {
+  flex: none;
+  width: var(--bild);
+  text-align: center;
+  animation: glied-auf 520ms var(--gleiten) both;
+  animation-delay: calc(var(--i) * 520ms);
+}
+.kette-glied a {
+  display: grid;
+  justify-items: center;
+  border-radius: var(--radius);
+  font-size: 14px;
+  color: var(--text-3);
+}
+.kette-glied a:focus-visible {
+  outline: none;
+}
+.kette-glied strong {
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--text);
+}
+.kette-bild {
+  display: grid;
+  place-items: center;
+  width: var(--bild);
+  height: calc(var(--bild) * 1.5);
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--flaeche);
+  font-size: 40px;
+  color: var(--text-2);
+  transition:
+    transform var(--mittel) var(--feder),
+    box-shadow var(--kurz);
+}
+.kette-glied[data-art='person'] .kette-bild {
+  width: 112px;
+  height: 112px;
+  margin: calc((var(--bild) * 1.5 - 112px) / 2) 0;
+  border-radius: 50%;
+}
+.kette-bild img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.kette-glied a:focus-visible .kette-bild {
+  transform: scale(1.07);
+  box-shadow: 0 0 0 3px var(--leinwand);
+}
+@media (hover: hover) {
+  .kette-glied a:hover .kette-bild {
+    transform: scale(1.05);
+  }
+}
+.kette-linie {
+  position: relative;
+  flex: 1 0 44px;
+  max-width: 130px;
+  height: 4px;
+  margin-top: calc(var(--bild) * 0.75 - 2px);
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--a), var(--b));
+  transform-origin: left;
+  animation: linie-zieht 520ms var(--blende) both;
+  animation-delay: calc(var(--i) * 520ms - 420ms);
+}
+/* Das Licht wandert die Kette entlang, Glied nach Glied. */
+.kette-linie::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 20%, var(--b) 45%, transparent 70%);
+  opacity: 0;
+  animation: licht-wandert 2.6s linear infinite;
+  animation-delay: calc(var(--i) * 650ms + 1.5s);
+}
+@keyframes glied-auf {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}
+@keyframes linie-zieht {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes licht-wandert {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+  25% {
+    opacity: 1;
+  }
+  30%,
+  100% {
+    left: calc(100% - 14px);
+    opacity: 0;
+  }
+}
+.kette-worte {
+  display: grid;
+  gap: 6px;
+  max-width: 70ch;
+  padding: 0 var(--rand);
+  font-size: 17px;
+  color: var(--text-2);
+}
+@media (max-width: 760px) {
+  .verbindung-wahl {
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 32px;
+  }
+  .kette {
+    --bild: 112px;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 22px;
+  }
+  .kette-glied {
+    width: 100%;
+  }
+  .kette-glied[data-art='person'] .kette-bild {
+    width: 92px;
+    height: 92px;
+    margin: 0;
+  }
+  .kette-linie {
+    flex: none;
+    width: 4px;
+    height: 36px;
+    margin: 8px 0;
+    background: linear-gradient(var(--a), var(--b));
+    transform-origin: top;
+    animation-name: linie-faellt;
+  }
+  .kette-linie::after {
+    display: none;
+  }
+}
+@keyframes linie-faellt {
+  from {
+    transform: scaleY(0);
+  }
+}

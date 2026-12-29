@@ -1,0 +1,88 @@
+@import '@fontsource-variable/archivo/wdth.css';
+
+/* Die Farben des Lichts: Sie kommen immer aus dem Film, der gerade im
+   Mittelpunkt steht, und gleiten beim Wechsel ineinander. */
+@property --licht-1 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #17131c;
+}
+@property --licht-2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #3a2d3f;
+}
+@property --licht-3 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #b89a7a;
+}
+
+:root {
+  /* Der Saal: fast schwarz, damit nur die Leinwand leuchtet. */
+  --saal: #08070a;
+  --saal-hoch: #141217;
+  --saal-hell: #211e25;
+  --leinwand: #f6f1e9;
+  --text: #f6f1e9;
+  --text-2: rgb(246 241 233 / 72%);
+  --text-3: rgb(246 241 233 / 52%);
+  --linie: rgb(246 241 233 / 13%);
+  --flaeche: rgb(246 241 233 / 9%);
+  --flaeche-hoch: rgb(246 241 233 / 16%);
+  --warnung: #ffb35c;
+  --fehler: #ff7a66;
+  --gut: #8fd6a4;
+
+  --schrift: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+
+  --rand: clamp(20px, 5vw, 92px);
+  --luecke: clamp(14px, 1.5vw, 28px);
+  --radius: 14px;
+  --radius-klein: 9px;
+  --leiste: 96px;
+
+  /* Bewegung: Schwere Dinge gleiten, kleine federn. */
+  --gleiten: cubic-bezier(0.2, 0.85, 0.2, 1);
+  --blende: cubic-bezier(0.7, 0, 0.2, 1);
+  --feder: linear(
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141,
+    0.281 6.7%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017,
+    1.077,
+    1.121,
+    1.149 24.3%,
+    1.159,
+    1.163,
+    1.161,
+    1.154 29.9%,
+    1.129 32.8%,
+    1.051 39.6%,
+    1.017 43.1%,
+    0.991,
+    0.977 51%,
+    0.974 53.8%,
+    0.975 57.1%,
+    0.997 69.8%,
+    1.003 76.9%,
+    1.004 83.8%,
+    1
+  );
+  --kurz: 160ms;
+  --mittel: 380ms;
+  --lang: 900ms;
+
+  color-scheme: dark;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --leiste: 64px;
+    --radius: 12px;
+  }
+}

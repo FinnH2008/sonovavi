@@ -1,0 +1,259 @@
+.rueckblick {
+  display: grid;
+  grid-template-columns: auto minmax(280px, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 34px clamp(30px, 4vw, 72px);
+  padding: 0 var(--rand);
+  margin-bottom: 60px;
+}
+.rueckblick-summe {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.rueckblick-summe h2 {
+  font-size: 19px;
+}
+.rueckblick-summe p {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.rueckblick-summe strong {
+  font-size: clamp(44px, 4.6vw, 76px);
+  color: var(--text);
+}
+.rueckblick-monate figcaption,
+.rueckblick-vorlieben h3 {
+  margin-bottom: 14px;
+  font-size: 15px;
+  font-weight: 620;
+}
+.rueckblick-monate ol {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+}
+.rueckblick-monate li {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-3);
+}
+.saeule {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  width: 100%;
+  height: 150px;
+  border-bottom: 1px solid var(--linie);
+}
+.saeule b {
+  flex: none;
+  font-weight: 620;
+  color: var(--text-2);
+}
+.saeule i {
+  flex: 0 1 auto;
+  width: min(100%, 24px);
+  border-radius: 4px 4px 0 0;
+  background: rgb(246 241 233 / 66%);
+}
+.rueckblick-vorlieben {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 24px 36px;
+  align-self: stretch;
+  align-content: end;
+}
+.rueckblick-vorlieben li {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 4px 0;
+  color: var(--text-2);
+}
+.rueckblick-vorlieben li > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rueckblick-vorlieben a:is(:hover, :focus-visible) {
+  color: var(--text);
+  text-decoration: underline;
+}
+.rueckblick-fehler {
+  padding: 0 var(--rand);
+  color: var(--text-2);
+}
+.karten-monat {
+  padding: 0 var(--rand);
+  margin-bottom: 52px;
+}
+.karten-monat h2 {
+  font-size: clamp(28px, 3.2vw, 52px);
+  margin-bottom: 26px;
+}
+.karten-tisch {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
+  gap: 30px var(--luecke);
+}
+.karten-tisch li {
+  display: flex;
+  min-width: 0;
+}
+
+/* Schatten außen, die Stanzung innen: Eine Maske schnitte ihn sonst weg. */
+.ticket {
+  display: flex;
+  width: 100%;
+  color: var(--tinte);
+  filter: drop-shadow(0 10px 20px rgb(0 0 0 / 45%));
+  transform: rotate(var(--neigung));
+  transition:
+    transform 520ms var(--feder),
+    filter var(--mittel);
+}
+.ticket:focus-visible {
+  outline: none;
+  transform: scale(1.045);
+  filter: drop-shadow(0 0 2px var(--leinwand))
+    drop-shadow(0 0 1px var(--leinwand))
+    drop-shadow(0 22px 34px rgb(0 0 0 / 65%));
+}
+@media (hover: hover) {
+  .ticket:hover {
+    transform: translateY(-5px) rotate(0deg);
+    filter: drop-shadow(0 22px 32px rgb(0 0 0 / 60%));
+  }
+}
+.ticket-blatt {
+  --naht: 78px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  padding: 28px 24px 0;
+  border-radius: 14px;
+  background: var(--papier);
+  /* Oben die abgerissene Perforation, unten an der Naht zwei Kerben. */
+  mask:
+    radial-gradient(circle at 9px 0, transparent 5.5px, #000 6.5px) 0 0 / 18px
+      100% repeat-x,
+    radial-gradient(
+        circle at 0 calc(100% - var(--naht)),
+        transparent 11px,
+        #000 12px
+      )
+      left / 51% 100% no-repeat,
+    radial-gradient(
+        circle at 100% calc(100% - var(--naht)),
+        transparent 11px,
+        #000 12px
+      )
+      right / 51% 100% no-repeat;
+  -webkit-mask-composite: source-in, source-over;
+  mask-composite: intersect, add;
+}
+.ticket-kopf {
+  display: grid;
+  gap: 8px;
+  font-size: 15px;
+}
+.ticket-kopf strong {
+  overflow-wrap: anywhere;
+  font-size: 34px;
+}
+.ticket-kopf strong[data-lang] {
+  font-size: 26px;
+}
+.ticket-angaben {
+  display: grid;
+  margin-top: 20px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.ticket-angaben > span:first-child {
+  font-weight: 680;
+}
+.ticket-fuss {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-height: 46px;
+  padding-block: 10px;
+  font-size: 14px;
+}
+.ticket-sterne {
+  display: inline-flex;
+  gap: 3px;
+}
+.ticket-sterne > span {
+  position: relative;
+  display: block;
+}
+.ticket-sterne > span > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+}
+.ticket-sterne svg {
+  max-width: none;
+}
+.ticket-notiz {
+  min-width: 0;
+  overflow: hidden;
+  font-style: italic;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ticket-abriss {
+  display: block;
+  height: var(--naht);
+  margin: 0 -12px;
+  padding: 16px 0;
+  border-top: 2px dashed color-mix(in srgb, var(--tinte) 36%, transparent);
+}
+.ticket-spur {
+  height: 44px;
+  border-radius: 3px;
+}
+.ticket-spur canvas {
+  image-rendering: pixelated;
+}
+.eintrag {
+  display: grid;
+  gap: 18px;
+}
+.eintrag > p {
+  color: var(--text-2);
+}
+@media (max-width: 1180px) {
+  .rueckblick {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .rueckblick-vorlieben {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 760px) {
+  .rueckblick {
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 40px;
+  }
+  .rueckblick-monate li {
+    font-size: 12px;
+  }
+  .saeule {
+    height: 110px;
+  }
+  .ticket-blatt {
+    padding-inline: 20px;
+  }
+}

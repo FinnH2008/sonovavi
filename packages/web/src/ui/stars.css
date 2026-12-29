@@ -1,0 +1,26 @@
+.sterne {
+  display: inline-flex;
+  border-radius: 8px;
+}
+.stern {
+  position: relative;
+  padding-right: 5px;
+  cursor: pointer;
+  transition: transform var(--mittel) var(--feder);
+  color: var(--text-3);
+}
+.stern[data-ruht] {
+  cursor: default;
+}
+.stern:not([data-ruht]):hover {
+  transform: scale(1.22);
+}
+.stern > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  color: var(--leinwand);
+}
+.stern > span svg {
+  max-width: none;
+}
