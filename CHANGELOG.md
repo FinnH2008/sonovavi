@@ -1,0 +1,30 @@
+# Changelog
+
+Alle wichtigen Änderungen an **Sonovavi** stehen in dieser Datei.
+
+Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
+
+---
+
+## [0.1.0] - 2026-12-29
+
+### Hinzugefügt
+
+- **Einrichtung**: Beim ersten Start wählst du den Ordner mit deinen Filmen und Serien und legst das erste Konto an (`/api/setup`).
+- **Konten und Anmeldung**: Profile mit Farbe, Anmeldung mit Passwort oder PIN, Wechsel zwischen Profilen (`/api/auth/*`). Die Verwaltung legt Konten an und ändert sie, mit Altersgrenze und Zugriff auf einzelne Bibliotheken.
+- **Mediathek**: Bibliotheken für Filme, Serien und Videos, Einlesen der Ordner, Erkennung von Titeln und Folgen aus den Dateinamen (`/api/admin/libraries`, `/api/admin/scan`).
+- **Metadaten**: Titel, Beschreibungen, Bilder und Bewertungen kommen von TMDB, OMDb, TVmaze, AniList, fanart.tv, Wikidata und OpenSubtitles. Fehlende Angaben lassen sich je Titel zuordnen oder aktualisieren. Die Quellen stehen in der Datei `THIRD-PARTY.md`.
+- **Startseite und Listen**: Startseite mit Reihen, eigene Seiten für Filme, Serien und Videos, Suche und Filter (`/api/home`, `/api/items`, `/api/search`).
+- **Titel und Personen**: Detailseite mit Handlung, Besetzung, Folgen und Bewertung. Personenseiten mit ihren Titeln (`/api/items/:id`, `/api/people/:id`).
+- **Sammlungen**: Filmreihen aus den Metadaten und eigene Sammlungen (`/api/collections`).
+- **Wiedergabe**: Streaming mit HLS, Auswahl von Tonspuren und Untertiteln, Vorschaubilder beim Spulen, Lesezeichen für den Stand je Konto (`/api/play`, `/api/hls`, `/api/subtitles`, `/api/trickplay`).
+- **Gemeinsam schauen**: Räume mit einem Code aus vier Buchstaben, in denen mehrere Geräte gleichzeitig starten und das Abspielen abstimmen (`/api/rooms`, `/saal`).
+- **Abend**: Vorschläge für einen Abend, die in die verfügbare Zeit passen. Die Auswahl richtet sich nach Helligkeit und Tempo (`/api/evening`).
+- **Archiv**: Filme nach Farbe, Helligkeit, Tempo und Jahr einordnen (`/archiv`).
+- **Tagebuch und Karten**: Filmtagebuch mit Auswertung, Export als CSV und eine Karte für jeden zu Ende gesehenen Film (`/api/diary`).
+- **Favoriten, Gesehen und Bewertung**: Filme als Favorit markieren, als gesehen kennzeichnen und mit halben Sternen bewerten (`/api/items/:id/favorite`, `/played`, `/stars`).
+- **Geräte verbinden**: Ein Gerät meldet sich mit einem sechsstelligen Code an (`/verbinden`, `/api/quickconnect`).
+- **Einstellungen**: Profil, Wiedergabe, Vorspann, Geräte und Ordnerwahl (`/einstellungen/*`).
+- **Verwaltung**: Mediathek, Dienste mit Schlüsseln und Test, Konten, Betrieb mit Zustand des Servers (`/verwaltung/*`).
+- **Jellyfin-Schnittstelle**: Der Server antwortet auf die Schnittstelle von Jellyfin, damit Apps wie Jellyfin-Clients darauf zugreifen können. Sonovavi ist nicht mit Jellyfin verbunden.
+- **Docker-Image**: Ein Image mit ffmpeg und der Web-Oberfläche, Datenordner unter `/data`, Medienordner unter `/filme`, `/serien`, `/videos`, `/media` und `/mnt`.
