@@ -190,6 +190,11 @@ export function createFileRepo(db: Sqlite) {
         .run(missing ? Date.now() : null, id),
     remove: (id: string) =>
       db.prepare('DELETE FROM files WHERE id = ?').run(id),
+    /** Rang der Fassung; die beste steht nach dem Prüfen vorn. */
+    setPosition: (id: string, position: number) =>
+      db
+        .prepare('UPDATE files SET position = ? WHERE id = ?')
+        .run(position, id),
     saveProbe(id: string, probe: MediaProbe) {
       const video = probe.streams.find((stream) => stream.type === 'video');
       db.transaction(() => {

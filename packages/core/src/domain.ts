@@ -52,6 +52,8 @@ export interface MediaStreamInfo {
   index: number;
   type: 'video' | 'audio' | 'subtitle' | 'attachment';
   codec: string;
+  /** Kennzeichen im Container, etwa `hvc1`; Apple-Player unterscheiden danach. */
+  codecTag?: string;
   profile?: string;
   level?: number;
   language?: string;

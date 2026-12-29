@@ -115,6 +115,7 @@ export interface CardItem {
   positionMs: number;
   played: boolean;
   favorite: boolean;
+  /** Eigene Bewertung, 0,5 bis 5 in halben Schritten. */
   stars?: number;
   unplayedCount?: number;
   childCount?: number;

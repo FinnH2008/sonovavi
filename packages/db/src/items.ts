@@ -528,6 +528,40 @@ export function createItemRepo(db: Sqlite) {
            WHERE it.item_id = ? ORDER BY it.position`,
         )
         .all(itemId),
+    tagsFor(itemIds: readonly string[]): Map<string, TagRow[]> {
+      const map = new Map<string, TagRow[]>();
+      const rows = db
+        .prepare<[string], TagRow & { item_id: string }>(
+          `SELECT t.*, it.item_id FROM item_tags it JOIN tags t ON t.id = it.tag_id
+           WHERE it.item_id IN (SELECT value FROM json_each(?)) ORDER BY it.position`,
+        )
+        .all(JSON.stringify(itemIds));
+      for (const { item_id, ...tag } of rows) {
+        const list = map.get(item_id);
+        if (list) list.push(tag);
+        else map.set(item_id, [tag]);
+      }
+      return map;
+    },
+    /** Verwandte Filme und Serien, gewichtet nach Menschen und Schlagworten. */
+    similarIds: (itemId: string, limit: number): string[] =>
+      db
+        .prepare<[{ itemId: string; limit: number }], string>(
+          `SELECT m.id FROM (
+             SELECT b.item_id AS id,
+               CASE t.kind WHEN 'keyword' THEN 1.5 WHEN 'genre' THEN 1.0 ELSE 0.3 END AS weight
+             FROM item_tags a JOIN item_tags b ON b.tag_id = a.tag_id
+             JOIN tags t ON t.id = a.tag_id WHERE a.item_id = @itemId
+             UNION ALL
+             SELECT b.item_id,
+               CASE a.kind WHEN 'director' THEN 3.0 WHEN 'creator' THEN 3.0 ELSE 1.2 END
+             FROM credits a JOIN credits b ON b.person_id = a.person_id AND b.kind = a.kind
+             WHERE a.item_id = @itemId AND a.position < 20
+           ) m JOIN items i ON i.id = m.id AND i.type IN ('movie', 'series') AND i.id <> @itemId
+           GROUP BY m.id ORDER BY SUM(m.weight) DESC, i.score DESC LIMIT @limit`,
+        )
+        .pluck()
+        .all({ itemId, limit }),
     getTag: (id: string) =>
       db.prepare<[string], TagRow>('SELECT * FROM tags WHERE id = ?').get(id),
     findTagByName: (kind: TagKind, name: string) =>
@@ -540,10 +574,11 @@ export function createItemRepo(db: Sqlite) {
       kinds: readonly TagKind[],
       viewer: Viewer,
       libraryId?: string,
+      types: readonly ItemType[] = ['movie', 'series', 'video'],
     ): (TagRow & { count: number })[] {
       const scope = where(
         {
-          types: ['movie', 'series', 'video'],
+          types,
           ...(libraryId && { libraryId }),
         },
         viewer,
@@ -558,10 +593,14 @@ export function createItemRepo(db: Sqlite) {
         )
         .all({ ...scope.params, kinds: JSON.stringify(kinds) });
     },
-    listYears(viewer: Viewer, libraryId?: string): number[] {
+    listYears(
+      viewer: Viewer,
+      libraryId?: string,
+      types: readonly ItemType[] = ['movie', 'series', 'video'],
+    ): number[] {
       const scope = where(
         {
-          types: ['movie', 'series', 'video'],
+          types,
           ...(libraryId && { libraryId }),
         },
         viewer,
@@ -618,6 +657,17 @@ export function createItemRepo(db: Sqlite) {
            WHERE c.item_id = ? ORDER BY c.position`,
         )
         .all(itemId),
+    creditsOfPerson: (
+      personId: string,
+    ): { item_id: string; kind: CreditKind; role: string }[] =>
+      db
+        .prepare<
+          [string],
+          { item_id: string; kind: CreditKind; role: string }
+        >(
+          'SELECT item_id, kind, role FROM credits WHERE person_id = ? ORDER BY position',
+        )
+        .all(personId),
     getPerson: (id: string) =>
       db
         .prepare<[string], PersonRow>('SELECT * FROM people WHERE id = ?')

@@ -208,6 +208,14 @@ export function createWatchRepo(db: Sqlite) {
           `SELECT * FROM plays WHERE user_id = ? AND completed = 1 ORDER BY ended_at DESC LIMIT ? OFFSET ?`,
         )
         .all(userId, limit, offset),
+    playYears: (userId: string): number[] =>
+      db
+        .prepare<[string], number>(
+          `SELECT DISTINCT CAST(strftime('%Y', ended_at / 1000, 'unixepoch', 'localtime') AS INTEGER)
+           FROM plays WHERE user_id = ? ORDER BY 1 DESC`,
+        )
+        .pluck()
+        .all(userId),
     getPlay: (id: string, userId: string) =>
       db
         .prepare<[string, string], PlayRow>(
