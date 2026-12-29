@@ -1,0 +1,74 @@
+services:
+  sonovavi:
+    # Fertiges Image. Feste Version: SONOVAVI_VERSION=1.0.0 in die Datei .env schreiben.
+    # Selbst bauen: docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+    image: ghcr.io/finnh2008/sonovavi:${SONOVAVI_VERSION:-latest}
+    container_name: sonovavi
+    restart: unless-stopped
+    # Host-Netzwerk: Swiftfin und andere Jellyfin-Apps finden den Server über UDP 7359 von selbst.
+    # Hinweis für Docker Desktop (Windows/macOS): Falls `network_mode: host` nicht gewünscht ist, auskommentieren und darunter `ports:` wieder aktivieren.
+    network_mode: host
+    # ports:
+    #   - '${PORT:-8096}:${PORT:-8096}'
+    #   - '7359:7359/udp'
+    environment:
+      APP_NAME: ${APP_NAME:-Sonovavi}
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      # 8096 ist der Jellyfin-Standardport, damit die Apps den Server ohne Portangabe finden.
+      # Läuft Jellyfin schon auf diesem Server, hier und in der .env einen anderen Port wählen.
+      PORT: ${PORT:-8096}
+      DATA_DIR: /data
+      # Ordner, die der Einrichtungsassistent anbietet. Stimmen mit den Mounts unten überein.
+      MEDIA_ROOTS: /filme,/serien,/videos,/media,/mnt
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-180}
+      FFMPEG_PATH: ${FFMPEG_PATH:-ffmpeg}
+      FFPROBE_PATH: ${FFPROBE_PATH:-ffprobe}
+      HWACCEL: ${HWACCEL:-auto}
+      VAAPI_DEVICE: ${VAAPI_DEVICE:-/dev/dri/renderD128}
+      MAX_TRANSCODES: ${MAX_TRANSCODES:-3}
+      ANALYSIS_ENABLED: ${ANALYSIS_ENABLED:-true}
+      SCAN_INTERVAL_MINUTES: ${SCAN_INTERVAL_MINUTES:-60}
+      DISCOVERY_ENABLED: ${DISCOVERY_ENABLED:-true}
+      METADATA_LANGUAGE: ${METADATA_LANGUAGE:-de}
+      METADATA_COUNTRY: ${METADATA_COUNTRY:-DE}
+      METADATA_ONLINE: ${METADATA_ONLINE:-true}
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+      OMDB_API_KEY: ${OMDB_API_KEY:-}
+      FANART_API_KEY: ${FANART_API_KEY:-}
+      OPENSUBTITLES_API_KEY: ${OPENSUBTITLES_API_KEY:-}
+      OPENSUBTITLES_USERNAME: ${OPENSUBTITLES_USERNAME:-}
+      OPENSUBTITLES_PASSWORD: ${OPENSUBTITLES_PASSWORD:-}
+    volumes:
+      # Deine Filme, Serien und Videos: die Ordner als vollständigen Pfad auf dem Server in der .env setzen,
+      # z. B. /mnt/media/Filme, /volume1/video (Synology), /mnt/user/filme (Unraid) oder D:/Filme (Windows).
+      # Eingehängt wird nur lesend; Sonovavi ändert deine Dateien nicht.
+      - '${FILME_HOST_PATH:-./filme}:/filme:ro'
+      - '${SERIEN_HOST_PATH:-./serien}:/serien:ro'
+      - '${VIDEOS_HOST_PATH:-./videos}:/videos:ro'
+      # Optionale zusätzliche Ordner (werden unter /media und /mnt automatisch erkannt):
+      # - /pfad/zu/videos:/media/videos:ro
+      - sonovavi_data:/data
+    # Hardware-Umwandlung (VAAPI, Intel QSV, AMD): Ohne Zugriff auf das Render-Gerät läuft die Umwandlung auf dem Prozessor.
+    # Gerät einhängen und den Container in die Gruppe render aufnehmen. Die Gruppe lässt sich mit `ls -ln /dev/dri` prüfen.
+    # devices:
+    #   - /dev/dri:/dev/dri
+    # group_add:
+    #   - render
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:' + (process.env.PORT || '8096') + '/healthz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  sonovavi_data:
