@@ -37,7 +37,8 @@
   position: absolute;
   inset: 0 0 -40px;
   background: linear-gradient(rgb(8 7 10 / 74%), transparent);
-  opacity: 0;
+  /* Schon oben leicht da, damit Zeichen auch vor hellen Bildern lesbar sind. */
+  opacity: 0.65;
   transition: opacity var(--mittel);
   pointer-events: none;
 }

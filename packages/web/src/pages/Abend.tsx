@@ -219,6 +219,15 @@ function Ruler({
   );
 }
 
+/** Abstand zum Rand, damit auch Punkte ganz außen vollständig im Feld liegen. */
+const INSET = 30;
+const along = (share: number) =>
+  `calc(${String(INSET)}px + ${String(share)} * (100% - ${String(2 * INSET)}px))`;
+const at = (pace: number, light: number) => ({
+  left: along(pace),
+  bottom: along(light),
+});
+
 /**
  * Das Stimmungsfeld: Jeder Film steht dort, wo er gemessen wurde. Wer den
  * Griff verschiebt, sieht sofort, in welcher Gesellschaft er landet.
@@ -242,8 +251,12 @@ function Field({
     if (!rect) return;
     const clamp = (v: number) => Math.min(1, Math.max(0, v));
     onChange({
-      pace: clamp((event.clientX - rect.left) / rect.width),
-      light: clamp(1 - (event.clientY - rect.top) / rect.height),
+      pace: clamp(
+        (event.clientX - rect.left - INSET) / (rect.width - 2 * INSET),
+      ),
+      light: clamp(
+        1 - (event.clientY - rect.top - INSET) / (rect.height - 2 * INSET),
+      ),
     });
   };
   const onKeyDown = (event: KeyboardEvent) => {
@@ -289,20 +302,13 @@ function Field({
             title={point.title}
             data-gewaehlt={picked.has(point.id) ? '' : undefined}
             data-zu-lang={point.runtimeMs > minutes * MINUTE ? '' : undefined}
-            style={{
-              left: `${String(point.pace * 100)}%`,
-              bottom: `${String(point.light * 100)}%`,
-              background: point.color,
-            }}
+            style={{ ...at(point.pace, point.light), background: point.color }}
           />
         ))}
         <span
           className="abend-griff"
           data-ruht={value ? undefined : ''}
-          style={{
-            left: `${String((value?.pace ?? 0.5) * 100)}%`,
-            bottom: `${String((value?.light ?? 0.5) * 100)}%`,
-          }}
+          style={at(value?.pace ?? 0.5, value?.light ?? 0.5)}
         />
       </div>
       <span className="abend-achse" data-seite="oben">
