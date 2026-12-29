@@ -1,0 +1,33 @@
+import { createFileRepo } from './files.js';
+import { openDatabase, type Sqlite } from './connection.js';
+import { createItemRepo, createLibraryRepo } from './items.js';
+import { createSettingsRepo, createUserRepo } from './users.js';
+import { createWatchRepo } from './watching.js';
+
+export * from './connection.js';
+export * from './files.js';
+export * from './items.js';
+export * from './rows.js';
+export * from './users.js';
+export * from './watching.js';
+
+function buildStore(file: string) {
+  const db: Sqlite = openDatabase(file);
+  return {
+    settings: createSettingsRepo(db),
+    users: createUserRepo(db),
+    libraries: createLibraryRepo(db),
+    items: createItemRepo(db),
+    files: createFileRepo(db),
+    watching: createWatchRepo(db),
+    transaction: <T>(run: () => T): T => db.transaction(run)(),
+    close: () => {
+      if (db.open) db.close();
+    },
+  };
+}
+export type Store = ReturnType<typeof buildStore>;
+
+export function createStore(file: string): Store {
+  return buildStore(file);
+}

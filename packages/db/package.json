@@ -1,0 +1,13 @@
+{
+  "name": "@sonovavi/db",
+  "version": "0.1.0",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+  },
+  "scripts": { "build": "tsc -b" },
+  "dependencies": { "@sonovavi/core": "workspace:*", "better-sqlite3": "^13.0.3" }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "sonovavi-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite build --config packages/web/vite.config.ts && tsx packages/server/src/bin.ts",
+    "dev:web": "vite --config packages/web/vite.config.ts",
+    "build": "tsc -b && vite build --config packages/web/vite.config.ts",
+    "start": "node packages/server/dist/bin.js",
+    "demo": "tsx tools/demo/build-demo.ts",
+    "clean": "rm -rf packages/*/dist packages/*/*.tsbuildinfo",
+    "lint": "eslint .",
+    "typecheck": "tsc -b && tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@jellyfin/sdk": "^1.0.2",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.4.0",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.79.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

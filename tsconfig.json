@@ -1,0 +1,32 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
+    "paths": {
+      "@sonovavi/core": ["./packages/core/src/index.ts"],
+      "@sonovavi/db": ["./packages/db/src/index.ts"],
+      "@sonovavi/media": ["./packages/media/src/index.ts"],
+      "@sonovavi/metadata": ["./packages/metadata/src/index.ts"],
+      "@sonovavi/jellyfin": ["./packages/jellyfin/src/index.ts"],
+      "@sonovavi/server": ["./packages/server/src/index.ts"]
+    }
+  },
+  "include": [
+    "packages/*/src/**/*.ts",
+    "packages/*/src/**/*.tsx",
+    "tools/**/*.ts",
+    "vitest.config.ts"
+  ],
+  "references": [
+    { "path": "./packages/core" },
+    { "path": "./packages/db" },
+    { "path": "./packages/media" },
+    { "path": "./packages/metadata" },
+    { "path": "./packages/jellyfin" },
+    { "path": "./packages/server" }
+  ],
+  "exclude": ["**/dist", "**/node_modules"]
+}
