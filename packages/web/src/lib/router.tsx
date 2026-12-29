@@ -60,7 +60,8 @@ export function navigate(to: string, options: NavigateOptions = {}): void {
   const from = currentKey();
   scrolls.set(from, window.scrollY);
   const same = target.href === window.location.href;
-  const key = options.replace ? from : crypto.randomUUID().slice(0, 8);
+  // Kein crypto.randomUUID: Das gibt es nur über HTTPS oder localhost, im Heimnetz läuft oft reines HTTP.
+  const key = options.replace ? from : Math.random().toString(36).slice(2, 10);
   if (options.replace || same)
     window.history.replaceState({ key: same ? from : key }, '', target);
   else window.history.pushState({ key }, '', target);

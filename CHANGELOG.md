@@ -6,6 +6,12 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.1.2] - 2026-12-29
+
+### Behoben
+
+- **Web-App über HTTP**: Wer den Server ohne HTTPS aufrief, konnte nicht zwischen den Seiten wechseln (`crypto.randomUUID is not a function`).
+
 ## [0.1.1] - 2026-12-29
 
 ### Behoben
