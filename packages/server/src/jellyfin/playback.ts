@@ -198,6 +198,8 @@ export function playbackRoutes(
           },
           deliveries,
         }),
+        // Ohne diese Angabe fragt die Weboberfläche Intro und Abspann gar nicht ab.
+        HasSegments: ctx.store.files.segments(file.id).length > 0,
         SupportsDirectPlay: decision.directPlay,
         SupportsDirectStream: decision.directStream,
         SupportsTranscoding: decision.directPlay

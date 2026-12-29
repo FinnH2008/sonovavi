@@ -121,7 +121,8 @@ export function toUserPolicy(user: UserRow): UserPolicy {
 }
 
 export function toUser(user: UserRow, serverId: string): UserDto {
-  const hasPassword = user.password_hash !== null;
+  // Ein Konto nur mit PIN verlangt sie auch von den Apps, als Passwort.
+  const hasPassword = user.password_hash !== null || user.pin_hash !== null;
   return {
     Id: user.id,
     Name: user.name,

@@ -59,6 +59,8 @@ export function systemRoutes(app: FastifyInstance, ctx: AppContext): void {
       SupportsLibraryMonitor: false,
       WebSocketPortNumber: ctx.config.PORT,
       CompletedInstallations: [],
+      // Die Weboberfläche läuft ohne diese Liste in den Wiedergabe-Einstellungen auf einen Fehler.
+      CastReceiverApplications: [],
       CanSelfRestart: false,
       CanLaunchWebBrowser: false,
       HasUpdateAvailable: false,

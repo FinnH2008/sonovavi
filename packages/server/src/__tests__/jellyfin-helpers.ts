@@ -298,6 +298,7 @@ export async function jellyfinServer(env: Record<string, string> = {}) {
 
   return {
     ...server,
+    store,
     root,
     paths,
     ids: {

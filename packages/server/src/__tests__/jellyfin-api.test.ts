@@ -1,5 +1,6 @@
 import { stableId } from '@sonovavi/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { hashSecret } from '../auth.js';
 import { schemaErrors } from '../../../jellyfin/src/__tests__/sdk-schema.js';
 import { jellyfinServer, type JellyfinServer } from './jellyfin-helpers.js';
 
@@ -149,6 +150,21 @@ describe('Anmeldung und System', () => {
     expect(signed.User.Name).toBe('Chefin');
     const me = await call('GET', '/Users/Me', { token: signed.AccessToken });
     expect(me.statusCode).toBe(200);
+  });
+
+  it('meldet auch die PIN eines Kontos ohne Passwort als Passwort', async () => {
+    const { users } = server.store;
+    const only = users.create({ name: 'NurPin', passwordHash: null });
+    users.update(only.id, { pin_hash: await hashSecret('4711') });
+    const user = await typed<{
+      HasPassword: boolean;
+      HasConfiguredPassword: boolean;
+    }>('UserDto', `/Users/${only.id}`);
+    expect(user).toMatchObject({
+      HasPassword: true,
+      HasConfiguredPassword: true,
+    });
+    users.remove(only.id);
   });
 
   it('lässt fremde Konten nur Verwaltende sehen', async () => {
