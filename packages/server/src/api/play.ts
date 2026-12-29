@@ -1,0 +1,308 @@
+/** Abspielen: Ticket, Fortschritt und Vorprogramm. */
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import {
+  newId,
+  NotFoundError,
+  ValidationError,
+  type CardItem,
+  type PlayRequest,
+  type PlayTicket,
+} from '@sonovavi/core';
+import type { ListedItem, MediaFile } from '@sonovavi/db';
+import { decidePlayback } from '../playback/decision.js';
+import type { AppContext, Identity } from '../context.js';
+import { preferencesOf } from './account.js';
+import { cardsById, toCards } from './cards.js';
+import { dailyShuffle } from './home.js';
+import { playTarget } from './detail.js';
+import { chooseTracks } from './tracks.js';
+import { idParam, idSchema, intSchema, parse, visibleItem } from './http.js';
+import {
+  toApiFile,
+  toApiLight,
+  toApiSegment,
+  toApiTrickplay,
+} from './present.js';
+
+const FORGET_MS = 24 * 3_600_000;
+
+const capability = z.boolean().default(false);
+const playSchema = z.object({
+  capabilities: z.object({
+    h264: capability,
+    hevc: capability,
+    av1: capability,
+    vp9: capability,
+    hdr: capability,
+    aac: capability,
+    opus: capability,
+    ac3: capability,
+    eac3: capability,
+    flac: capability,
+    mkv: capability,
+    maxHeight: intSchema.positive().optional(),
+  }),
+  fileId: idSchema.optional(),
+  audioIndex: intSchema.min(0).optional(),
+  subtitleIndex: intSchema.min(-1).optional(),
+  startMs: intSchema.min(0).optional(),
+  maxBitrate: intSchema.min(100_000).optional(),
+  maxHeight: intSchema.min(144).optional(),
+});
+
+const progressSchema = z.object({
+  positionMs: z.number().min(0),
+  paused: z.boolean().default(false),
+  audioIndex: intSchema.optional(),
+  subtitleIndex: intSchema.optional(),
+});
+
+interface Ticket {
+  userId: string;
+  itemId: string;
+  fileId: string;
+  method: PlayTicket['method'];
+  reasons: string[];
+  hlsId?: string;
+  started: boolean;
+  touchedAt: number;
+}
+
+const MIME: Record<string, string> = {
+  mp4: 'video/mp4',
+  m4v: 'video/mp4',
+  mov: 'video/quicktime',
+  webm: 'video/webm',
+  mkv: 'video/x-matroska',
+  ts: 'video/mp2t',
+  avi: 'video/x-msvideo',
+};
+export const videoMime = (container: string) =>
+  MIME[container] ?? 'application/octet-stream';
+
+/** Zu Serien, Staffeln und Sammlungen gehört der Titel, der als Nächstes kommt. */
+function playable(ctx: AppContext, id: string, identity: Identity): ListedItem {
+  const item = visibleItem(ctx, id, identity.viewer);
+  if (!['series', 'season', 'collection'].includes(item.type)) return item;
+  const target = playTarget(ctx, item, identity.viewer);
+  if (!target) throw new NotFoundError('Hier gibt es nichts abzuspielen.');
+  return visibleItem(ctx, target.id, identity.viewer);
+}
+
+async function prepare(
+  ctx: AppContext,
+  identity: Identity,
+  item: ListedItem,
+  request: PlayRequest,
+  sessionKey: string,
+) {
+  const found = ctx.playback.resolve(item.id, request.fileId);
+  if (!found) throw new NotFoundError('Zu diesem Titel gibt es keine Datei.');
+  const { file } = found;
+  const tracks = chooseTracks({
+    streams: file.streams,
+    user: identity.user,
+    saved: ctx.store.watching.get(identity.user.id, item.id),
+    requested: request,
+    fallbackLanguage: ctx.config.METADATA_LANGUAGE,
+  });
+  const decision = decidePlayback(
+    file,
+    file.streams,
+    { ...request, ...tracks },
+    { canCopyVideo: ctx.playback.canCopyVideo(file.id) },
+  );
+  const hls = decision.plan
+    ? await ctx.playback.openHls(sessionKey, decision.plan)
+    : undefined;
+  return { file, tracks, decision, hlsId: hls?.id };
+}
+
+function describe(ctx: AppContext, item: ListedItem, file: MediaFile) {
+  const light = ctx.store.files.light(file.id);
+  const trickplay = ctx.store.files.trickplayOf(file.id);
+  return {
+    file: toApiFile(file),
+    chapters: file.chapters,
+    segments: ctx.store.files.segments(file.id).map(toApiSegment),
+    durationMs: file.durationMs || (item.runtime_ms ?? 0),
+    ...(light && { lightTrack: toApiLight(light) }),
+    ...(trickplay && { trickplay: toApiTrickplay(file.id, trickplay) }),
+  };
+}
+
+function neighbours(ctx: AppContext, item: ListedItem, identity: Identity) {
+  if (item.type !== 'episode') return {};
+  const around = ctx.store.watching.neighbours(item.id);
+  const card = (id: string | undefined) =>
+    id ? cardsById(ctx, [id], identity.viewer)[0] : undefined;
+  const previous = card(around.previous);
+  const next = card(around.next);
+  return { ...(previous && { previous }), ...(next && { next }) };
+}
+
+function trailers(
+  ctx: AppContext,
+  item: ListedItem,
+  identity: Identity,
+  count: number,
+): CardItem[] {
+  if (count <= 0) return [];
+  const { viewer } = identity;
+  const found = ctx.store.items
+    .list({ types: ['extra'] }, viewer)
+    .filter(
+      (extra) =>
+        extra.extra_kind === 'trailer' &&
+        extra.parent_id !== null &&
+        extra.parent_id !== item.id,
+    );
+  // Werbung für Gesehenes braucht niemand.
+  const unseen = new Set(
+    ctx.store.items
+      .list({ types: ['movie'], played: false }, viewer)
+      .map((movie) => movie.id),
+  );
+  const fresh = found.filter((extra) => unseen.has(extra.parent_id ?? ''));
+  return toCards(
+    ctx,
+    dailyShuffle(fresh, `${identity.user.id}${item.id}`).slice(0, count),
+  );
+}
+
+export function playRoutes(app: FastifyInstance, ctx: AppContext): void {
+  const tickets = new Map<string, Ticket>();
+  const prune = () => {
+    const before = Date.now() - FORGET_MS;
+    for (const [id, ticket] of tickets) {
+      if (ticket.touchedAt < before) tickets.delete(id);
+    }
+  };
+
+  app.post('/api/play/:itemId', async (request): Promise<PlayTicket> => {
+    const identity = ctx.auth.requireUser(request);
+    const item = playable(ctx, idParam(request, 'itemId'), identity);
+    const input = parse(playSchema, request.body);
+    const { capabilities, ...rest } = input;
+    const { maxHeight, ...caps } = capabilities;
+    const wish: PlayRequest = {
+      ...Object.fromEntries(
+        Object.entries(rest).filter(([, value]) => value !== undefined),
+      ),
+      capabilities: { ...caps, ...(maxHeight && { maxHeight }) },
+    };
+    const sessionId = newId();
+    // Ein Gerät hält je Datei nur eine Umwandlung offen.
+    const key = `web:${identity.session.id}:${item.id}`;
+    const { file, tracks, decision, hlsId } = await prepare(
+      ctx,
+      identity,
+      item,
+      wish,
+      key,
+    );
+    prune();
+    tickets.set(sessionId, {
+      userId: identity.user.id,
+      itemId: item.id,
+      fileId: file.id,
+      method: decision.method,
+      reasons: decision.reasons,
+      ...(hlsId && { hlsId }),
+      started: false,
+      touchedAt: Date.now(),
+    });
+    if (file.analyzedAt === null) ctx.library.prioritizeAnalysis(file.id);
+    const [card] = toCards(ctx, [item]);
+    if (!card) throw new NotFoundError();
+    return {
+      sessionId,
+      item: card,
+      ...describe(ctx, item, file),
+      method: decision.method,
+      reasons: decision.reasons,
+      url: hlsId ? `/api/hls/${hlsId}/index.m3u8` : `/api/stream/${file.id}`,
+      isHls: hlsId !== undefined,
+      mime: hlsId ? 'application/vnd.apple.mpegurl' : videoMime(file.container),
+      startMs: input.startMs ?? item.position_ms,
+      ...(tracks.audioIndex !== undefined && {
+        audioIndex: tracks.audioIndex,
+      }),
+      subtitleIndex: tracks.subtitleIndex,
+      ...neighbours(ctx, item, identity),
+    };
+  });
+
+  const report = async (
+    request: FastifyRequest,
+    event: 'progress' | 'stop',
+  ) => {
+    const identity = ctx.auth.requireUser(request);
+    const id = idParam(request);
+    const ticket = tickets.get(id);
+    if (!ticket || ticket.userId !== identity.user.id) {
+      throw new NotFoundError('Diese Vorstellung ist schon zu Ende.');
+    }
+    let body = request.body;
+    // navigator.sendBeacon schickt reinen Text.
+    if (typeof body === 'string') {
+      try {
+        body = JSON.parse(body) as unknown;
+      } catch {
+        throw new ValidationError('Die Anfrage war ungültig.');
+      }
+    }
+    const input = parse(progressSchema, body);
+    const found = ctx.playback.resolve(ticket.itemId, ticket.fileId);
+    if (!found) throw new NotFoundError();
+    ticket.touchedAt = Date.now();
+    ctx.playback.report({
+      identity,
+      item: found.item,
+      file: found.file,
+      playSessionId: id,
+      event: event === 'progress' && !ticket.started ? 'start' : event,
+      positionMs: input.positionMs,
+      paused: input.paused,
+      method: ticket.method,
+      reasons: ticket.reasons,
+      ...(input.audioIndex !== undefined && { audioIndex: input.audioIndex }),
+      ...(input.subtitleIndex !== undefined && {
+        subtitleIndex: input.subtitleIndex,
+      }),
+    });
+    ticket.started = true;
+    if (event === 'stop') {
+      tickets.delete(id);
+      // Nach einem Neuladen teilen sich alte und neue Vorstellung die Umwandlung.
+      const shared = [...tickets.values()].some(
+        (other) => other.hlsId === ticket.hlsId,
+      );
+      if (ticket.hlsId && !shared) await ctx.playback.closeHls(ticket.hlsId);
+    }
+    return { ok: true };
+  };
+  app.post('/api/play/session/:id/progress', (r) => report(r, 'progress'));
+  app.post('/api/play/session/:id/stop', (r) => report(r, 'stop'));
+
+  app.get('/api/intro', (request) => {
+    const identity = ctx.auth.requireUser(request);
+    const { itemId } = parse(z.object({ itemId: idSchema }), request.query);
+    const item = playable(ctx, itemId, identity);
+    const preferences = preferencesOf(identity.user);
+    // Beim Weiterschauen ist der Saal schon dunkel.
+    const fresh = item.position_ms === 0;
+    const intro =
+      fresh &&
+      (preferences.introBeforePlay === 'always' ||
+        (preferences.introBeforePlay === 'movies' && item.type === 'movie'));
+    return {
+      intro,
+      trailers:
+        fresh && item.type === 'movie'
+          ? trailers(ctx, item, identity, preferences.trailersBeforeMovie)
+          : [],
+    };
+  });
+}

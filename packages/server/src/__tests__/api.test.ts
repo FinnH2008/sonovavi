@@ -7,12 +7,7 @@ import type {
   PlayTicket,
   SearchResults,
 } from '@sonovavi/core';
-import {
-  client,
-  seed,
-  testServer,
-  type TestServer,
-} from './api-helpers.js';
+import { client, seed, testServer, type TestServer } from './api-helpers.js';
 
 let server: TestServer;
 let data: Awaited<ReturnType<typeof seed>>;
@@ -24,18 +19,21 @@ const capabilities = { h264: true, aac: true };
 beforeAll(async () => {
   server = await testServer();
   admin = client(server);
-  await admin.json('POST', '/api/setup', { name: 'Chefin', password: 'pw' });
+  await admin.json('POST', '/api/setup', {
+    name: 'Chefin',
+    password: 'geheim123',
+  });
   data = await seed(server);
   await admin.json('POST', '/api/admin/users', {
     name: 'Mika',
-    password: 'mika',
+    password: 'mikamika',
     maxAge: 6,
     libraryIds: [data.films.id],
   });
   kid = client(server);
   await kid.json('POST', '/api/auth/login', {
     name: 'Mika',
-    password: 'mika',
+    password: 'mikamika',
   });
 });
 afterAll(() => server.close());
@@ -197,10 +195,22 @@ describe('Abspielen', () => {
       expect(response.statusCode, name).toBe(200);
     }
     expect((await kid.call('GET', ticket.url)).statusCode).toBe(404);
-    await admin.json('POST', `/api/play/session/${ticket.sessionId}/stop`, {
-      positionMs: 0,
-      paused: true,
-    });
+    const stop = (session: string) =>
+      admin.json('POST', `/api/play/session/${session}/stop`, {
+        positionMs: 0,
+        paused: true,
+      });
+    // Nach dem Neuladen der Seite meldet sich die alte Vorstellung erst ab,
+    // wenn die neue schon läuft.
+    const reloaded = await admin.json<PlayTicket>(
+      'POST',
+      `/api/play/${movie(3).item.id}`,
+      { capabilities: { h264: true, opus: true } },
+    );
+    await stop(ticket.sessionId);
+    expect((await admin.call('GET', reloaded.url)).statusCode).toBe(200);
+    await stop(reloaded.sessionId);
+    expect((await admin.call('GET', reloaded.url)).statusCode).toBe(404);
   });
 
   it('richtet das Vorprogramm nach den Einstellungen', async () => {

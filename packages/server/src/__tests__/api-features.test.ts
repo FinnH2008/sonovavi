@@ -10,12 +10,7 @@ import type {
   SearchResults,
   WallItem,
 } from '@sonovavi/core';
-import {
-  client,
-  seed,
-  testServer,
-  type TestServer,
-} from './api-helpers.js';
+import { client, seed, testServer, type TestServer } from './api-helpers.js';
 
 let server: TestServer;
 let data: Awaited<ReturnType<typeof seed>>;
@@ -24,7 +19,10 @@ let admin: ReturnType<typeof client>;
 beforeAll(async () => {
   server = await testServer();
   admin = client(server);
-  await admin.json('POST', '/api/setup', { name: 'Chefin', password: 'pw' });
+  await admin.json('POST', '/api/setup', {
+    name: 'Chefin',
+    password: 'geheim123',
+  });
   data = await seed(server);
 });
 afterAll(() => server.close());
@@ -70,7 +68,13 @@ describe('Entdecken', () => {
     );
     expect(
       path.steps.map((s) => (s.kind === 'item' ? s.item.title : s.name)),
-    ).toEqual(['Nachtzug', 'Ada Stern', 'Sommerhaus', 'Ben Roth', 'Lange Nacht']);
+    ).toEqual([
+      'Nachtzug',
+      'Ada Stern',
+      'Sommerhaus',
+      'Ben Roth',
+      'Lange Nacht',
+    ]);
     const none = await admin.call(
       'GET',
       `/api/connect?from=${movieId(0)}&to=${movieId(2)}`,

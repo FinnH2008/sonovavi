@@ -6,6 +6,13 @@ import type { PlannedFile } from './plan.js';
 import type { ExternalSubtitle } from './walk.js';
 
 const EXTERNAL_BASE = 1000;
+/**
+ * Ab hier liegen heruntergeladene Untertitel. Sie stehen nicht neben dem Film
+ * und dürfen beim erneuten Einlesen deshalb nicht verschwinden.
+ */
+export const DOWNLOADED_BASE = 2000;
+const isDownloaded = (stream: MediaStreamInfo) =>
+  stream.index >= DOWNLOADED_BASE;
 const PARALLEL = 2;
 
 const CODECS: Record<string, string> = {
@@ -110,11 +117,14 @@ export async function probeLibrary(
     const file = store.files.get(row.id);
     if (!file) continue;
     const wanted = externalStreams(entry.file.subtitles);
-    const have = file.streams.filter((stream) => stream.externalPath);
+    const have = file.streams.filter(
+      (stream) => stream.externalPath && !isDownloaded(stream),
+    );
     if (JSON.stringify(have) !== JSON.stringify(wanted)) {
       store.files.saveStreams(file.id, [
         ...file.streams.filter((stream) => !stream.externalPath),
         ...wanted,
+        ...file.streams.filter(isDownloaded),
       ]);
       touched.add(file.itemId);
     }
@@ -130,7 +140,11 @@ export async function probeLibrary(
       const probe = await probeFile(tools, file.path, signal);
       store.files.saveProbe(file.id, {
         ...probe,
-        streams: [...probe.streams, ...externalStreams(entry.file.subtitles)],
+        streams: [
+          ...probe.streams,
+          ...externalStreams(entry.file.subtitles),
+          ...file.streams.filter(isDownloaded),
+        ],
       });
       const tagged = probe.tags.title?.trim();
       const item = store.items.get(file.itemId);

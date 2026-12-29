@@ -496,7 +496,8 @@ export const tmdb: MetadataProvider = {
   ],
   signupUrl: 'https://www.themoviedb.org/settings/api',
   attribution:
-    'Dieses Produkt nutzt die TMDB-API, ist aber nicht von TMDB unterstützt oder zertifiziert.',
+    // Diesen Wortlaut verlangen die Nutzungsbedingungen von TMDB.
+    'This product uses the TMDB API but is not endorsed or certified by TMDB.',
   search,
   fetch: fetchDetails,
   person: fetchPerson,

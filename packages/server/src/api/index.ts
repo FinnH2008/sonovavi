@@ -1,0 +1,49 @@
+import type { FastifyInstance } from 'fastify';
+import type { AppContext } from '../context.js';
+import { accountRoutes } from './account.js';
+import { actionRoutes } from './actions.js';
+import { adminRoutes } from './admin.js';
+import { assetRoutes } from './assets.js';
+import { collectionRoutes } from './collections.js';
+import { connectRoutes } from './connect.js';
+import { detailRoutes } from './detail.js';
+import { diaryRoutes } from './diary.js';
+import { eventRoutes } from './events.js';
+import { exploreRoutes } from './explore.js';
+import { homeRoutes } from './home.js';
+import { itemListRoutes } from './items.js';
+import { playRoutes } from './play.js';
+import { providerRoutes } from './providers.js';
+import { roomRoutes } from './rooms.js';
+import { setupRoutes } from './setup.js';
+import { streamRoutes } from './stream.js';
+import { userRoutes } from './users.js';
+
+export function registerApi(app: FastifyInstance, ctx: AppContext): void {
+  for (const register of [
+    setupRoutes,
+    accountRoutes,
+    homeRoutes,
+    itemListRoutes,
+    detailRoutes,
+    actionRoutes,
+    assetRoutes,
+    playRoutes,
+    streamRoutes,
+    exploreRoutes,
+    connectRoutes,
+    diaryRoutes,
+    collectionRoutes,
+    adminRoutes,
+    userRoutes,
+    providerRoutes,
+  ]) {
+    register(app, ctx);
+  }
+  const rooms = roomRoutes(app, ctx);
+  app.addHook('onClose', (_instance, done) => {
+    rooms.stop();
+    done();
+  });
+  eventRoutes(app, ctx, rooms);
+}

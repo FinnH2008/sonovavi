@@ -12,6 +12,7 @@ interface RawStream {
   index: number;
   codec_type?: string;
   codec_name?: string;
+  codec_tag_string?: string;
   profile?: string;
   level?: number;
   width?: number;
@@ -139,6 +140,11 @@ function mapStream(raw: RawStream): MediaStreamInfo | undefined {
     codec: raw.codec_name ?? 'unknown',
     isDefault: flags.default === 1,
     isForced: flags.forced === 1 || /\bforced\b|erzwungen/i.test(title ?? ''),
+    // Ohne Kennzeichen (Matroska) schreibt ffprobe `[0][0][0][0]`.
+    ...(raw.codec_tag_string &&
+      !raw.codec_tag_string.startsWith('[') && {
+        codecTag: raw.codec_tag_string,
+      }),
     ...(raw.profile && { profile: raw.profile }),
     ...(language && { language }),
     ...(title && { title }),

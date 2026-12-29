@@ -661,10 +661,7 @@ export function createItemRepo(db: Sqlite) {
       personId: string,
     ): { item_id: string; kind: CreditKind; role: string }[] =>
       db
-        .prepare<
-          [string],
-          { item_id: string; kind: CreditKind; role: string }
-        >(
+        .prepare<[string], { item_id: string; kind: CreditKind; role: string }>(
           'SELECT item_id, kind, role FROM credits WHERE person_id = ? ORDER BY position',
         )
         .all(personId),

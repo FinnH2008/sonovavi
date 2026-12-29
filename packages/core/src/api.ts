@@ -224,6 +224,8 @@ export interface ApiFile {
   audio: ApiTrack[];
   subtitles: ApiTrack[];
   analyzed: boolean;
+  /** Nur für die Verwaltung: Abschnitte je Fassung. */
+  segments?: ApiSegment[];
 }
 
 export interface ApiSegment {
@@ -258,6 +260,8 @@ export interface ApiLight {
 }
 
 export interface ItemDetail extends CardItem {
+  /** Nur für die Verwaltung. */
+  sortTitle?: string;
   originalTitle?: string;
   premiereDate?: string;
   endDate?: string;

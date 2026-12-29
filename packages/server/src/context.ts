@@ -72,7 +72,8 @@ export interface AuthService {
   verifySecret(secret: string, hash: string): Promise<boolean>;
   /**
    * Prüft Name und Passwort mit Sperre nach zu vielen Fehlversuchen (je
-   * Adresse und Konto). Konten ohne Passwort nehmen ein leeres an.
+   * Adresse und Konto). Konten nur mit PIN verlangen diese, Konten ohne
+   * beides nehmen ein leeres Passwort an.
    */
   login(name: string, password: string, ip: string): Promise<UserRow>;
   createSession(input: NewSession): { token: string; session: SessionRow };
