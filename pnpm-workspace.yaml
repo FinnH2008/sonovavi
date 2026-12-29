@@ -1,6 +1,9 @@
 packages:
   - 'packages/*'
 onlyBuiltDependencies:
-  - better-sqlite3
   - esbuild
   - sharp
+# better-sqlite3 bringt fertige Binärdateien mit. Es selbst zu bauen bräuchte Python und einen Compiler,
+# die im schlanken Docker-Image fehlen.
+ignoredBuiltDependencies:
+  - better-sqlite3

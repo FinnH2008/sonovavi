@@ -6,6 +6,12 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.1.1] - 2026-12-29
+
+### Behoben
+
+- **Docker-Image**: Der Bau brach ab, weil `better-sqlite3` neu kompiliert wurde und dem schlanken Basis-Image Python fehlt. Jetzt werden die mitgelieferten Binärdateien genutzt.
+
 ## [0.1.0] - 2026-12-29
 
 ### Hinzugefügt
