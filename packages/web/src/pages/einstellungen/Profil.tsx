@@ -303,14 +303,29 @@ function PinForm({ onDone }: { onDone: () => void }) {
   const user = useUser();
   const { error, busy, save } = useSecret(onDone);
   const [pin, setPin] = useState('');
+  const [current, setCurrent] = useState('');
+  const proof = user.hasPassword ? { currentPassword: current } : {};
   return (
     <form
       className="einstellungen-form"
       onSubmit={(event) => {
         event.preventDefault();
-        void save({ pin }, 'PIN gespeichert.');
+        void save({ ...proof, pin }, 'PIN gespeichert.');
       }}
     >
+      {user.hasPassword && (
+        <Field label="Dein Passwort">
+          <input
+            type="password"
+            value={current}
+            required
+            autoComplete="current-password"
+            onChange={(event) => {
+              setCurrent(event.target.value);
+            }}
+          />
+        </Field>
+      )}
       <Field
         label="Neue PIN"
         hint="Vier bis acht Ziffern."
@@ -333,7 +348,7 @@ function PinForm({ onDone }: { onDone: () => void }) {
             kind="danger"
             disabled={busy}
             onClick={() => {
-              void save({ pin: null }, 'PIN entfernt.');
+              void save({ ...proof, pin: null }, 'PIN entfernt.');
             }}
           >
             PIN entfernen

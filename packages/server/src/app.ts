@@ -112,15 +112,17 @@ function webApp(app: FastifyInstance, ctx: AppContext): void {
     root: string,
     file: string,
     cache: string,
-  ) => {
+  ): Promise<boolean> => {
     const full = path.join(root, file);
     // join räumt „..“ auf; was außerhalb landet, wird nicht ausgeliefert.
-    if (!full.startsWith(path.join(root, path.sep))) return undefined;
+    if (!full.startsWith(path.join(root, path.sep))) return false;
     const stat = await fs.stat(full).catch(() => undefined);
-    if (!stat?.isFile()) return undefined;
-    return reply
+    if (!stat?.isFile()) return false;
+    // Nicht zurückgeben: `reply` ist thenable und käme als `undefined` an.
+    void reply
       .header('cache-control', cache)
       .sendFile(path.relative(root, full), root, { cacheControl: false });
+    return true;
   };
 
   app.setNotFoundHandler(async (request, reply) => {
@@ -147,7 +149,7 @@ function webApp(app: FastifyInstance, ctx: AppContext): void {
               ? 'public, max-age=31536000, immutable'
               : 'no-cache',
           );
-      if (sent) return sent;
+      if (sent) return reply;
       // Seitenaufrufe bekommen die App; „/“ auch ohne passenden Accept-Kopf.
       if (url === '/' || request.headers.accept?.includes('text/html')) {
         const index = await sendFrom(
@@ -156,7 +158,7 @@ function webApp(app: FastifyInstance, ctx: AppContext): void {
           'index.html',
           'no-cache',
         );
-        if (index) return index;
+        if (index) return reply;
       }
     }
     return reply

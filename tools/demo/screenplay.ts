@@ -81,12 +81,14 @@ function credits(film: Film, height: number, loops: number): Scene[] {
   const grey = '#9a9a9a';
   const white = '#d8d8d8';
   const size = height / 17;
-  const pages: Line[][] = [
+  // Getrennt vom Filtern, sonst gehen die Tupeltypen verloren.
+  const all: Line[][] = [
     [['REGIE', size * 0.7, grey], [film.director.toUpperCase(), size, white], ['BUCH', size * 0.7, grey], ...film.writers.map((writer): Line => [writer.toUpperCase(), size, white])],
     ...[0, 3].map((start) => film.cast.slice(start, start + 3).flatMap(([name, role]): Line[] => [[role.toUpperCase(), size * 0.7, grey], [name.toUpperCase(), size, white]])),
     [['EINE PRODUKTION VON', size * 0.7, grey], [film.studio.toUpperCase(), size, white], [String(film.year), size, grey]],
     [[film.title.toUpperCase(), size * 1.2, white], ['ALLE FIGUREN UND EREIGNISSE SIND FREI ERFUNDEN', size * 0.6, grey]],
-  ].filter((page) => page.length > 0);
+  ];
+  const pages = all.filter((page) => page.length > 0);
   const each = Math.max(1, Math.floor(loops / pages.length));
   return pages.map((lines, index) => ({
     ...card(`abspann-${index}`, height, lines),

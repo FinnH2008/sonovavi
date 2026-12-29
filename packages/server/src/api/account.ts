@@ -13,6 +13,7 @@ import {
   type ApiUser,
   type Preferences,
   type SubtitleMode,
+  ValidationError,
 } from '@sonovavi/core';
 import type { UserRow } from '@sonovavi/db';
 import { createAttemptLimiter } from '../auth.js';
@@ -230,17 +231,23 @@ function profileRoutes(app: FastifyInstance, ctx: AppContext): void {
       }),
       ...(input.subtitleMode && { subtitle_mode: input.subtitleMode }),
     };
-    if (input.password !== undefined) {
-      if (user.password_hash) {
-        // Auch an einem offen liegenden Gerät soll niemand beliebig raten.
-        guesses.check(user.id);
-        guesses.fail(user.id);
-        const given = input.currentPassword ?? '';
-        if (!(await ctx.auth.verifySecret(given, user.password_hash))) {
-          throw new AuthError('Das bisherige Passwort stimmt nicht.');
-        }
-        guesses.clear(user.id);
+    if (input.password === null && user.is_admin) {
+      throw new ValidationError('Verwaltungskonten brauchen ein Passwort.');
+    }
+    // Wer nur ein offen liegendes Gerät hat, darf sich weder ein Passwort noch
+    // eine PIN für später einrichten.
+    const secret = input.password !== undefined || input.pin !== undefined;
+    if (secret && user.password_hash) {
+      // Auch dort soll niemand beliebig raten.
+      guesses.check(user.id);
+      guesses.fail(user.id);
+      const given = input.currentPassword ?? '';
+      if (!(await ctx.auth.verifySecret(given, user.password_hash))) {
+        throw new AuthError('Das bisherige Passwort stimmt nicht.');
       }
+      guesses.clear(user.id);
+    }
+    if (input.password !== undefined) {
       patch.password_hash = input.password
         ? await ctx.auth.hashSecret(input.password)
         : null;

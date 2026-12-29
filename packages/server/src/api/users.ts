@@ -67,6 +67,13 @@ async function toPatch(
   };
 }
 
+/** Verwalter ohne Passwort stünden jedem im Netz offen. */
+function requireAdminPassword(admin: boolean, hasPassword: boolean): void {
+  if (admin && !hasPassword) {
+    throw new ValidationError('Verwaltungskonten brauchen ein Passwort.');
+  }
+}
+
 export function userRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { users } = ctx.store;
   const known = (id: string) => {
@@ -100,6 +107,7 @@ export function userRoutes(app: FastifyInstance, ctx: AppContext): void {
     const patch = await toPatch(ctx, input);
     // Nach dem Rechnen prüfen, sonst entstehen bei Doppelklick zwei.
     freeName(input.name);
+    requireAdminPassword(input.isAdmin === true, Boolean(input.password));
     const created = ctx.store.transaction(() => {
       const user = users.create({ name: input.name, passwordHash: null });
       users.update(user.id, patch);
@@ -118,6 +126,18 @@ export function userRoutes(app: FastifyInstance, ctx: AppContext): void {
     if (input.isAdmin === false) keepAdmin(user);
     if (input.isAdmin && input.maxAge) {
       throw new ValidationError('Verwaltungskonten haben keine Altersgrenze.');
+    }
+    // Alte Verwalterkonten ohne Passwort bleiben sonst bearbeitbar.
+    const promoted = input.isAdmin === true && !user.is_admin;
+    if (input.password === null || promoted) {
+      requireAdminPassword(
+        input.isAdmin ?? user.is_admin === 1,
+        Boolean(
+          patch.password_hash === undefined
+            ? user.password_hash
+            : patch.password_hash,
+        ),
+      );
     }
     users.update(id, patch);
     if (input.password !== undefined) {

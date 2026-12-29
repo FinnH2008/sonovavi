@@ -23,6 +23,12 @@ const roomLight = (color: string) => [
   color,
 ];
 
+/** Profile ohne Passwort, aber mit PIN, melden sich mit der PIN an. */
+function secretLabel(profile: ApiProfile | undefined): string {
+  if (!profile) return 'Passwort';
+  return `${profile.hasPassword ? 'Passwort' : 'PIN'} für ${profile.name}`;
+}
+
 export default function Anmelden() {
   const { data: state } = useAppState();
   const reload = useReloadSession();
@@ -72,7 +78,7 @@ export default function Anmelden() {
 
   const choose = (profile: ApiProfile) => {
     setError('');
-    if (profile.hasPassword) setChosen(profile);
+    if (profile.hasPassword || profile.hasPin) setChosen(profile);
     else {
       setChosen(null);
       void login(profile.name, '');
@@ -224,12 +230,13 @@ function LoginForm({
         </Field>
       )}
       <Field
-        label={profile ? `Passwort für ${profile.name}` : 'Passwort'}
+        label={secretLabel(profile)}
         hint={profile ? undefined : 'Leer lassen, wenn das Konto keines hat.'}
         error={error || undefined}
       >
         <input
           type="password"
+          inputMode={profile && !profile.hasPassword ? 'numeric' : undefined}
           value={password}
           autoFocus={Boolean(profile)}
           autoComplete="current-password"

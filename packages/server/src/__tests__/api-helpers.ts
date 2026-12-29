@@ -33,7 +33,10 @@ const idle: LibraryService = {
   }),
 };
 
-export async function testServer(env: Record<string, string> = {}) {
+export async function testServer(
+  env: Record<string, string> = {},
+  overrides: Parameters<typeof buildApp>[1] = {},
+) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'sonovavi-api-'));
   const media = path.join(root, 'media');
   await fs.mkdir(path.join(media, 'filme'), { recursive: true });
@@ -47,7 +50,7 @@ export async function testServer(env: Record<string, string> = {}) {
     METADATA_ONLINE: 'false',
     ...env,
   });
-  const server = await buildApp(config, { library: idle });
+  const server = await buildApp(config, { library: idle, ...overrides });
   await server.app.ready();
   return {
     ...server,
