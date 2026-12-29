@@ -20,7 +20,7 @@ Wenn etwas auf deinem Gerät nicht funktioniert, liegt das also nicht unbedingt 
 
 ## Swiftfin auf dem Apple TV
 
-Die Bezeichnungen stammen aus der deutschen Übersetzung von Swiftfin. Der Quelltext, gegen den abgeglichen wurde, verlangt mindestens tvOS 26 bzw. iOS 18.
+Die Bezeichnungen stammen aus der deutschen Übersetzung von Swiftfin. Der Quelltext, gegen den abgeglichen wurde, verlangt mindestens tvOS 26.1 bzw. iOS 18.6.
 
 ### 1. Server wählen
 

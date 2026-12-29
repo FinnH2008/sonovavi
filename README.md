@@ -28,7 +28,7 @@
   <a href="#entwicklung">Entwicklung</a>
 </p>
 
-<img src="./docs/screenshots/start.png" alt="Startseite von Sonovavi" width="100%" />
+<img src="./docs/screenshots/start.jpg" alt="Startseite von Sonovavi" width="100%" />
 
 </div>
 
@@ -41,7 +41,7 @@ Sonovavi ist das Gegenstück zu [Sonora](https://github.com/FinnH2008/Sonora): S
 Sonovavi ist in Version 0.1.0. Bevor du es einrichtest, solltest du wissen:
 
 - **Es gibt noch kein fertiges Image.** `ghcr.io/finnh2008/sonovavi` entsteht erst durch die CI. Bis dahin baust du selbst, siehe [Schnellstart](#schnellstart).
-- **Die Jellyfin-Schnittstelle** wurde mit der offiziellen Jellyfin-Weboberfläche 12.4 geprüft und gegen den Quelltext von Swiftfin abgeglichen. Auf einem echten Apple TV oder mit anderen Apps wurde sie nicht geprüft.
+- **Die Jellyfin-Schnittstelle** wurde mit der offiziellen Jellyfin-Weboberfläche 12.4 geprüft und gegen den Quelltext von Swiftfin abgeglichen. Auf einem echten Apple TV oder mit anderen Apps wurde sie nicht geprüft. Den Vorspann zeigt Swiftfin nicht, weil es nicht nach Vorfilmen fragt.
 - **Metadatendienste und Untertitelsuche** konnten nicht gegen die echten Dienste geprüft werden.
 - **Hardware-Encoder** (VAAPI, Quick Sync, NVENC) sind ungeprüft.
 
@@ -51,11 +51,13 @@ Sonovavi ist in Version 0.1.0. Bevor du es einrichtest, solltest du wissen:
 
 |                              Titel                               |                         Player                          |
 | :--------------------------------------------------------------: | :-----------------------------------------------------: |
-| ![Seite eines Films mit Lichtspur](./docs/screenshots/titel.png) | ![Player mit Zeitleiste](./docs/screenshots/player.png) |
+| ![Seite eines Films mit Lichtspur](./docs/screenshots/titel.jpg) | ![Player mit Zeitleiste](./docs/screenshots/player.jpg) |
 
 |                                Archiv                                 |                                 Abend                                 |                        Vorspann                         |
 | :-------------------------------------------------------------------: | :-------------------------------------------------------------------: | :-----------------------------------------------------: |
-| ![Archiv: alle Filme nach ihrem Licht](./docs/screenshots/archiv.png) | ![Abendprogramm nach Zeit und Stimmung](./docs/screenshots/abend.png) | ![Animierter Vorspann](./docs/screenshots/vorspann.png) |
+| ![Archiv: alle Filme nach ihrem Licht](./docs/screenshots/archiv.jpg) | ![Abendprogramm nach Zeit und Stimmung](./docs/screenshots/abend.jpg) | ![Animierter Vorspann](./docs/screenshots/vorspann.jpg) |
+
+Die Filme der Demo sind erfunden und werden von `pnpm demo` erzeugt. Der Film im Player ist „Sintel“ (© Blender Foundation, CC BY 3.0).
 
 <a id="funktionen"></a>
 
