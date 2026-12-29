@@ -185,9 +185,10 @@ async function pass(
   const tone = isHdr(video) ? `,${HDR_TO_SDR}` : '';
   const sampling = keyframesOnly ? '' : 'fps=1/2,';
 
+  // eof_action=pass: Sonst bekommt der Zweig für die Vorschau bei nur einem Bild gar keines, und ffmpeg 8 bricht ab.
   const graph = [
     `[0:${video.index}]${sampling}scale=${thumbWidth}:${thumbHeight}:flags=fast_bilinear,setsar=1${tone},split=2[a][b]`,
-    `[a]fps=1000/${intervalMs}:start_time=0,cropdetect=limit=24:round=2:reset=0,tile=${TRICKPLAY_COLUMNS}x${TRICKPLAY_ROWS}[tiles]`,
+    `[a]fps=1000/${intervalMs}:start_time=0:eof_action=pass,cropdetect=limit=24:round=2:reset=0,tile=${TRICKPLAY_COLUMNS}x${TRICKPLAY_ROWS}[tiles]`,
     `[b]scale=${W}:${H}:flags=area,format=rgb24,showinfo=checksum=0[small]`,
   ].join(';');
 

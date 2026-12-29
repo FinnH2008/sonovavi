@@ -11,6 +11,7 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 ### Behoben
 
 - **Docker-Image**: Der Bau brach ab, weil `better-sqlite3` neu kompiliert wurde und dem schlanken Basis-Image Python fehlt. Jetzt werden die mitgelieferten Binärdateien genutzt.
+- **Analyse mit ffmpeg 8**: Videos mit nur einem Schlüsselbild ließen die Analyse abbrechen.
 
 ## [0.1.0] - 2026-12-29
 
