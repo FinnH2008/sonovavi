@@ -13,7 +13,13 @@ import {
 
 const frame = (sec: number, over: Partial<LightFrame> = {}): LightFrame => ({
   timeMs: sec * 1000,
-  r: 200, g: 120, b: 60, luma: 0.5, saturation: 0.5, dark: 0.05, change: 0.05,
+  r: 200,
+  g: 120,
+  b: 60,
+  luma: 0.5,
+  saturation: 0.5,
+  dark: 0.05,
+  change: 0.05,
   ...over,
 });
 const black = { r: 4, g: 4, b: 4, luma: 0.03, saturation: 0, dark: 0.96 };
@@ -53,8 +59,13 @@ describe('Lichtspur', () => {
 
 describe('Abendprogramm', () => {
   const item = (id: string, minutes: number, extra = {}) => ({
-    id, kind: 'movie' as const, durationMs: minutes * 60_000,
-    played: false, resumable: false, onWatchlist: false, ...extra,
+    id,
+    kind: 'movie' as const,
+    durationMs: minutes * 60_000,
+    played: false,
+    resumable: false,
+    onWatchlist: false,
+    ...extra,
   });
   it('schlägt nur vor, was in die Zeit passt', () => {
     const plans = planEvening(
@@ -79,19 +90,28 @@ describe('Abendprogramm', () => {
 
 describe('Untertitel', () => {
   it('liest SRT, VTT und ASS', () => {
-    const srt = '1\r\n00:00:01,000 --> 00:00:02,500\r\n<i>Hallo</i>\r\nWelt\r\n';
+    const srt =
+      '1\r\n00:00:01,000 --> 00:00:02,500\r\n<i>Hallo</i>\r\nWelt\r\n';
     expect(parseSubtitles(srt)).toEqual([
       { startMs: 1000, endMs: 2500, text: 'Hallo\nWelt' },
     ]);
-    expect(parseSubtitles('WEBVTT\n\n01:47.250 --> 01:50.480\nKlinge')[0]?.startMs).toBe(107_250);
+    expect(
+      parseSubtitles('WEBVTT\n\n01:47.250 --> 01:50.480\nKlinge')[0]?.startMs,
+    ).toBe(107_250);
     const ass =
       '[Script Info]\n[Events]\nFormat: Layer, Start, End, Style, Text\n' +
       'Dialogue: 0,0:00:01.50,0:00:03.00,Default,{\\an8}Ja, gut\\Nso';
-    expect(parseSubtitles(ass)[0]).toEqual({ startMs: 1500, endMs: 3000, text: 'Ja, gut\nso' });
+    expect(parseSubtitles(ass)[0]).toEqual({
+      startMs: 1500,
+      endMs: 3000,
+      text: 'Ja, gut\nso',
+    });
   });
   it('schreibt VTT und SRT mit Versatz', () => {
     const cues = [{ startMs: 1000, endMs: 2000, text: 'a < b' }];
-    expect(toVtt(cues, 500)).toContain('00:00:01.500 --> 00:00:02.500\na &lt; b');
+    expect(toVtt(cues, 500)).toContain(
+      '00:00:01.500 --> 00:00:02.500\na &lt; b',
+    );
     expect(parseSubtitles(toSrt(cues))[0]?.startMs).toBe(1000);
   });
 });

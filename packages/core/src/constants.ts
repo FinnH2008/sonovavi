@@ -14,12 +14,31 @@ export const TICKS_PER_MS = 10_000;
 export const TICKS_PER_SECOND = 10_000_000;
 
 export const VIDEO_EXTENSIONS: ReadonlySet<string> = new Set([
-  '.mkv', '.mp4', '.m4v', '.mov', '.avi', '.webm', '.ts', '.m2ts', '.mts',
-  '.wmv', '.mpg', '.mpeg', '.ogv', '.flv', '.3gp', '.vob', '.divx', '.asf',
+  '.mkv',
+  '.mp4',
+  '.m4v',
+  '.mov',
+  '.avi',
+  '.webm',
+  '.ts',
+  '.m2ts',
+  '.mts',
+  '.wmv',
+  '.mpg',
+  '.mpeg',
+  '.ogv',
+  '.flv',
+  '.3gp',
+  '.vob',
+  '.divx',
+  '.asf',
 ]);
 
 export const SUBTITLE_EXTENSIONS: ReadonlySet<string> = new Set([
-  '.srt', '.vtt', '.ass', '.ssa',
+  '.srt',
+  '.vtt',
+  '.ass',
+  '.ssa',
 ]);
 
 /** Ab diesem Anteil gilt ein Film als gesehen. */

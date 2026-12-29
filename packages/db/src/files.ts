@@ -1,12 +1,14 @@
 import {
-  newId, type Cue, type LightProfile, type MediaProbe, type SegmentKind,
+  newId,
+  type Cue,
+  type LightProfile,
+  type MediaProbe,
+  type SegmentKind,
   type SegmentSource,
 } from '@sonovavi/core';
 import type { Sqlite } from './connection.js';
 import { ftsQuery, type Viewer } from './items.js';
-import type {
-  LightRow, MediaFile, SegmentRow, TrickplayInfo,
-} from './rows.js';
+import type { LightRow, MediaFile, SegmentRow, TrickplayInfo } from './rows.js';
 
 interface FileRow {
   id: string;
@@ -114,11 +116,25 @@ export function createFileRepo(db: Sqlite) {
     },
     listOfLibrary: (
       libraryId: string,
-    ): { id: string; path: string; size: number; mtime_ms: number; probed_at: number | null; missing_since: number | null }[] =>
+    ): {
+      id: string;
+      path: string;
+      size: number;
+      mtime_ms: number;
+      probed_at: number | null;
+      missing_since: number | null;
+    }[] =>
       db
         .prepare<
           [string],
-          { id: string; path: string; size: number; mtime_ms: number; probed_at: number | null; missing_since: number | null }
+          {
+            id: string;
+            path: string;
+            size: number;
+            mtime_ms: number;
+            probed_at: number | null;
+            missing_since: number | null;
+          }
         >(
           `SELECT f.id, f.path, f.size, f.mtime_ms, f.probed_at, f.missing_since FROM files f
            JOIN items i ON i.id = f.item_id WHERE i.library_id = ?`,
@@ -172,7 +188,8 @@ export function createFileRepo(db: Sqlite) {
       db
         .prepare('UPDATE files SET missing_since = ? WHERE id = ?')
         .run(missing ? Date.now() : null, id),
-    remove: (id: string) => db.prepare('DELETE FROM files WHERE id = ?').run(id),
+    remove: (id: string) =>
+      db.prepare('DELETE FROM files WHERE id = ?').run(id),
     saveProbe(id: string, probe: MediaProbe) {
       const video = probe.streams.find((stream) => stream.type === 'video');
       db.transaction(() => {
@@ -180,10 +197,16 @@ export function createFileRepo(db: Sqlite) {
           `UPDATE files SET container = ?, duration_ms = ?, bitrate = ?, width = ?, height = ?,
            dynamic_range = ?, streams = ?, chapters = ?, probed_at = ? WHERE id = ?`,
         ).run(
-          probe.container, probe.durationMs, probe.bitrate,
-          video?.width ?? null, video?.height ?? null,
-          video?.dynamicRange ?? null, JSON.stringify(probe.streams),
-          JSON.stringify(probe.chapters), Date.now(), id,
+          probe.container,
+          probe.durationMs,
+          probe.bitrate,
+          video?.width ?? null,
+          video?.height ?? null,
+          video?.dynamicRange ?? null,
+          JSON.stringify(probe.streams),
+          JSON.stringify(probe.chapters),
+          Date.now(),
+          id,
         );
         db.prepare(
           `UPDATE items SET runtime_ms = ?, updated_at = ? WHERE id = (SELECT item_id FROM files WHERE id = ? AND position = 0)`,
@@ -192,7 +215,9 @@ export function createFileRepo(db: Sqlite) {
     },
     saveStreams: (id: string, streams: MediaFile['streams']) =>
       db
-        .prepare('UPDATE files SET streams = ?, subtitles_indexed_at = NULL WHERE id = ?')
+        .prepare(
+          'UPDATE files SET streams = ?, subtitles_indexed_at = NULL WHERE id = ?',
+        )
         .run(JSON.stringify(streams), id),
 
     // Analyse ---------------------------------------------------------------
@@ -211,11 +236,15 @@ export function createFileRepo(db: Sqlite) {
         .get() ?? { total: 0, done: 0, failed: 0 },
     markAnalyzed: (id: string, error?: string) =>
       db
-        .prepare('UPDATE files SET analyzed_at = ?, analysis_error = ? WHERE id = ?')
+        .prepare(
+          'UPDATE files SET analyzed_at = ?, analysis_error = ? WHERE id = ?',
+        )
         .run(Date.now(), error ?? null, id),
     requeue: (id: string) =>
       db
-        .prepare('UPDATE files SET analyzed_at = NULL, analysis_error = NULL WHERE id = ?')
+        .prepare(
+          'UPDATE files SET analyzed_at = NULL, analysis_error = NULL WHERE id = ?',
+        )
         .run(id),
     saveLight(
       fileId: string,
@@ -304,7 +333,9 @@ export function createFileRepo(db: Sqlite) {
         .prepare('DELETE FROM segments WHERE file_id = ? AND kind = ?')
         .run(fileId, kind),
     saveFingerprint: (fileId: string, data: Buffer) =>
-      db.prepare('UPDATE files SET fingerprint = ? WHERE id = ?').run(data, fileId),
+      db
+        .prepare('UPDATE files SET fingerprint = ? WHERE id = ?')
+        .run(data, fileId),
     seasonFingerprints: (
       seasonId: string,
     ): { id: string; fingerprint: Buffer | null; duration_ms: number }[] =>
@@ -324,14 +355,23 @@ export function createFileRepo(db: Sqlite) {
         `SELECT ${COLUMNS} FROM files f WHERE f.subtitles_indexed_at IS NULL AND f.probed_at IS NOT NULL
          AND f.missing_since IS NULL LIMIT 1`,
       ),
-    saveCues(fileId: string, itemId: string, language: string, cues: readonly Cue[]) {
+    saveCues(
+      fileId: string,
+      itemId: string,
+      language: string,
+      cues: readonly Cue[],
+    ) {
       const insert = db.prepare(
         'INSERT INTO cues (text, item_id, file_id, language, start_ms, end_ms) VALUES (?, ?, ?, ?, ?, ?)',
       );
       for (const cue of cues) {
         insert.run(
-          cue.text.replace(/\n/g, ' '), itemId, fileId, language,
-          Math.round(cue.startMs), Math.round(cue.endMs),
+          cue.text.replace(/\n/g, ' '),
+          itemId,
+          fileId,
+          language,
+          Math.round(cue.startMs),
+          Math.round(cue.endMs),
         );
       }
     },
@@ -358,7 +398,9 @@ export function createFileRepo(db: Sqlite) {
         .all({
           query,
           limit,
-          libraries: viewer.libraryIds ? JSON.stringify(viewer.libraryIds) : null,
+          libraries: viewer.libraryIds
+            ? JSON.stringify(viewer.libraryIds)
+            : null,
           maxAge: viewer.maxAge,
         });
     },

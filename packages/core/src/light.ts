@@ -79,7 +79,10 @@ export const rgbToHex = (r: number, g: number, b: number): string =>
     .join('')}`;
 
 /** Rechnet die Spur auf weniger oder mehr Proben um. */
-export function resampleColors(colors: Uint8Array, samples: number): Uint8Array {
+export function resampleColors(
+  colors: Uint8Array,
+  samples: number,
+): Uint8Array {
   const count = colors.length / 3;
   const out = new Uint8Array(samples * 3);
   if (count === 0) return out;
@@ -100,9 +103,14 @@ interface Tail {
   stingerMs?: number;
 }
 
+/** Kürzere Rolltitel gehen oft in gestaltete, helle Tafeln über. */
+const STINGER_MIN_CREDITS_MS = 75_000;
+
 /**
- * Ein Abspann ist die längste dunkle Strecke im letzten Viertel. Läuft danach
- * noch mindestens acht Sekunden helles Bild, kommt eine Szene nach dem Abspann.
+ * Ein Abspann ist die längste dunkle Strecke im letzten Viertel. Läuft nach
+ * einem langen Rolltitel noch mindestens acht Sekunden helles Bild, kommt
+ * vermutlich eine Szene nach dem Abspann. Gestaltete, bunte Abspänne erkennt
+ * das nicht; dann bleibt die Angabe leer statt falsch.
  */
 export function detectCredits(
   frames: readonly LightFrame[],
@@ -144,6 +152,7 @@ export function detectCredits(
   const first = bright[0];
   const hasStinger =
     first !== undefined &&
+    run.end - run.start >= STINGER_MIN_CREDITS_MS &&
     bright.length >= 2 &&
     durationMs - first.timeMs >= 8000;
   return {
@@ -273,8 +282,16 @@ export function lookSimilarity(
 }
 
 export type LightWord =
-  | 'dunkel' | 'gedämpft' | 'hell' | 'warm' | 'kühl' | 'farbig' | 'blass'
-  | 'ruhig' | 'schnell' | 'rasant';
+  | 'dunkel'
+  | 'gedämpft'
+  | 'hell'
+  | 'warm'
+  | 'kühl'
+  | 'farbig'
+  | 'blass'
+  | 'ruhig'
+  | 'schnell'
+  | 'rasant';
 
 /** Drei Worte, die beschreiben, wie ein Film aussieht. */
 export function describeLight(
@@ -291,6 +308,8 @@ export function describeLight(
   if (light.warmth > 0.09) words.push('warm');
   else if (light.warmth < -0.05) words.push('kühl');
   else words.push(light.saturation > 0.38 ? 'farbig' : 'blass');
-  words.push(light.tempo < 8 ? 'ruhig' : light.tempo < 18 ? 'schnell' : 'rasant');
+  words.push(
+    light.tempo < 8 ? 'ruhig' : light.tempo < 18 ? 'schnell' : 'rasant',
+  );
   return words;
 }

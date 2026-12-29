@@ -1,15 +1,40 @@
 import {
-  newId, sortTitle, stableId, type CreditKind, type ImageKind, type ItemType,
-  type LibraryKind, type Rating,
+  newId,
+  sortTitle,
+  stableId,
+  type CreditKind,
+  type ImageKind,
+  type ItemType,
+  type LibraryKind,
+  type Rating,
 } from '@sonovavi/core';
 import type { Sqlite } from './connection.js';
 import type {
-  CreditRow, ImageRow, ItemRow, Library, ListedItem, PersonRow, TagKind, TagRow,
+  CreditRow,
+  ImageRow,
+  ItemRow,
+  Library,
+  ListedItem,
+  PersonRow,
+  TagKind,
+  TagRow,
 } from './rows.js';
 
 export type SortKey =
-  | 'title' | 'added' | 'released' | 'year' | 'score' | 'critics' | 'runtime'
-  | 'played' | 'random' | 'number' | 'light' | 'tempo' | 'hue' | 'playCount'
+  | 'title'
+  | 'added'
+  | 'released'
+  | 'year'
+  | 'score'
+  | 'critics'
+  | 'runtime'
+  | 'played'
+  | 'random'
+  | 'number'
+  | 'light'
+  | 'tempo'
+  | 'hue'
+  | 'playCount'
   | 'position';
 
 /** Wer schaut: bestimmt sichtbare Bibliotheken und Altersgrenze. */
@@ -98,12 +123,39 @@ const SORTS: Record<SortKey, string> = {
 };
 
 const PATCHABLE = [
-  'title', 'sort_title', 'original_title', 'tagline', 'overview', 'year',
-  'premiere_date', 'end_date', 'status', 'runtime_ms', 'number', 'number_end',
-  'season_number', 'rating_label', 'rating_age', 'score', 'critic_score',
-  'language', 'country', 'awards', 'homepage', 'trailer_url', 'extra_kind',
-  'colors', 'match_state', 'match_score', 'locked', 'sources', 'refreshed_at',
-  'parent_id', 'series_id', 'scan_key', 'added_at',
+  'title',
+  'sort_title',
+  'original_title',
+  'tagline',
+  'overview',
+  'year',
+  'premiere_date',
+  'end_date',
+  'status',
+  'runtime_ms',
+  'number',
+  'number_end',
+  'season_number',
+  'rating_label',
+  'rating_age',
+  'score',
+  'critic_score',
+  'language',
+  'country',
+  'awards',
+  'homepage',
+  'trailer_url',
+  'extra_kind',
+  'colors',
+  'match_state',
+  'match_score',
+  'locked',
+  'sources',
+  'refreshed_at',
+  'parent_id',
+  'series_id',
+  'scan_key',
+  'added_at',
 ] as const;
 export type ItemPatch = Partial<Pick<ItemRow, (typeof PATCHABLE)[number]>>;
 
@@ -198,15 +250,18 @@ export function createItemRepo(db: Sqlite) {
     if (query.maxRuntimeMs) {
       clauses.push(`i.runtime_ms <= ${bind(query.maxRuntimeMs)}`);
     }
-    if (query.titleFrom) clauses.push(`i.sort_title >= ${bind(query.titleFrom)}`);
+    if (query.titleFrom)
+      clauses.push(`i.sort_title >= ${bind(query.titleFrom)}`);
     if (query.titleTo) clauses.push(`i.sort_title < ${bind(query.titleTo)}`);
     if (query.titlePrefix) {
       clauses.push(
         `substr(i.sort_title, 1, ${bind(query.titlePrefix.length)}) = ${bind(query.titlePrefix.toLowerCase())}`,
       );
     }
-    if (query.addedAfter) clauses.push(`i.added_at > ${bind(query.addedAfter)}`);
-    if (query.matchState) clauses.push(`i.match_state = ${bind(query.matchState)}`);
+    if (query.addedAfter)
+      clauses.push(`i.added_at > ${bind(query.addedAfter)}`);
+    if (query.matchState)
+      clauses.push(`i.match_state = ${bind(query.matchState)}`);
     if (query.favorite !== undefined) {
       clauses.push(`COALESCE(ud.favorite, 0) = ${query.favorite ? 1 : 0}`);
     }
@@ -256,7 +311,9 @@ export function createItemRepo(db: Sqlite) {
             ? SORTS.number
                 .split(', ')
                 .map((column) => `${column}${entry.desc ? ' DESC' : ''}`)
-            : [`${SORTS[entry.key]}${entry.desc ? ' DESC NULLS LAST' : ' NULLS LAST'}`],
+            : [
+                `${SORTS[entry.key]}${entry.desc ? ' DESC NULLS LAST' : ' NULLS LAST'}`,
+              ],
         );
       order.push('i.sort_title', 'i.id');
       return db
@@ -421,9 +478,10 @@ export function createItemRepo(db: Sqlite) {
 
     ratings: (itemId: string): Rating[] =>
       db
-        .prepare<[string], { source: string; value: number; max: number; votes: number | null }>(
-          'SELECT source, value, max, votes FROM ratings WHERE item_id = ?',
-        )
+        .prepare<
+          [string],
+          { source: string; value: number; max: number; votes: number | null }
+        >('SELECT source, value, max, votes FROM ratings WHERE item_id = ?')
         .all(itemId)
         .map(({ votes, ...rest }) => ({
           ...rest,
@@ -435,7 +493,13 @@ export function createItemRepo(db: Sqlite) {
          ON CONFLICT DO UPDATE SET value = excluded.value, max = excluded.max, votes = excluded.votes`,
       );
       for (const rating of ratings) {
-        insert.run(itemId, rating.source, rating.value, rating.max, rating.votes ?? null);
+        insert.run(
+          itemId,
+          rating.source,
+          rating.value,
+          rating.max,
+          rating.votes ?? null,
+        );
       }
     },
 
@@ -496,7 +560,10 @@ export function createItemRepo(db: Sqlite) {
     },
     listYears(viewer: Viewer, libraryId?: string): number[] {
       const scope = where(
-        { types: ['movie', 'series', 'video'], ...(libraryId && { libraryId }) },
+        {
+          types: ['movie', 'series', 'video'],
+          ...(libraryId && { libraryId }),
+        },
         viewer,
       );
       return db
@@ -552,7 +619,9 @@ export function createItemRepo(db: Sqlite) {
         )
         .all(itemId),
     getPerson: (id: string) =>
-      db.prepare<[string], PersonRow>('SELECT * FROM people WHERE id = ?').get(id),
+      db
+        .prepare<[string], PersonRow>('SELECT * FROM people WHERE id = ?')
+        .get(id),
     findPersonByName: (name: string) =>
       db
         .prepare<[string], PersonRow>(
@@ -581,7 +650,11 @@ export function createItemRepo(db: Sqlite) {
         .all(search.replace(/[%_]/g, ''), limit, offset),
 
     /** Kanten für „Verbindungen“: alle Besetzungen als Paare. */
-    creditEdges: (): { item_id: string; person_id: string; position: number }[] =>
+    creditEdges: (): {
+      item_id: string;
+      person_id: string;
+      position: number;
+    }[] =>
       db
         .prepare<[], { item_id: string; person_id: string; position: number }>(
           `SELECT c.item_id, c.person_id, MIN(c.position) AS position FROM credits c
@@ -648,7 +721,9 @@ export function createItemRepo(db: Sqlite) {
       const insert = db.prepare(
         'INSERT INTO collection_items VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
       );
-      itemIds.forEach((id, index) => insert.run(collectionId, id, next + index));
+      itemIds.forEach((id, index) =>
+        insert.run(collectionId, id, next + index),
+      );
     },
     removeFromCollection(collectionId: string, itemIds: readonly string[]) {
       const drop = db.prepare(
@@ -701,12 +776,22 @@ export function createLibraryRepo(db: Sqlite) {
         )
         .all()
         .map(map),
-    create(input: { name: string; kind: LibraryKind; paths: string[] }): Library {
+    create(input: {
+      name: string;
+      kind: LibraryKind;
+      paths: string[];
+    }): Library {
       const id = newId();
       db.prepare(
         `INSERT INTO libraries (id, name, kind, paths, position, created_at)
          VALUES (?, ?, ?, ?, (SELECT COUNT(*) FROM libraries), ?)`,
-      ).run(id, input.name, input.kind, JSON.stringify(input.paths), Date.now());
+      ).run(
+        id,
+        input.name,
+        input.kind,
+        JSON.stringify(input.paths),
+        Date.now(),
+      );
       return get(id) as Library;
     },
     update(id: string, patch: { name?: string; paths?: string[] }) {

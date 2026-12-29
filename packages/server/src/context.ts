@@ -1,0 +1,282 @@
+import type { FastifyBaseLogger, FastifyReply, FastifyRequest } from 'fastify';
+import type {
+  AdminStatus,
+  AppConfig,
+  ArtworkCandidate,
+  ImageKind,
+  MatchCandidate,
+  ServerEvent,
+} from '@sonovavi/core';
+import type {
+  ImageRow,
+  ItemRow,
+  MediaFile,
+  SessionRow,
+  Store,
+  UserRow,
+  Viewer,
+} from '@sonovavi/db';
+import type { Tools } from '@sonovavi/media';
+
+/** Alles, was Routen und Dienste gemeinsam brauchen. */
+export interface AppContext {
+  config: AppConfig;
+  store: Store;
+  tools: Tools;
+  log: FastifyBaseLogger;
+  serverId: string;
+  paths: DataPaths;
+  events: EventHub;
+  auth: AuthService;
+  images: ImageService;
+  library: LibraryService;
+  playback: PlaybackService;
+  live: LiveSessions;
+}
+
+export interface DataPaths {
+  database: string;
+  images: string;
+  imageCache: string;
+  trickplay: string;
+  transcodes: string;
+  /** Mitgelieferter Vorspann: intro.mp4 und intro.webm. */
+  intro: string;
+  web: string;
+}
+
+export interface EventHub {
+  emit(event: ServerEvent): void;
+  on(listener: (event: ServerEvent) => void): () => void;
+}
+
+// Anmeldung -------------------------------------------------------------------
+export interface Identity {
+  user: UserRow;
+  session: SessionRow;
+  viewer: Viewer;
+}
+
+export interface NewSession {
+  userId: string;
+  kind: 'web' | 'jellyfin';
+  client: string;
+  deviceName: string;
+  deviceId: string;
+  appVersion: string;
+  ip: string | null;
+}
+
+export interface AuthService {
+  hashSecret(secret: string): Promise<string>;
+  verifySecret(secret: string, hash: string): Promise<boolean>;
+  /**
+   * Prüft Name und Passwort mit Sperre nach zu vielen Fehlversuchen (je
+   * Adresse und Konto). Konten ohne Passwort nehmen ein leeres an.
+   */
+  login(name: string, password: string, ip: string): Promise<UserRow>;
+  createSession(input: NewSession): { token: string; session: SessionRow };
+  /** Löst ein Token auf und aktualisiert „zuletzt gesehen“ höchstens je Minute. */
+  resolve(token: string, ip: string | null): Identity | undefined;
+  viewerOf(user: UserRow): Viewer;
+  /** Web: Cookie. Wirft AuthError ohne gültige Anmeldung. */
+  requireUser(request: FastifyRequest): Identity;
+  requireAdmin(request: FastifyRequest): Identity;
+  setCookie(reply: FastifyReply, token: string, request: FastifyRequest): void;
+  clearCookie(reply: FastifyReply): void;
+  quickConnect: QuickConnectService;
+}
+
+export interface QuickConnectRequest {
+  secret: string;
+  code: string;
+  client: string;
+  deviceName: string;
+  deviceId: string;
+  appVersion: string;
+  createdAt: number;
+  userId?: string;
+}
+
+/** Sechsstelliger Code vom Fernseher, bestätigt in der Web-App. */
+export interface QuickConnectService {
+  initiate(
+    input: Pick<
+      QuickConnectRequest,
+      'client' | 'deviceName' | 'deviceId' | 'appVersion'
+    >,
+  ): QuickConnectRequest;
+  bySecret(secret: string): QuickConnectRequest | undefined;
+  /** Liefert die bestätigte Anfrage oder undefined, wenn der Code nicht passt. */
+  authorize(code: string, userId: string): QuickConnectRequest | undefined;
+  /** Einmaliger Tausch gegen eine Anmeldung; danach ist das Geheimnis verbraucht. */
+  redeem(secret: string): QuickConnectRequest | undefined;
+}
+
+// Bilder ------------------------------------------------------------------------
+export interface ImageRequest {
+  width?: number;
+  height?: number;
+  /** cover: füllt und schneidet, inside: passt hinein. Standard inside. */
+  fit?: 'cover' | 'inside';
+  quality?: number;
+  format?: 'jpeg' | 'webp' | 'png';
+}
+
+export interface ImageService {
+  /** Holt oder kopiert ein Bild in den Speicher, misst es und trägt es ein. */
+  import(
+    itemId: string,
+    kind: ImageKind,
+    source: { url: string; provider: string },
+    position?: number,
+  ): Promise<ImageRow | undefined>;
+  importBuffer(
+    itemId: string,
+    kind: ImageKind,
+    data: Buffer,
+    provider: string,
+    position?: number,
+  ): Promise<ImageRow>;
+  /** Pfad zur passenden, zwischengespeicherten Größe. */
+  render(
+    sourcePath: string,
+    tag: string,
+    request: ImageRequest,
+  ): Promise<{ path: string; mime: string }>;
+  /** Lädt das Bild einer Person bei Bedarf und liefert den Pfad. */
+  personImage(personId: string): Promise<string | undefined>;
+  /**
+   * Zeichnet aus Titel und Lichtspur ein Plakat, wenn kein Dienst eines hat,
+   * und nimmt ein Szenenbild aus dem Film als Hintergrund.
+   */
+  generateMissing(itemId: string): Promise<void>;
+  /** Liest prägende Farben des Titels neu ein (`items.colors`). */
+  updateColors(itemId: string): Promise<void>;
+}
+
+// Mediathek -----------------------------------------------------------------------
+export interface LibraryService {
+  start(): void;
+  stop(): Promise<void>;
+  /** Ohne Kennung werden alle Bibliotheken eingelesen. */
+  scan(libraryId?: string): Promise<void>;
+  /** Metadaten neu holen; `replaceImages` ersetzt auch gewählte Bilder. */
+  refresh(itemId: string, options?: { replaceImages?: boolean }): Promise<void>;
+  searchMatches(
+    itemId: string,
+    query?: { title?: string; year?: number },
+  ): Promise<MatchCandidate[]>;
+  applyMatch(
+    itemId: string,
+    match: { provider: string; providerId: string },
+  ): Promise<void>;
+  searchArtwork(itemId: string): Promise<ArtworkCandidate[]>;
+  refreshPerson(personId: string): Promise<void>;
+  /** Datei in der Warteschlange der Analyse nach vorn holen. */
+  prioritizeAnalysis(fileId: string): void;
+  reanalyze(itemId: string): void;
+  providerKeys(): Record<string, string>;
+  status(): Pick<AdminStatus, 'scan' | 'metadata' | 'analysis'>;
+}
+
+// Wiedergabe -------------------------------------------------------------------------
+export interface VideoPlan {
+  mode: 'copy' | 'encode';
+  codec?: 'h264' | 'hevc' | 'vp9';
+  maxHeight?: number;
+  bitrate?: number;
+  /** Untertitelspur, die ins Bild gerechnet wird. */
+  burnSubtitleIndex?: number;
+  tonemap?: boolean;
+}
+
+export interface AudioPlan {
+  mode: 'copy' | 'encode' | 'none';
+  codec?: 'aac' | 'opus' | 'ac3';
+  channels?: number;
+  bitrate?: number;
+}
+
+export interface HlsPlan {
+  file: MediaFile;
+  audioIndex?: number;
+  video: VideoPlan;
+  audio: AudioPlan;
+  segmentType: 'ts' | 'mp4';
+}
+
+export interface HlsSession {
+  id: string;
+  plan: HlsPlan;
+  /** Vollständige VOD-Abspielliste; `prefix` steht vor jedem Segmentnamen. */
+  playlist(prefix?: string, query?: string): string;
+  /** Wartet, bis das Segment fertig ist, und startet ffmpeg bei Sprüngen neu. */
+  segment(name: string): Promise<string>;
+  /** Codec-Angabe für die Master-Liste, etwa `avc1.640028,mp4a.40.2`. */
+  codecs(): string;
+  bandwidth(): number;
+  touch(): void;
+  stop(): Promise<void>;
+}
+
+export interface ProgressReport {
+  identity: Identity;
+  item: ItemRow;
+  file: MediaFile;
+  /** Kennung der laufenden Vorstellung, frei wählbar durch den Client. */
+  playSessionId: string;
+  event: 'start' | 'progress' | 'stop';
+  positionMs: number;
+  paused: boolean;
+  method: 'direct' | 'remux' | 'transcode';
+  reasons?: string[];
+  audioIndex?: number;
+  subtitleIndex?: number;
+}
+
+export interface NowPlayingEntry {
+  playSessionId: string;
+  identity: Identity;
+  item: ItemRow;
+  file: MediaFile;
+  startedAt: number;
+  updatedAt: number;
+  watchedMs: number;
+  positionMs: number;
+  paused: boolean;
+  method: ProgressReport['method'];
+  reasons: string[];
+  audioIndex?: number;
+  subtitleIndex?: number;
+}
+
+export interface PlaybackService {
+  /** Findet Datei zu Titel; `sourceId` ist Datei- oder Titelkennung. */
+  resolve(
+    itemId: string,
+    sourceId?: string,
+  ): { item: ItemRow; file: MediaFile } | undefined;
+  /** Gleicher Schlüssel liefert dieselbe laufende Umwandlung. */
+  openHls(key: string, plan: HlsPlan): Promise<HlsSession>;
+  getHls(id: string): HlsSession | undefined;
+  closeHls(id: string): Promise<void>;
+  report(input: ProgressReport): void;
+  nowPlaying(): NowPlayingEntry[];
+  /** Kopieren geht nur mit bekannten Schlüsselbildern. */
+  canCopyVideo(fileId: string): boolean;
+  encoderName(): string;
+  stop(): Promise<void>;
+}
+
+// Offene Verbindungen der Jellyfin-Apps ---------------------------------------------
+export interface LiveSessions {
+  /** Sendet eine Nachricht an alle Verbindungen dieser Sitzung. */
+  send(
+    sessionId: string,
+    message: { MessageType: string; Data?: unknown },
+  ): boolean;
+  isConnected(sessionId: string): boolean;
+  capabilities(sessionId: string): Record<string, unknown> | undefined;
+  setCapabilities(sessionId: string, value: Record<string, unknown>): void;
+}

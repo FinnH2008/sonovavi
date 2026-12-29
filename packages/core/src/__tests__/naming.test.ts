@@ -13,12 +13,32 @@ import {
 describe('Filmnamen', () => {
   it.each([
     ['Sintel (2010)', undefined, 'Sintel', 2010],
-    ['Tears.of.Steel.2012.1080p.BluRay.x264-GRP', undefined, 'Tears of Steel', 2012],
-    ['2001 A Space Odyssey 1968 2160p', undefined, '2001 A Space Odyssey', 1968],
-    ['grp-tos.1080p', 'Tears of Steel (2012) {tmdb-133701}', 'Tears of Steel', 2012],
+    [
+      'Tears.of.Steel.2012.1080p.BluRay.x264-GRP',
+      undefined,
+      'Tears of Steel',
+      2012,
+    ],
+    [
+      '2001 A Space Odyssey 1968 2160p',
+      undefined,
+      '2001 A Space Odyssey',
+      1968,
+    ],
+    [
+      'grp-tos.1080p',
+      'Tears of Steel (2012) {tmdb-133701}',
+      'Tears of Steel',
+      2012,
+    ],
     ['Web', undefined, 'Web', undefined],
     ['1917 (2019)', undefined, '1917', 2019],
-    ['Der.Himmel.ueber.Berlin.German.1987.DL.1080p', undefined, 'Der Himmel ueber Berlin', 1987],
+    [
+      'Der.Himmel.ueber.Berlin.German.1987.DL.1080p',
+      undefined,
+      'Der Himmel ueber Berlin',
+      1987,
+    ],
   ])('%s', (name, folder, title, year) => {
     const parsed = parseMovieName(name, folder);
     expect(parsed.title).toBe(title);
@@ -38,13 +58,61 @@ describe('Filmnamen', () => {
 
 describe('Folgennamen', () => {
   it.each([
-    ['Dark - S01E02 - Lügen', ['Dark (2017)', 'Staffel 01'], 'Dark', 1, 2, undefined, 'Lügen'],
-    ['dark.s02e05e06.1080p.web', ['Dark', 'Season 2'], 'Dark', 2, 5, 6, undefined],
-    ['Babylon Berlin 1x03', ['Babylon Berlin'], 'Babylon Berlin', 1, 3, undefined, undefined],
-    ['04 - Der Plan', ['Alte Serie', 'Staffel 3'], 'Alte Serie', 3, 4, undefined, 'Der Plan'],
-    ['[Grp] Mushishi - 12 [1080p]', ['Mushishi'], 'Mushishi', 1, 12, undefined, undefined],
+    [
+      'Dark - S01E02 - Lügen',
+      ['Dark (2017)', 'Staffel 01'],
+      'Dark',
+      1,
+      2,
+      undefined,
+      'Lügen',
+    ],
+    [
+      'dark.s02e05e06.1080p.web',
+      ['Dark', 'Season 2'],
+      'Dark',
+      2,
+      5,
+      6,
+      undefined,
+    ],
+    [
+      'Babylon Berlin 1x03',
+      ['Babylon Berlin'],
+      'Babylon Berlin',
+      1,
+      3,
+      undefined,
+      undefined,
+    ],
+    [
+      '04 - Der Plan',
+      ['Alte Serie', 'Staffel 3'],
+      'Alte Serie',
+      3,
+      4,
+      undefined,
+      'Der Plan',
+    ],
+    [
+      '[Grp] Mushishi - 12 [1080p]',
+      ['Mushishi'],
+      'Mushishi',
+      1,
+      12,
+      undefined,
+      undefined,
+    ],
     ['The.Expanse.S03E01.720p', [], 'The Expanse', 3, 1, undefined, undefined],
-    ['Making of S00E01', ['Dark', 'Specials'], 'Dark', 0, 1, undefined, undefined],
+    [
+      'Making of S00E01',
+      ['Dark', 'Specials'],
+      'Dark',
+      0,
+      1,
+      undefined,
+      undefined,
+    ],
   ])('%s', (name, folders, series, season, episode, end, title) => {
     const parsed = parseEpisodeName(name, folders);
     expect(parsed).toMatchObject({ seriesTitle: series, season, episode });
@@ -53,20 +121,31 @@ describe('Folgennamen', () => {
   });
 
   it('erkennt tägliche Sendungen und lehnt Unlesbares ab', () => {
-    expect(parseEpisodeName('Show 2024-03-09', ['Show'])?.airDate).toBe('2024-03-09');
+    expect(parseEpisodeName('Show 2024-03-09', ['Show'])?.airDate).toBe(
+      '2024-03-09',
+    );
     expect(parseEpisodeName('irgendwas', [])).toBeUndefined();
   });
 });
 
 describe('Kleinigkeiten', () => {
   it('ordnet Bonusmaterial ein', () => {
-    expect(detectExtra('Sintel-trailer')).toEqual({ kind: 'trailer', title: 'Sintel' });
+    expect(detectExtra('Sintel-trailer')).toEqual({
+      kind: 'trailer',
+      title: 'Sintel',
+    });
     expect(detectExtra('Am Set', 'Behind The Scenes')?.kind).toBe('behind');
     expect(detectExtra('Sintel (2010)', 'Sintel (2010)')).toBeUndefined();
   });
   it('liest Untertitel-Endungen', () => {
-    expect(parseSubtitleSuffix('.de.forced')).toMatchObject({ language: 'ger', isForced: true });
-    expect(parseSubtitleSuffix('.en.sdh')).toMatchObject({ language: 'eng', isHearingImpaired: true });
+    expect(parseSubtitleSuffix('.de.forced')).toMatchObject({
+      language: 'ger',
+      isForced: true,
+    });
+    expect(parseSubtitleSuffix('.en.sdh')).toMatchObject({
+      language: 'eng',
+      isHearingImpaired: true,
+    });
   });
   it('sortiert ohne Artikel', () => {
     expect(sortTitle('Der Pate')).toBe('pate');

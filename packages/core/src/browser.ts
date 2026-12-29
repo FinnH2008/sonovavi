@@ -1,3 +1,4 @@
+export * from './api.js';
 /** Nur Bausteine ohne Node-Abhängigkeit, für die Web-App. */
 export * from './constants.js';
 export * from './domain.js';

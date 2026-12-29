@@ -104,12 +104,19 @@ export function createWatchRepo(db: Sqlite) {
            play_count = play_count + CASE WHEN played = 0 OR position_ms > 0 THEN 1 ELSE 0 END
            WHERE user_id = ? AND item_id = ?`,
         ).run(now, input.final ? 1 : 0, 0, userId, itemId);
-        return { finished: before?.played !== 1 || (before?.position_ms ?? 0) > 0 };
+        return {
+          finished: before?.played !== 1 || (before?.position_ms ?? 0) > 0,
+        };
       }
       const minimum = Math.min(RESUME_MIN_MS, durationMs * 0.05);
       db.prepare(
         'UPDATE user_data SET position_ms = ?, last_played_at = ? WHERE user_id = ? AND item_id = ?',
-      ).run(positionMs >= minimum ? Math.round(positionMs) : 0, now, userId, itemId);
+      ).run(
+        positionMs >= minimum ? Math.round(positionMs) : 0,
+        now,
+        userId,
+        itemId,
+      );
       return { finished: false };
     },
 
@@ -130,7 +137,10 @@ export function createWatchRepo(db: Sqlite) {
       seriesId?: string,
     ): { id: string; last_played_at: number }[] {
       return db
-        .prepare<[Record<string, unknown>], { id: string; last_played_at: number }>(
+        .prepare<
+          [Record<string, unknown>],
+          { id: string; last_played_at: number }
+        >(
           `WITH seen AS (
              SELECT e.series_id, u.last_played_at, e.season_number * 100000 + e.number AS ord,
                ROW_NUMBER() OVER (PARTITION BY e.series_id ORDER BY u.last_played_at DESC, e.season_number DESC, e.number DESC) AS rn
@@ -160,9 +170,10 @@ export function createWatchRepo(db: Sqlite) {
         .get(seriesId),
     neighbours(episodeId: string): { previous?: string; next?: string } {
       const row = db
-        .prepare<[string], { series_id: string; season_number: number; number: number }>(
-          'SELECT series_id, season_number, number FROM items WHERE id = ?',
-        )
+        .prepare<
+          [string],
+          { series_id: string; season_number: number; number: number }
+        >('SELECT series_id, season_number, number FROM items WHERE id = ?')
         .get(episodeId);
       if (!row?.series_id) return {};
       const find = (op: '<' | '>', dir: 'ASC' | 'DESC') =>
@@ -220,7 +231,10 @@ export function createWatchRepo(db: Sqlite) {
         )
         .get(...range) ?? { count: 0, watched_ms: 0 };
       const months = db
-        .prepare<unknown[], { month: string; count: number; watched_ms: number }>(
+        .prepare<
+          unknown[],
+          { month: string; count: number; watched_ms: number }
+        >(
           `SELECT strftime('%Y-%m', ended_at / 1000, 'unixepoch', 'localtime') AS month,
              COUNT(*) FILTER (WHERE completed = 1) AS count, SUM(watched_ms) AS watched_ms
            FROM plays WHERE user_id = ? AND ended_at BETWEEN ? AND ? GROUP BY month ORDER BY month`,
@@ -234,7 +248,10 @@ export function createWatchRepo(db: Sqlite) {
         )
         .all(...range);
       const people = db
-        .prepare<unknown[], { id: string; name: string; kind: string; count: number }>(
+        .prepare<
+          unknown[],
+          { id: string; name: string; kind: string; count: number }
+        >(
           `SELECT pe.id, pe.name, c.kind, COUNT(DISTINCT p.item_id) AS count FROM plays p
            JOIN items i ON i.id = p.item_id JOIN credits c ON c.item_id = COALESCE(i.series_id, i.id) AND c.kind IN ('actor', 'director')
            JOIN people pe ON pe.id = c.person_id

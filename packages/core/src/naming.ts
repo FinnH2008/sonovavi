@@ -67,10 +67,7 @@ export function extractIds(name: string): Record<string, string> {
 function stripTags(name: string): string {
   return name
     .replace(/\{edition-[^}]*\}/gi, ' ')
-    .replace(
-      /[[{(](?:tmdb|tvdb|imdb)(?:id)?[-=: ][^\]})]*[\]})]/gi,
-      ' ',
-    )
+    .replace(/[[{(](?:tmdb|tvdb|imdb)(?:id)?[-=: ][^\]})]*[\]})]/gi, ' ')
     .replace(/\[[^\]]*\]/g, ' ')
     .replace(/\{[^}]*\}/g, ' ');
 }
@@ -87,9 +84,7 @@ function tidy(value: string): string {
 }
 
 function cutJunk(value: string): string {
-  const spaced = /\s/.test(value.trim())
-    ? value
-    : value.replace(/[._]+/g, ' ');
+  const spaced = /\s/.test(value.trim()) ? value : value.replace(/[._]+/g, ' ');
   const match = JUNK.exec(spaced);
   // Beginnt der Name selbst mit so einem Wort („Web“), bleibt er stehen.
   return match && match.index > 1 ? spaced.slice(0, match.index) : spaced;
@@ -134,8 +129,10 @@ export function parseMovieName(
     const title = tidy(cutJunk(tidy(head))) || tidy(stripped) || raw;
     const edition = detectEdition(raw);
     const quality = detectQuality(raw);
-    const part = /(?:^|[\s._-])(?:cd|disc|disk|part|pt|teil)[\s._-]?(\d{1,2})$/i
-      .exec(raw)?.[1];
+    const part =
+      /(?:^|[\s._-])(?:cd|disc|disk|part|pt|teil)[\s._-]?(\d{1,2})$/i.exec(
+        raw,
+      )?.[1];
     return {
       title: title.replace(
         /[\s._-](?:cd|disc|disk|part|pt|teil)[\s._-]?\d{1,2}$/i,
@@ -319,17 +316,60 @@ export function detectExtra(
 }
 
 const LANGUAGE_CODES: Record<string, string> = {
-  de: 'ger', deu: 'ger', ger: 'ger', german: 'ger', deutsch: 'ger',
-  en: 'eng', eng: 'eng', english: 'eng', englisch: 'eng',
-  fr: 'fre', fra: 'fre', fre: 'fre', french: 'fre',
-  es: 'spa', spa: 'spa', spanish: 'spa',
-  it: 'ita', ita: 'ita', italian: 'ita',
-  pt: 'por', por: 'por', nl: 'dut', nld: 'dut', dut: 'dut',
-  pl: 'pol', pol: 'pol', ru: 'rus', rus: 'rus', tr: 'tur', tur: 'tur',
-  ja: 'jpn', jpn: 'jpn', ko: 'kor', kor: 'kor', zh: 'chi', chi: 'chi',
-  zho: 'chi', ar: 'ara', ara: 'ara', sv: 'swe', swe: 'swe', da: 'dan',
-  dan: 'dan', no: 'nor', nor: 'nor', fi: 'fin', fin: 'fin', cs: 'cze',
-  cze: 'cze', ces: 'cze', hu: 'hun', hun: 'hun', uk: 'ukr', ukr: 'ukr',
+  de: 'ger',
+  deu: 'ger',
+  ger: 'ger',
+  german: 'ger',
+  deutsch: 'ger',
+  en: 'eng',
+  eng: 'eng',
+  english: 'eng',
+  englisch: 'eng',
+  fr: 'fre',
+  fra: 'fre',
+  fre: 'fre',
+  french: 'fre',
+  es: 'spa',
+  spa: 'spa',
+  spanish: 'spa',
+  it: 'ita',
+  ita: 'ita',
+  italian: 'ita',
+  pt: 'por',
+  por: 'por',
+  nl: 'dut',
+  nld: 'dut',
+  dut: 'dut',
+  pl: 'pol',
+  pol: 'pol',
+  ru: 'rus',
+  rus: 'rus',
+  tr: 'tur',
+  tur: 'tur',
+  ja: 'jpn',
+  jpn: 'jpn',
+  ko: 'kor',
+  kor: 'kor',
+  zh: 'chi',
+  chi: 'chi',
+  zho: 'chi',
+  ar: 'ara',
+  ara: 'ara',
+  sv: 'swe',
+  swe: 'swe',
+  da: 'dan',
+  dan: 'dan',
+  no: 'nor',
+  nor: 'nor',
+  fi: 'fin',
+  fin: 'fin',
+  cs: 'cze',
+  cze: 'cze',
+  ces: 'cze',
+  hu: 'hun',
+  hun: 'hun',
+  uk: 'ukr',
+  ukr: 'ukr',
 };
 
 /** Vereinheitlicht auf dreistellige Kürzel, wie sie in Mediendateien stehen. */

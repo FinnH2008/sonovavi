@@ -3,7 +3,9 @@ import type { Sqlite } from './connection.js';
 import type { SessionRow, UserRow } from './rows.js';
 
 export function createUserRepo(db: Sqlite) {
-  const byId = db.prepare<[string], UserRow>('SELECT * FROM users WHERE id = ?');
+  const byId = db.prepare<[string], UserRow>(
+    'SELECT * FROM users WHERE id = ?',
+  );
   const byName = db.prepare<[string], UserRow>(
     'SELECT * FROM users WHERE name = ? COLLATE NOCASE',
   );
@@ -14,9 +16,7 @@ export function createUserRepo(db: Sqlite) {
     count: (): number =>
       db.prepare<[], number>('SELECT COUNT(*) FROM users').pluck().get() ?? 0,
     list: (): UserRow[] =>
-      db
-        .prepare<[], UserRow>('SELECT * FROM users ORDER BY created_at')
-        .all(),
+      db.prepare<[], UserRow>('SELECT * FROM users ORDER BY created_at').all(),
     get: (id: string) => byId.get(id),
     getByName: (name: string) => byName.get(name),
     create(input: {

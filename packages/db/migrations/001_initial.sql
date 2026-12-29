@@ -17,6 +17,7 @@ CREATE TABLE users (
   subtitle_language TEXT,
   subtitle_mode TEXT NOT NULL DEFAULT 'smart',
   jellyfin_config TEXT NOT NULL DEFAULT '{}',
+  preferences TEXT NOT NULL DEFAULT '{}',
   created_at INTEGER NOT NULL,
   last_login_at INTEGER,
   last_seen_at INTEGER

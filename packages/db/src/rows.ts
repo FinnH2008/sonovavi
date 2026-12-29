@@ -1,6 +1,13 @@
 import type {
-  Chapter, CreditKind, ExtraKind, ImageKind, ItemType, LibraryKind,
-  MediaStreamInfo, SegmentKind, SegmentSource,
+  Chapter,
+  CreditKind,
+  ExtraKind,
+  ImageKind,
+  ItemType,
+  LibraryKind,
+  MediaStreamInfo,
+  SegmentKind,
+  SegmentSource,
 } from '@sonovavi/core';
 
 export interface UserRow {
@@ -17,6 +24,7 @@ export interface UserRow {
   subtitle_language: string | null;
   subtitle_mode: string;
   jellyfin_config: string;
+  preferences: string;
   created_at: number;
   last_login_at: number | null;
   last_seen_at: number | null;
@@ -86,7 +94,8 @@ export interface ItemRow {
   refreshed_at: number | null;
 }
 
-export type MatchState = 'pending' | 'matched' | 'unmatched' | 'manual' | 'none';
+export type MatchState =
+  'pending' | 'matched' | 'unmatched' | 'manual' | 'none';
 
 /** Item mit den Angaben der angemeldeten Person und der Serie dazu. */
 export interface ListedItem extends ItemRow {

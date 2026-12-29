@@ -11,12 +11,12 @@
   "scripts": {
     "dev": "vite build --config packages/web/vite.config.ts && tsx packages/server/src/bin.ts",
     "dev:web": "vite --config packages/web/vite.config.ts",
-    "build": "tsc -b && vite build --config packages/web/vite.config.ts",
+    "build": "tsc -b tsconfig.build.json && vite build --config packages/web/vite.config.ts",
     "start": "node packages/server/dist/bin.js",
     "demo": "tsx tools/demo/build-demo.ts",
     "clean": "rm -rf packages/*/dist packages/*/*.tsbuildinfo",
     "lint": "eslint .",
-    "typecheck": "tsc -b && tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
