@@ -197,7 +197,7 @@ function Account({
 }) {
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    if (name.trim()) onNext();
+    if (name.trim() && password.length >= 8) onNext();
   };
   return (
     <form onSubmit={submit}>
@@ -220,11 +220,13 @@ function Account({
       </Field>
       <Field
         label="Passwort"
-        hint="Ohne Passwort kann sich jeder in deinem Netz mit einem Klick anmelden."
+        hint="Mindestens 8 Zeichen. Dieses Konto verwaltet den Server."
       >
         <input
           type="password"
           value={password}
+          required
+          minLength={8}
           maxLength={200}
           autoComplete="new-password"
           onChange={(event) => {
@@ -233,7 +235,11 @@ function Account({
         />
       </Field>
       <div className="einrichten-knoepfe" data-nur-weiter="">
-        <Button type="submit" kind="primary" disabled={!name.trim()}>
+        <Button
+          type="submit"
+          kind="primary"
+          disabled={!name.trim() || password.length < 8}
+        >
           Weiter
         </Button>
       </div>

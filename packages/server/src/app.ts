@@ -148,7 +148,8 @@ function webApp(app: FastifyInstance, ctx: AppContext): void {
               : 'no-cache',
           );
       if (sent) return sent;
-      if (request.headers.accept?.includes('text/html')) {
+      // Seitenaufrufe bekommen die App; „/“ auch ohne passenden Accept-Kopf.
+      if (url === '/' || request.headers.accept?.includes('text/html')) {
         const index = await sendFrom(
           reply,
           roots.web,

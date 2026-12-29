@@ -88,7 +88,9 @@ function Form({
       isAdmin,
       maxAge: isAdmin ? null : maxAge,
       libraryIds: isAdmin ? null : libraryIds,
-      ...(password ? { password } : dropPassword && { password: null }),
+      ...(password
+        ? { password }
+        : dropPassword && !isAdmin && { password: null }),
       ...(pin ? { pin } : dropPin && { pin: null }),
     };
     try {
@@ -147,21 +149,25 @@ function Form({
         hint={
           user?.hasPassword
             ? 'Leer lassen, um es zu behalten. Ein neues meldet andere Geräte ab.'
-            : 'Ohne Passwort kann sich jeder im Netz in dieses Konto einloggen.'
+            : isAdmin
+              ? 'Mindestens 8 Zeichen. Verwalterkonten brauchen ein Passwort.'
+              : 'Ohne Passwort kann sich jeder im Netz in dieses Konto einloggen.'
         }
       >
         <input
           type="password"
           value={password}
+          required={isAdmin && !user?.hasPassword}
+          minLength={8}
           maxLength={200}
           autoComplete="new-password"
-          disabled={dropPassword}
+          disabled={dropPassword && !isAdmin}
           onChange={(event) => {
             setPassword(event.target.value);
           }}
         />
       </Field>
-      {user?.hasPassword && (
+      {user?.hasPassword && !isAdmin && (
         <Switch
           label="Passwort entfernen"
           checked={dropPassword}

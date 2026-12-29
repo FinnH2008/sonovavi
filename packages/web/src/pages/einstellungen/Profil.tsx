@@ -249,11 +249,12 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
           />
         </Field>
       )}
-      <Field label="Neues Passwort">
+      <Field label="Neues Passwort" hint="Mindestens 8 Zeichen.">
         <input
           type="password"
           value={next}
           required
+          minLength={8}
           maxLength={200}
           autoComplete="new-password"
           onChange={(event) => {
@@ -274,7 +275,7 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
         />
       </Field>
       <div className="dialog-knoepfe">
-        {user.hasPassword && (
+        {user.hasPassword && !user.isAdmin && (
           <Button
             kind="danger"
             disabled={busy}
