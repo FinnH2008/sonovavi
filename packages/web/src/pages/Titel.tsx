@@ -3,8 +3,10 @@ import type {
   ApiFile,
   CardItem,
   ItemDetail,
-  Rating,
+  Money,
+  ShownRating,
 } from '@sonovavi/core/browser';
+import { groupRatings } from '@sonovavi/core/browser';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, sized } from '../lib/api.js';
 import {
@@ -196,6 +198,7 @@ function Loaded({ item }: { item: ItemDetail }) {
               </span>
             )}
           </p>
+          <HeroRatings ratings={item.ratings} />
           {item.tagline && (
             <p className="titel-spruch taucht-auf" style={{ '--i': 4 }}>
               {item.tagline}
@@ -576,6 +579,7 @@ const SERVICE: Record<string, string> = {
   tvmaze: 'TVmaze',
   anilist: 'AniList',
   omdb: 'OMDb',
+  mdblist: 'MDBList',
   imdb: 'IMDb',
   rottentomatoes: 'Rotten Tomatoes',
   metacritic: 'Metacritic',
@@ -591,12 +595,83 @@ const SERVICE: Record<string, string> = {
 export const serviceName = (id: string): string =>
   SERVICE[id.toLowerCase()] ?? id;
 
-function ratingText(rating: Rating): string {
-  const max = rating.max;
-  return max === 100
-    ? `${String(Math.round(rating.value))} %`
-    : `${rating.value.toLocaleString('de-DE', { maximumFractionDigits: 1 })} / ${String(max)}`;
+/** Vorgeschriebener Hinweis, sobald Wertungen aus dem Datensatz stammen. */
+const IMDB_NOTICE =
+  'Information courtesy of IMDb (https://www.imdb.com). Used with permission.';
+
+/** Die bekanntesten Wertungen gleich oben; alle stehen weiter unten. */
+function HeroRatings({ ratings }: { ratings: ItemDetail['ratings'] }) {
+  const { critics, audience } = groupRatings(ratings);
+  const top = [...critics.slice(0, 2), ...audience.slice(0, 2)];
+  if (top.length === 0) return null;
+  return (
+    <ul className="titel-wertungen taucht-auf" style={{ '--i': 3 }}>
+      {top.map((rating) => (
+        <li key={rating.source}>
+          <strong>{rating.text}</strong>
+          <span>
+            {rating.label}
+            {rating.source === 'Rotten Tomatoes Audience' && ' Publikum'}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
 }
+
+function Ratings({ ratings }: { ratings: ItemDetail['ratings'] }) {
+  const { critics, audience } = groupRatings(ratings);
+  return (
+    <>
+      <RatingGroup title="Kritik" ratings={critics} />
+      <RatingGroup title="Publikum" ratings={audience} />
+      {ratings.some((rating) => rating.provider === 'imdb') && (
+        <p className="wertungen-hinweis" lang="en">
+          {IMDB_NOTICE}
+        </p>
+      )}
+    </>
+  );
+}
+
+function RatingGroup({
+  title,
+  ratings,
+}: {
+  title: string;
+  ratings: ShownRating[];
+}) {
+  if (ratings.length === 0) return null;
+  return (
+    <div className="wertungen">
+      <h3>{title}</h3>
+      <ul>
+        {ratings.map((rating) => (
+          <li
+            key={rating.source}
+            {...(rating.provider && {
+              title: `Geliefert von ${serviceName(rating.provider)}`,
+            })}
+          >
+            <span>{rating.label}</span>
+            <strong>{rating.text}</strong>
+            {rating.votes !== undefined && (
+              <small>{plural(rating.votes, 'Stimme', 'Stimmen')}</small>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const money = ({ amount, currency }: Money): string =>
+  new Intl.NumberFormat('de-DE', {
+    style: 'currency',
+    currency,
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(amount);
 
 function Facts({
   item,
@@ -608,7 +683,14 @@ function Facts({
   const mark = useMark();
   const [origin, setOrigin] = useState(false);
   const sources = Object.entries(item.sources);
+  const facts = item.facts ?? {};
   const hasMaking =
+    Boolean(
+      facts.basedOn ??
+      facts.filmingLocations ??
+      facts.budget ??
+      facts.boxOffice,
+    ) ||
     makers.length > 0 ||
     item.genreRefs.length > 0 ||
     item.studios.length > 0 ||
@@ -624,20 +706,22 @@ function Facts({
             mark.mutate({ id: item.id, flag: 'stars', value: value ?? null });
           }}
         />
-        <dl>
-          {item.ratings.map((rating) => (
-            <div key={rating.source}>
-              <dt>{serviceName(rating.source)}</dt>
-              <dd>
-                {ratingText(rating)}
-                {rating.votes !== undefined && (
-                  <small>{plural(rating.votes, 'Stimme', 'Stimmen')}</small>
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <Ratings ratings={item.ratings} />
         {item.awards && <p>{item.awards}</p>}
+        {facts.awardList && (
+          <details className="auszeichnungen">
+            <summary>
+              Auszeichnungen im Einzelnen
+              {facts.nominations !== undefined &&
+                ` (${plural(facts.nominations, 'Nominierung', 'Nominierungen')})`}
+            </summary>
+            <ul>
+              {facts.awardList.map((name) => (
+                <li key={name}>{name}</li>
+              ))}
+            </ul>
+          </details>
+        )}
       </div>
       {hasMaking && (
         <div>
@@ -697,6 +781,16 @@ function Facts({
             )}
             {item.networks.length > 0 && (
               <Fact label="Sender">{item.networks.join(', ')}</Fact>
+            )}
+            {facts.basedOn && (
+              <Fact label="Vorlage">{facts.basedOn.join(', ')}</Fact>
+            )}
+            {facts.filmingLocations && (
+              <Fact label="Drehorte">{facts.filmingLocations.join(', ')}</Fact>
+            )}
+            {facts.budget && <Fact label="Budget">{money(facts.budget)}</Fact>}
+            {facts.boxOffice && (
+              <Fact label="Einspielergebnis">{money(facts.boxOffice)}</Fact>
             )}
           </dl>
         </div>
@@ -759,6 +853,14 @@ const FIELD: Record<string, string> = {
   ratings: 'Bewertungen',
   credits: 'Besetzung',
   awards: 'Preise',
+  criticScore: 'Kritikerwertung',
+  score: 'Wertung',
+  filmingLocations: 'Drehorte',
+  basedOn: 'Vorlage',
+  budget: 'Budget',
+  boxOffice: 'Einspielergebnis',
+  awardList: 'Auszeichnungen',
+  nominations: 'Nominierungen',
   poster: 'Plakat',
   backdrop: 'Hintergrund',
   logo: 'Schriftzug',

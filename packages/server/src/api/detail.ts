@@ -4,6 +4,7 @@ import {
   NotFoundError,
   type ApiCredit,
   type ItemDetail,
+  type ItemFacts,
   type ItemType,
 } from '@sonovavi/core';
 import type { ItemRow, ListedItem, Viewer } from '@sonovavi/db';
@@ -162,6 +163,7 @@ export function buildDetail(
     studios: named('studio'),
     networks: named('network'),
     ratings: items.ratings(item.id),
+    ...(item.facts && { facts: JSON.parse(item.facts) as ItemFacts }),
     credits: creditsOf(ctx, item.id),
     ...(isAdmin && { sortTitle: item.sort_title }),
     files: own.map((file) => ({

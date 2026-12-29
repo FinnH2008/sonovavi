@@ -12,7 +12,9 @@ import {
   pingAnilist,
 } from './providers/anilist.js';
 import { fanart, pingFanart } from './providers/fanart.js';
+import { imdb, pingImdb } from './providers/imdb.js';
 import { local } from './providers/local.js';
+import { mdblist, pingMdblist } from './providers/mdblist.js';
 import { omdb, pingOmdb } from './providers/omdb.js';
 import { pingTmdb, tmdb } from './providers/tmdb.js';
 import { pingTvmaze, tvmaze } from './providers/tvmaze.js';
@@ -35,6 +37,8 @@ export interface MetadataOptions {
   country: string;
   online: boolean;
   disabled?: string[];
+  /** Ohne Ordner bleibt der IMDb-Datensatz außen vor. */
+  dataDir?: string;
   fetch?: typeof globalThis.fetch;
 }
 
@@ -63,13 +67,25 @@ export interface MetadataService {
   ): Promise<{ ok: boolean; message: string }>;
 }
 
-const PROVIDERS = [local, tmdb, tvmaze, wikidata, omdb, fanart, anilist];
+const PROVIDERS = [
+  local,
+  tmdb,
+  tvmaze,
+  wikidata,
+  mdblist,
+  imdb,
+  omdb,
+  fanart,
+  anilist,
+];
 
 const PINGS: Record<string, (ctx: ProviderContext) => Promise<boolean>> = {
   tmdb: pingTmdb,
   tvmaze: pingTvmaze,
   wikidata: pingWikidata,
   omdb: pingOmdb,
+  mdblist: pingMdblist,
+  imdb: pingImdb,
   fanart: pingFanart,
   anilist: pingAnilist,
 };
@@ -83,7 +99,10 @@ function acceptedIds(provider: string, kind: LookupKind): string[] {
       return ['tvmaze', 'imdb', 'tvdb'];
     case 'wikidata':
       return ['wikidata', 'imdb', 'tmdb'];
+    case 'mdblist':
+      return ['imdb', 'tmdb'];
     case 'omdb':
+    case 'imdb':
       return ['imdb'];
     case 'fanart':
       return kind === 'movie' ? ['tmdb', 'imdb'] : ['tvdb'];
@@ -113,6 +132,7 @@ export function createMetadata(options: MetadataOptions): MetadataService {
     keys: options.keys,
     fetch: options.fetch ?? globalThis.fetch,
     signal,
+    dataDir: options.dataDir,
   });
   const isActive = (provider: MetadataProvider) =>
     !disabled.has(provider.id) &&
@@ -227,7 +247,10 @@ export function createMetadata(options: MetadataOptions): MetadataService {
     }
 
     if (online.includes(anilist) && !forced) {
-      const remote = parts.filter((p) => p.provider !== 'local');
+      // Reine Wertungen sagen nichts darüber, ob der Titel erkannt ist.
+      const remote = parts.filter(
+        (p) => p.provider !== 'local' && p.provider !== 'imdb',
+      );
       const animated = parts.some((p) =>
         p.details.genres
           ?.map(translateGenre)

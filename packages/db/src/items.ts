@@ -143,6 +143,7 @@ const PATCHABLE = [
   'language',
   'country',
   'awards',
+  'facts',
   'homepage',
   'trailer_url',
   'extra_kind',
@@ -480,17 +481,28 @@ export function createItemRepo(db: Sqlite) {
       db
         .prepare<
           [string],
-          { source: string; value: number; max: number; votes: number | null }
-        >('SELECT source, value, max, votes FROM ratings WHERE item_id = ?')
+          {
+            source: string;
+            value: number;
+            max: number;
+            votes: number | null;
+            provider: string | null;
+          }
+        >(
+          'SELECT source, value, max, votes, provider FROM ratings WHERE item_id = ?',
+        )
         .all(itemId)
-        .map(({ votes, ...rest }) => ({
+        .map(({ votes, provider, ...rest }) => ({
           ...rest,
           ...(votes !== null && { votes }),
+          ...(provider !== null && { provider }),
         })),
     setRatings(itemId: string, ratings: readonly Rating[]) {
       const insert = db.prepare(
-        `INSERT INTO ratings VALUES (?, ?, ?, ?, ?)
-         ON CONFLICT DO UPDATE SET value = excluded.value, max = excluded.max, votes = excluded.votes`,
+        `INSERT INTO ratings (item_id, source, value, max, votes, provider)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT DO UPDATE SET value = excluded.value, max = excluded.max,
+           votes = excluded.votes, provider = excluded.provider`,
       );
       for (const rating of ratings) {
         insert.run(
@@ -499,8 +511,14 @@ export function createItemRepo(db: Sqlite) {
           rating.value,
           rating.max,
           rating.votes ?? null,
+          rating.provider ?? null,
         );
       }
+    },
+    /** Nach einer Neuzuordnung gehören Wertungen und Fakten zum alten Titel. */
+    clearRatingsAndFacts(itemId: string) {
+      db.prepare('DELETE FROM ratings WHERE item_id = ?').run(itemId);
+      db.prepare('UPDATE items SET facts = NULL WHERE id = ?').run(itemId);
     },
 
     setTags(itemId: string, kind: TagKind, names: readonly string[]) {

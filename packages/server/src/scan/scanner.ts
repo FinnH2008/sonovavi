@@ -226,6 +226,14 @@ export function createLibrary(deps: LibraryDeps): LibraryService {
 
     scan,
 
+    refreshAll() {
+      if (!config.METADATA_ONLINE) {
+        throw new ValidationError('Online-Dienste sind abgeschaltet.');
+      }
+      enricher.queueRefresh();
+      background(scan());
+    },
+
     async refresh(itemId, options) {
       const item = itemOf(itemId);
       const target = item.type === 'video' ? item : matchable(item.id);
@@ -267,6 +275,7 @@ export function createLibrary(deps: LibraryDeps): LibraryService {
       store.items.setProviderIds(item.id, {
         [match.provider]: match.providerId,
       });
+      store.items.clearRatingsAndFacts(item.id);
       if (!item.locked.includes('"images"')) {
         for (const image of store.items.images(item.id)) {
           if (!item.locked.includes(`"${image.kind}"`)) {
@@ -333,6 +342,7 @@ export function createLibrary(deps: LibraryDeps): LibraryService {
       const fromEnv = {
         tmdb: config.TMDB_API_KEY,
         omdb: config.OMDB_API_KEY,
+        mdblist: config.MDBLIST_API_KEY,
         fanart: config.FANART_API_KEY,
         opensubtitles: config.OPENSUBTITLES_API_KEY,
       };

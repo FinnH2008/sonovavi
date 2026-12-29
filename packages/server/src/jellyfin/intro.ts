@@ -91,6 +91,7 @@ export function introItem(file: MediaFile): ListedItem {
     language: null,
     country: null,
     awards: null,
+    facts: null,
     homepage: null,
     trailer_url: null,
     extra_kind: null,

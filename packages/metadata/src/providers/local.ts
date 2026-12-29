@@ -145,6 +145,9 @@ const RATING_SOURCES: Record<string, string> = {
   themoviedb: 'TMDB',
   metacritic: 'Metacritic',
   tomatometerallcritics: 'Rotten Tomatoes',
+  tomatometerallaudience: 'Rotten Tomatoes Audience',
+  trakt: 'Trakt',
+  letterboxd: 'Letterboxd',
 };
 
 function nfoRatings(node: Json): Rating[] {

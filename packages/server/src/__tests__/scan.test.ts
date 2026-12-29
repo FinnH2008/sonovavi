@@ -324,6 +324,17 @@ describe('Serien, Videos und Angaben der Dienste', () => {
     expect(h.store.items.providerIds(id)).toEqual({ tmdb: '5' });
   });
 
+  it('holt auf Wunsch alle Angaben neu und behält Handzuordnungen', async () => {
+    const [movie] = h.all(['movie']);
+    const id = movie?.id ?? '';
+    const before = lookups.length;
+    h.library.refreshAll();
+    await h.library.scan();
+    expect(lookups.slice(before).sort()).toEqual(['Die Serie', 'Mein Titel']);
+    expect(h.store.items.get(id)?.match_state).toBe('manual');
+    expect(h.store.settings.get('enrich.refresh', undefined)).toEqual([]);
+  });
+
   it('liefert Treffer für die Handzuordnung', async () => {
     const [movie] = h.all(['movie']);
     expect(await h.library.searchMatches(movie?.id ?? '')).toEqual([

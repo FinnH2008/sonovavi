@@ -40,8 +40,11 @@ export const EnvSchema = z.object({
   METADATA_LANGUAGE: z.string().default('de'),
   METADATA_COUNTRY: z.string().length(2).default('DE'),
   METADATA_ONLINE: flag(true),
+  /** Offizieller IMDb-Datensatz mit Wertungen, ohne Schlüssel. */
+  IMDB_DATASET_ENABLED: flag(true),
   TMDB_API_KEY: z.string().default(''),
   OMDB_API_KEY: z.string().default(''),
+  MDBLIST_API_KEY: z.string().default(''),
   FANART_API_KEY: z.string().default(''),
   OPENSUBTITLES_API_KEY: z.string().default(''),
   OPENSUBTITLES_USERNAME: z.string().default(''),

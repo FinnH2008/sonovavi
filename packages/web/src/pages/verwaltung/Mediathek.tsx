@@ -34,6 +34,16 @@ export default function Mediathek() {
     }
   };
 
+  const refreshAll = async () => {
+    try {
+      await api.post('/admin/metadata/refresh', {});
+      toast('Angaben werden im Hintergrund neu geholt.');
+      await client.invalidateQueries({ queryKey: keys.adminStatus });
+    } catch (error) {
+      toastError(error);
+    }
+  };
+
   return (
     <>
       <header className="verwaltung-titel">
@@ -47,6 +57,15 @@ export default function Mediathek() {
             }}
           >
             Alle jetzt einlesen
+          </Button>
+          <Button
+            icon="refresh"
+            disabled={scanning || !libraries.data?.length}
+            onClick={() => {
+              void refreshAll();
+            }}
+          >
+            Alle Angaben neu holen
           </Button>
           <Button
             kind="primary"

@@ -27,6 +27,8 @@ const DEFAULT_ORDER = [
   'anilist',
   'tvmaze',
   'wikidata',
+  'imdb',
+  'mdblist',
   'omdb',
   'fanart',
 ];
@@ -35,7 +37,9 @@ const MAX_GENRES = 5;
 function builtIn(language: string): MergePriorities {
   return {
     logo: ['local', 'tmdb', 'fanart'],
-    criticScore: ['local', 'omdb', 'wikidata'],
+    criticScore: ['local', 'mdblist', 'omdb', 'wikidata'],
+    // Der Datensatz von IMDb ist tagesaktuell, MDBList und OMDb sammeln nur ein.
+    ratings: ['local', 'imdb', 'mdblist', 'omdb', 'wikidata'],
     awards: ['local', 'omdb', 'wikidata'],
     // TVmaze kennt nur englische Titel, Wikidata auch übersetzte.
     ...(language !== 'en' && {
@@ -78,7 +82,13 @@ type ScalarField =
   | 'studios'
   | 'networks'
   | 'keywords'
-  | 'collection';
+  | 'collection'
+  | 'filmingLocations'
+  | 'basedOn'
+  | 'budget'
+  | 'boxOffice'
+  | 'awardList'
+  | 'nominations';
 
 const SCALAR_FIELDS: ScalarField[] = [
   'title',
@@ -101,6 +111,12 @@ const SCALAR_FIELDS: ScalarField[] = [
   'networks',
   'keywords',
   'collection',
+  'filmingLocations',
+  'basedOn',
+  'budget',
+  'boxOffice',
+  'awardList',
+  'nominations',
 ];
 
 /** Text in der gewünschten Sprache, sonst unbekannt, sonst irgendeiner. */
@@ -255,7 +271,12 @@ export function mergeDetails(
 
   const ratingParts = ordered('ratings');
   merged.ratings = uniqueBy<Rating>(
-    ratingParts.flatMap((p) => p.details.ratings ?? []),
+    ratingParts.flatMap((p) =>
+      (p.details.ratings ?? []).map((rating) => ({
+        ...rating,
+        provider: p.provider,
+      })),
+    ),
     (rating) => rating.source,
   );
   sources['ratings'] = providersOf(ratingParts, (d) => d.ratings?.length);

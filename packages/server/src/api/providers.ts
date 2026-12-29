@@ -31,6 +31,7 @@ const KEYS = 'providerKeys';
 const ENV_KEYS = {
   tmdb: 'TMDB_API_KEY',
   omdb: 'OMDB_API_KEY',
+  mdblist: 'MDBLIST_API_KEY',
   fanart: 'FANART_API_KEY',
   opensubtitles: 'OPENSUBTITLES_API_KEY',
 } as const;
@@ -50,7 +51,11 @@ export function currentMetadata(
     language: config.METADATA_LANGUAGE,
     country: config.METADATA_COUNTRY,
     online,
-    disabled: store.settings.get<string[]>(DISABLED, []),
+    dataDir: config.dataDir,
+    disabled: [
+      ...store.settings.get<string[]>(DISABLED, []),
+      ...(config.IMDB_DATASET_ENABLED ? [] : ['imdb']),
+    ],
   });
 }
 
@@ -121,7 +126,7 @@ function providers(ctx: AppContext): ApiProvider[] {
   ];
   return all.map((provider) => ({
     ...provider,
-    enabled: !disabled.has(provider.id),
+    enabled: provider.enabled && !disabled.has(provider.id),
     hasKey: Boolean(keys[provider.id]),
     fromEnv: fromEnv(ctx.config, provider.id),
   }));

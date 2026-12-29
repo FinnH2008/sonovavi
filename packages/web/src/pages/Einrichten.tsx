@@ -17,6 +17,7 @@ const STEPS = ['konto', 'mediathek', 'angaben'] as const;
 interface Keys {
   tmdb: string;
   omdb: string;
+  mdblist: string;
   fanart: string;
 }
 
@@ -44,6 +45,7 @@ export default function Einrichten() {
   const [providerKeys, setProviderKeys] = useState<Keys>({
     tmdb: '',
     omdb: '',
+    mdblist: '',
     fanart: '',
   });
   const [busy, setBusy] = useState(false);
@@ -315,6 +317,12 @@ function Details({
             'OMDb-Schlüssel',
             'https://www.omdbapi.com/apikey.aspx',
             'Liefert Kritikerwertungen. Schlüssel bei OMDb holen',
+          )}
+          {field(
+            'mdblist',
+            'MDBList-Schlüssel',
+            'https://mdblist.com/preferences/',
+            'Liefert Wertungen von Kritik und Publikum. Schlüssel bei MDBList holen',
           )}
           {field(
             'fanart',

@@ -5,6 +5,7 @@ import type {
   ImageKind,
   ItemType,
   LibraryKind,
+  ItemFacts,
   Rating,
   SegmentKind,
   SegmentSource,
@@ -275,6 +276,7 @@ export interface ItemDetail extends CardItem {
   studios: string[];
   networks: string[];
   ratings: Rating[];
+  facts?: ItemFacts;
   credits: ApiCredit[];
   files: ApiFile[];
   chapters: Chapter[];

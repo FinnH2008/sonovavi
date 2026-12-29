@@ -1,4 +1,4 @@
-import type { Rating } from '@sonovavi/core';
+import type { ItemFacts, Money, Rating } from '@sonovavi/core';
 import { translateGenre } from '@sonovavi/core';
 import { requestJson, withQuery } from '../http.js';
 import { rankHits } from '../score.js';
@@ -271,6 +271,65 @@ function awards(entity: Json, names: Map<string, Json>): string | undefined {
   return won.length === 1 ? '1 Auszeichnung' : `${won.length} Auszeichnungen`;
 }
 
+const CURRENCIES: Record<string, string> = {
+  Q4917: 'USD',
+  Q4916: 'EUR',
+  Q25224: 'GBP',
+  Q8146: 'JPY',
+  Q202040: 'KRW',
+  Q39099: 'CNY',
+  Q80524: 'INR',
+  Q1104069: 'CAD',
+  Q259502: 'AUD',
+  Q25344: 'CHF',
+  Q122922: 'SEK',
+  Q25417: 'DKK',
+  Q132643: 'NOK',
+};
+const WORLDWIDE = 'Q13780930';
+
+/**
+ * Budget oder Einspielergebnis. Angaben nur für ein einzelnes Land führten in
+ * die Irre, darum zählen nur weltweite und solche ohne Gebiet.
+ */
+function money(entity: Json, property: string): Money | undefined {
+  const all = claims(entity, property).filter((claim) =>
+    list(obj(claim['qualifiers'])['P3005']).every(
+      (snak) => obj(value(snak))['id'] === WORLDWIDE,
+    ),
+  );
+  const preferred = all.filter((claim) => claim['rank'] === 'preferred');
+  const found = (preferred.length > 0 ? preferred : all).flatMap(
+    (claim): Money[] => {
+      const quantity = obj(main(claim));
+      const amount = num(quantity['amount']);
+      const unit = str(quantity['unit'])?.split('/').pop() ?? '';
+      const currency = CURRENCIES[unit];
+      return amount && amount > 0 && currency ? [{ amount, currency }] : [];
+    },
+  );
+  // Stände werden fortgeschrieben, der höchste ist der neueste.
+  return found.sort((a, b) => b.amount - a.amount)[0];
+}
+
+const MAX_LOCATIONS = 8;
+const MAX_AWARDS = 30;
+
+function facts(
+  entity: Json,
+  namesOf: (property: string) => string[],
+): ItemFacts {
+  const nominations = new Set(entityIds(entity, 'P1411')).size;
+  return {
+    filmingLocations: namesOf('P915').slice(0, MAX_LOCATIONS),
+    basedOn: namesOf('P144'),
+    budget: money(entity, 'P2130'),
+    boxOffice: money(entity, 'P2142'),
+    awardList: namesOf('P166').slice(0, MAX_AWARDS),
+    nominations: nominations || undefined,
+  };
+}
+
 function minutes(entity: Json): number | undefined {
   const quantity = obj(claims(entity, 'P2047').map(main)[0]);
   const amount = num(quantity['amount']);
@@ -331,9 +390,16 @@ async function fetchDetails(
   const referenced = strings([
     ...CREW.flatMap(([property]) => entityIds(entity, property)),
     ...cast.flatMap((entry) => [entry.id, entry.roleId]),
-    ...['P136', 'P272', 'P449', 'P166', 'P179', 'P1981'].flatMap((property) =>
-      entityIds(entity, property),
-    ),
+    ...[
+      'P136',
+      'P272',
+      'P449',
+      'P166',
+      'P179',
+      'P1981',
+      'P915',
+      'P144',
+    ].flatMap((property) => entityIds(entity, property)),
   ]);
   const names = await entities(ctx, referenced, 'labels');
   const name = (ref: string | undefined) =>
@@ -404,6 +470,7 @@ async function fetchDetails(
     country: country ? COUNTRIES[country] : undefined,
     language: language ? LANGUAGES[language] : undefined,
     awards: awards(entity, names),
+    ...facts(entity, namesOf),
     homepage: texts(entity, 'P856')[0],
     genres,
     studios: namesOf('P272'),
@@ -424,7 +491,13 @@ export const wikidata: MetadataProvider = {
     'Filme und Serien ohne Schlüssel: Stab, Besetzung, Auszeichnungen und Handlung.',
   needsKey: false,
   kinds: ['movie', 'series'],
-  provides: ['Beschreibung', 'Besetzung', 'Bewertungen', 'Auszeichnungen'],
+  provides: [
+    'Beschreibung',
+    'Besetzung',
+    'Bewertungen',
+    'Auszeichnungen',
+    'Entstehung',
+  ],
   attribution: 'Wikipedia (CC BY-SA)',
   search,
   fetch: fetchDetails,

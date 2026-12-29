@@ -69,11 +69,17 @@ describe('Film mit Schlüsseln', () => {
       credits: 'tmdb',
     });
     expect(details.ratings?.map((r) => r.source)).toEqual([
-      'TMDB',
+      'IMDb',
       'Rotten Tomatoes',
       'Metacritic',
-      'IMDb',
+      'TMDB',
     ]);
+    expect(details).toMatchObject({
+      filmingLocations: ['Sydney'],
+      basedOn: ['Neuromancer'],
+      budget: { amount: 63_000_000, currency: 'USD' },
+      boxOffice: { amount: 467_222_728, currency: 'USD' },
+    });
     const first = (kind: string) =>
       details.images?.find((image) => image.kind === kind)?.url;
     expect(first('poster')).toContain('/p-de.jpg');
@@ -172,8 +178,8 @@ describe('ohne Schlüssel', () => {
       { name: 'Keanu Reeves', kind: 'actor', role: 'Neo' },
     ]);
     expect(details.ratings).toEqual([
-      { source: 'Rotten Tomatoes', value: 88, max: 100 },
-      { source: 'Metacritic', value: 73, max: 100 },
+      { source: 'Rotten Tomatoes', value: 88, max: 100, provider: 'wikidata' },
+      { source: 'Metacritic', value: 73, max: 100, provider: 'wikidata' },
     ]);
     const search = calls[0]?.url.searchParams.get('srsearch');
     expect(search).toContain('haswbstatement:P31=Q11424|P31=');
@@ -315,6 +321,8 @@ describe('weitere Aufrufe', () => {
       'tmdb',
       'tvmaze',
       'wikidata',
+      'mdblist',
+      'imdb',
       'omdb',
       'fanart',
       'anilist',

@@ -7,6 +7,8 @@ export type Service =
   | 'wikidata'
   | 'wikipedia'
   | 'omdb'
+  | 'mdblist'
+  | 'imdb'
   | 'fanart'
   | 'anilist'
   | 'opensubtitles';
@@ -21,6 +23,8 @@ const NAMES: Record<Service, string> = {
   wikidata: 'Wikidata',
   wikipedia: 'Wikipedia',
   omdb: 'OMDb',
+  mdblist: 'MDBList',
+  imdb: 'IMDb',
   fanart: 'fanart.tv',
   anilist: 'AniList',
   opensubtitles: 'OpenSubtitles',
@@ -33,6 +37,8 @@ const INTERVAL_MS: Record<Service, number> = {
   wikidata: 200,
   wikipedia: 200,
   omdb: 100,
+  mdblist: 200,
+  imdb: 0,
   fanart: 250,
   anilist: 2000,
   opensubtitles: 250,

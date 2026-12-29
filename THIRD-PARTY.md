@@ -82,20 +82,28 @@ Die `@fontsource/*`-Pakete stehen in `package.json` nur für das Demo-Werkzeug (
 
 Sonovavi fragt diese Dienste ab, um Titel, Beschreibungen, Bilder und Bewertungen zu ergänzen. Die Quellenangaben stehen in den Anbietern unter `packages/metadata/src/providers` und werden mit den Ergebnissen mitgegeben.
 
-| Dienst                 | Quellenangabe im Code            | Lizenz der Daten                               |
-| :--------------------- | :------------------------------- | :--------------------------------------------- |
-| TMDB                   | Siehe Absatz unter der Tabelle   | Nutzung nach den Bedingungen von TMDB          |
-| OMDb                   | Daten von OMDb (CC BY-NC)        | CC BY-NC                                       |
-| TVmaze                 | Daten von TVmaze (CC BY-SA)      | CC BY-SA                                       |
-| AniList                | Daten von AniList                | Nutzung nach den Bedingungen von AniList       |
-| fanart.tv              | Bilder von fanart.tv             | Nutzung nach den Bedingungen von fanart.tv     |
-| Wikidata und Wikipedia | Wikipedia (CC BY-SA)             | CC BY-SA                                       |
-| OpenSubtitles          | Untertitel von OpenSubtitles.com | Nutzung nach den Bedingungen von OpenSubtitles |
+| Dienst                 | Quellenangabe im Code            | Lizenz der Daten                                                |
+| :--------------------- | :------------------------------- | :-------------------------------------------------------------- |
+| TMDB                   | Siehe Absatz unter der Tabelle   | Nutzung nach den Bedingungen von TMDB                           |
+| OMDb                   | Daten von OMDb (CC BY-NC)        | CC BY-NC                                                        |
+| MDBList                | Wertungen über MDBList           | Nutzung nach den Bedingungen von MDBList und der Wertungsseiten |
+| IMDb-Datensatz         | Siehe Absatz unter der Tabelle   | Nur private, nicht kommerzielle Nutzung                         |
+| TVmaze                 | Daten von TVmaze (CC BY-SA)      | CC BY-SA                                                        |
+| AniList                | Daten von AniList                | Nutzung nach den Bedingungen von AniList                        |
+| fanart.tv              | Bilder von fanart.tv             | Nutzung nach den Bedingungen von fanart.tv                      |
+| Wikidata und Wikipedia | Wikipedia (CC BY-SA)             | CC BY-SA                                                        |
+| OpenSubtitles          | Untertitel von OpenSubtitles.com | Nutzung nach den Bedingungen von OpenSubtitles                  |
 
 Die Pflichtangabe für TMDB lautet:
 
 > This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 Diese Fassung zeigt Sonovavi in der Verwaltung und unter den Angaben zur App.
+
+Die Pflichtangabe für den [IMDb-Datensatz](https://developer.imdb.com/non-commercial-datasets/) lautet:
+
+> Information courtesy of IMDb (https://www.imdb.com). Used with permission.
+
+Sie erscheint auf der Titelseite bei Wertungen aus dem Datensatz und unter den Angaben zur App. Die Daten dürfen nur privat und nicht kommerziell genutzt und nicht weitergegeben werden, siehe [Can I use IMDb data in my software?](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX). Die Daten werden erst auf deinem Server geladen und nicht mit Sonovavi ausgeliefert.
 
 Die lokalen Dateien (`local.ts`) fragen keinen fremden Dienst ab und brauchen keinen Hinweis.

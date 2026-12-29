@@ -229,6 +229,12 @@ export function adminRoutes(app: FastifyInstance, ctx: AppContext): void {
     return { ok: true };
   });
 
+  app.post('/api/admin/metadata/refresh', (request) => {
+    ctx.auth.requireAdmin(request);
+    ctx.library.refreshAll();
+    return { ok: true };
+  });
+
   app.get('/api/admin/status', (request) => {
     ctx.auth.requireAdmin(request);
     return status();

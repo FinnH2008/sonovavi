@@ -7,6 +7,7 @@ import {
   sortTitle,
   type AppConfig,
   type ImageKind,
+  type ItemFacts,
 } from '@sonovavi/core';
 import type { ItemPatch, ItemRow, Store } from '@sonovavi/db';
 import type {
@@ -36,6 +37,8 @@ const MAX_CREDITS = 40;
 const MAX_BACKDROPS = 3;
 /** Kennungen der Titel, bei denen ein Dienst nicht geantwortet hat. */
 const PROBLEMS = 'enrich.problems';
+/** Titel, die auf Wunsch neu geholt werden; übersteht einen Neustart. */
+const REFRESH = 'enrich.refresh';
 
 /** Gesperrte Felder heißen wie in der API oder wie die Spalte. */
 export function lockedFields(item: ItemRow): Set<string> {
@@ -48,6 +51,30 @@ export function lockedFields(item: ItemRow): Set<string> {
   if (locked.has('title')) locked.add('sort_title');
   if (locked.has('rating_label')) locked.add('rating_age');
   return locked;
+}
+
+const FACTS = [
+  'filmingLocations',
+  'basedOn',
+  'budget',
+  'boxOffice',
+  'awardList',
+  'nominations',
+] as const;
+
+/** Neues ersetzt Altes; was ein ausgefallener Dienst nicht liefert, bleibt. */
+function mergedFacts(
+  stored: string | null,
+  details: MergedDetails,
+): string | undefined {
+  const found = FACTS.filter((key) => details[key] !== undefined);
+  if (found.length === 0) return undefined;
+  const facts = JSON.parse(stored ?? '{}') as ItemFacts;
+  Object.assign(
+    facts,
+    Object.fromEntries(found.map((key) => [key, details[key]])),
+  );
+  return JSON.stringify(facts);
 }
 
 function unlocked(patch: ItemPatch, locked: ReadonlySet<string>): ItemPatch {
@@ -175,6 +202,7 @@ export function createEnricher(deps: EnrichDeps) {
       language: details.language,
       country: details.country,
       awards: details.awards,
+      facts: mergedFacts(item.facts, details),
       homepage: details.homepage,
       trailer_url: details.trailerUrl,
     };
@@ -503,10 +531,47 @@ export function createEnricher(deps: EnrichDeps) {
     });
   }
 
+  async function refreshQueued(
+    signal: AbortSignal,
+    changed: Set<string>,
+  ): Promise<void> {
+    const queue = new Set(store.settings.get<string[]>(REFRESH, []));
+    await pool([...queue], PARALLEL, async (id) => {
+      signal.throwIfAborted();
+      const item = store.items.get(id);
+      if (item) {
+        try {
+          await refresh(item, false, signal);
+          changed.add(id);
+        } catch (error) {
+          signal.throwIfAborted();
+          log.warn(
+            { err: error, title: item.title },
+            'Keine neuen Angaben erhalten',
+          );
+        }
+      }
+      queue.delete(id);
+      store.settings.set(REFRESH, [...queue]);
+    });
+  }
+
   return {
     inputFor,
     apply,
     refresh,
+
+    /** Merkt alle Filme und Serien für den nächsten Lauf vor. */
+    queueRefresh(): void {
+      const all = store.items.list(
+        { types: ['movie', 'series'], includeEmpty: true },
+        EVERYTHING,
+      );
+      store.settings.set(
+        REFRESH,
+        all.map((item) => item.id),
+      );
+    },
 
     /** Arbeitet alles Offene ab und liefert die geänderten Titel. */
     async run(signal: AbortSignal): Promise<Set<string>> {
@@ -522,6 +587,7 @@ export function createEnricher(deps: EnrichDeps) {
         });
       }
       await enrichNewEpisodes(signal, changed);
+      await refreshQueued(signal, changed);
       return changed;
     },
   };

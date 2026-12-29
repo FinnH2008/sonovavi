@@ -38,7 +38,7 @@ Sonovavi ist das Gegenstück zu [Sonora](https://github.com/FinnH2008/Sonora): S
 
 ## Stand
 
-Sonovavi ist in Version 0.1.2. Bevor du es einrichtest, solltest du wissen:
+Sonovavi ist in Version 0.2.0. Bevor du es einrichtest, solltest du wissen:
 
 - **Es gibt noch kein fertiges Image.** `ghcr.io/finnh2008/sonovavi` entsteht erst durch die CI. Bis dahin baust du selbst, siehe [Schnellstart](#schnellstart).
 - **Die Jellyfin-Schnittstelle** wurde mit der offiziellen Jellyfin-Weboberfläche 12.4 geprüft und gegen den Quelltext von Swiftfin abgeglichen. Auf einem echten Apple TV oder mit anderen Apps wurde sie nicht geprüft. Den Vorspann zeigt Swiftfin nicht, weil es nicht nach Vorfilmen fragt.
@@ -205,18 +205,24 @@ Sonovavi ist ein eigenes Projekt und steht in keiner Verbindung zu Jellyfin.
 
 Sonovavi führt Angaben aus mehreren Quellen zusammen. Auf der Titelseite zeigt der Abschnitt „Woher?“, welcher Dienst welche Angabe geliefert hat. In der Verwaltung kannst du Titel neu zuordnen und bearbeiten.
 
-| Quelle                 | Wofür                                                  | Schlüssel                                                    |
-| :--------------------- | :----------------------------------------------------- | :----------------------------------------------------------- |
-| Lokale Dateien         | NFO-Dateien und Bilder neben den Videos                | keiner                                                       |
-| TMDB                   | Deutsche Texte, Besetzung, Bilder, Trailer, Filmreihen | [themoviedb.org](https://www.themoviedb.org/settings/api)    |
-| OMDb                   | Wertungen von IMDb und anderen, Auszeichnungen         | [omdbapi.com](https://www.omdbapi.com/apikey.aspx)           |
-| fanart.tv              | Logos, Hintergründe, Plakate, Banner                   | [fanart.tv](https://fanart.tv/get-an-api-key/)               |
-| TVmaze                 | Serien und Folgen, Texte auf Englisch                  | keiner                                                       |
-| AniList                | Anime                                                  | keiner                                                       |
-| Wikidata und Wikipedia | Stab, Besetzung, Auszeichnungen, Handlung              | keiner                                                       |
-| OpenSubtitles          | Untertitel suchen und laden                            | [opensubtitles.com](https://www.opensubtitles.com/consumers) |
+| Quelle                 | Wofür                                                                                         | Schlüssel                                                    |
+| :--------------------- | :-------------------------------------------------------------------------------------------- | :----------------------------------------------------------- |
+| Lokale Dateien         | NFO-Dateien und Bilder neben den Videos                                                       | keiner                                                       |
+| TMDB                   | Deutsche Texte, Besetzung, Bilder, Trailer, Filmreihen                                        | [themoviedb.org](https://www.themoviedb.org/settings/api)    |
+| OMDb                   | Wertungen von IMDb und anderen, Auszeichnungen                                                | [omdbapi.com](https://www.omdbapi.com/apikey.aspx)           |
+| fanart.tv              | Logos, Hintergründe, Plakate, Banner                                                          | [fanart.tv](https://fanart.tv/get-an-api-key/)               |
+| MDBList                | Rotten Tomatoes (Kritik und Publikum), Metacritic, Letterboxd, Trakt, RogerEbert, MyAnimeList | [mdblist.com](https://mdblist.com/preferences/)              |
+| IMDb-Datensatz         | IMDb-Wertungen und Stimmenzahl                                                                | keiner                                                       |
+| TVmaze                 | Serien und Folgen, Texte auf Englisch                                                         | keiner                                                       |
+| AniList                | Anime                                                                                         | keiner                                                       |
+| Wikidata und Wikipedia | Stab, Besetzung, Handlung, Auszeichnungen, Drehorte, Vorlage, Budget, Einspielergebnis        | keiner                                                       |
+| OpenSubtitles          | Untertitel suchen und laden                                                                   | [opensubtitles.com](https://www.opensubtitles.com/consumers) |
 
 Schlüssel trägst du bei der Einrichtung, unter „Verwaltung“ → „Dienste“ oder in der `.env` ein. Ein Schlüssel aus der `.env` lässt sich in der App nicht ändern. Zugangsdaten für dein OpenSubtitles-Konto stehen in `OPENSUBTITLES_USERNAME` und `OPENSUBTITLES_PASSWORD`. Mit `METADATA_ONLINE="false"` fragt Sonovavi keine Dienste ab.
+
+**IMDb-Datensatz:** Sonovavi lädt `title.ratings.tsv.gz` von [datasets.imdbws.com](https://datasets.imdbws.com/) höchstens einmal am Tag nach `DATA_DIR/imdb`, sobald ein Titel mit IMDb-Kennung abgefragt wird. IMDb erlaubt die Nutzung nur privat und nicht kommerziell. Abschalten lässt er sich unter „Verwaltung“ → „Dienste“ oder mit `IMDB_DATASET_ENABLED="false"`. Information courtesy of IMDb (https://www.imdb.com). Used with permission.
+
+**Neue Angaben in einer bestehenden Installation:** Ein Einlesen holt nur Neues und zuvor Gescheitertes. Nach einem Update holst du alles mit „Verwaltung“ → „Bibliotheken“ → „Alle Angaben neu holen“ nach, oder je Titel mit „Angaben neu holen“. Gesperrte Felder und von Hand getroffene Zuordnungen bleiben. MDBList erlaubt kostenlos 1000 Abfragen am Tag.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. Die Quellenangaben aller Dienste stehen in [THIRD-PARTY.md](./THIRD-PARTY.md).
 
@@ -245,6 +251,8 @@ Alle Einstellungen sind Umgebungsvariablen. Die Vorlage mit Erklärungen ist [.e
 | `DISCOVERY_ENABLED`                                 | `true`                               | Suche im Heimnetz über UDP 7359                                  |
 | `METADATA_LANGUAGE`, `METADATA_COUNTRY`             | `de`, `DE`                           | Sprache und Land der Angaben                                     |
 | `METADATA_ONLINE`                                   | `true`                               | Angaben aus dem Internet abrufen                                 |
+| `IMDB_DATASET_ENABLED`                              | `true`                               | IMDb-Wertungen aus dem offiziellen Datensatz laden               |
+| `MDBLIST_API_KEY`                                   | leer                                 | Schlüssel für MDBList                                            |
 | `TMDB_API_KEY`, `OMDB_API_KEY`, `FANART_API_KEY`    | leer                                 | Schlüssel der Dienste                                            |
 | `OPENSUBTITLES_API_KEY`, `…_USERNAME`, `…_PASSWORD` | leer                                 | Schlüssel und Konto für Untertitel                               |
 
@@ -258,7 +266,7 @@ Nur für Docker Compose: `FILME_HOST_PATH`, `SERIEN_HOST_PATH`, `VIDEOS_HOST_PAT
 
 ## Datensicherung
 
-Alles, was Sonovavi selbst speichert, liegt in `DATA_DIR`: die Datenbank `sonovavi.db` mit Konten, Sehständen und in der App eingetragenen Schlüsseln sowie Bilder und Vorschaubilder. `cache` und `transcodes` sind Zwischenspeicher und müssen nicht mit. Sonovavi sichert nicht von selbst. Deine Videodateien sicherst du getrennt.
+Alles, was Sonovavi selbst speichert, liegt in `DATA_DIR`: die Datenbank `sonovavi.db` mit Konten, Sehständen und in der App eingetragenen Schlüsseln sowie Bilder und Vorschaubilder. `cache`, `transcodes` und `imdb` sind Zwischenspeicher und müssen nicht mit. Sonovavi sichert nicht von selbst. Deine Videodateien sicherst du getrennt.
 
 Ohne Docker: Server beenden und den Ordner `data` kopieren.
 

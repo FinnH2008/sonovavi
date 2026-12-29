@@ -114,4 +114,24 @@ export interface Rating {
   /** Höchster möglicher Wert, zum Beispiel 10 oder 100. */
   max: number;
   votes?: number;
+  /** Kennung des Dienstes, der die Wertung geliefert hat. */
+  provider?: string;
+}
+
+export interface Money {
+  amount: number;
+  /** ISO 4217, etwa „USD“. */
+  currency: string;
+}
+
+/** Angaben zur Entstehung, die nicht jeder Titel hat. */
+export interface ItemFacts {
+  filmingLocations?: string[];
+  /** Vorlage, etwa ein Roman. */
+  basedOn?: string[];
+  budget?: Money;
+  boxOffice?: Money;
+  /** Namen der gewonnenen Auszeichnungen. */
+  awardList?: string[];
+  nominations?: number;
 }

@@ -7,6 +7,8 @@ const SERVICES = [
   ['Wikipedia', 'https://www.wikipedia.org'],
   ['AniList', 'https://anilist.co'],
   ['OMDb', 'https://www.omdbapi.com'],
+  ['MDBList', 'https://mdblist.com'],
+  ['IMDb', 'https://www.imdb.com'],
   ['fanart.tv', 'https://fanart.tv'],
   ['OpenSubtitles', 'https://www.opensubtitles.com'],
 ] as const;
@@ -57,6 +59,10 @@ export function Info() {
         <p className="einstellungen-leise" lang="en">
           This product uses the TMDB API but is not endorsed or certified by
           TMDB.
+        </p>
+        <p className="einstellungen-leise" lang="en">
+          Information courtesy of IMDb (https://www.imdb.com). Used with
+          permission.
         </p>
       </section>
 

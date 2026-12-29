@@ -89,7 +89,7 @@ describe('lokale Dateien', () => {
       collection: { name: 'Matrix Filmreihe' },
     });
     expect(details.ratings).toEqual([
-      { source: 'IMDb', value: 8.7, max: 10, votes: 12 },
+      { source: 'IMDb', value: 8.7, max: 10, votes: 12, provider: 'local' },
     ]);
     expect(details.sources['title']).toBe('local');
     expect(details.images?.[0]?.url).toBe(file('Matrix (1999)-poster.jpg'));

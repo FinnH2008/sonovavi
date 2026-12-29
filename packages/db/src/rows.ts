@@ -81,6 +81,7 @@ export interface ItemRow {
   language: string | null;
   country: string | null;
   awards: string | null;
+  facts: string | null;
   homepage: string | null;
   trailer_url: string | null;
   extra_kind: ExtraKind | null;

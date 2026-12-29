@@ -6,6 +6,21 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.2.0] - 2026-12-29
+
+### Hinzugefügt
+
+- **MDBList** (freiwillig, `MDBLIST_API_KEY`): Rotten Tomatoes für Kritik und Publikum, Metacritic, Letterboxd, Trakt, RogerEbert und MyAnimeList.
+- **IMDb-Wertungen ohne Schlüssel** aus dem offiziellen Datensatz, täglich aktualisiert, abschaltbar mit `IMDB_DATASET_ENABLED="false"`.
+- **Entstehung**: Drehorte, Vorlage, Budget, Einspielergebnis und die einzelnen Auszeichnungen aus Wikidata.
+- **Titelseite**: Wertungen getrennt nach Kritik und Publikum, in der Schreibweise der Quelle.
+- **Alle Angaben neu holen** in der Verwaltung. Nach dem Update einmal ausführen, damit vorhandene Titel die neuen Angaben bekommen.
+
+### Behoben
+
+- Bei einer Neuzuordnung verschwinden die Wertungen des falschen Titels.
+- Wertungen aus OMDb gehen jetzt denen aus Wikidata vor.
+
 ## [0.1.2] - 2026-12-29
 
 ### Behoben

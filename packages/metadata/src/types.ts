@@ -1,4 +1,4 @@
-import type { CreditKind, ImageKind, Rating } from '@sonovavi/core';
+import type { CreditKind, ImageKind, ItemFacts, Rating } from '@sonovavi/core';
 
 export type LookupKind = 'movie' | 'series';
 
@@ -67,7 +67,7 @@ export interface FoundSeason {
 }
 
 /** Alles, was ein Dienst über einen Titel weiß. Fehlendes bleibt weg. */
-export interface TitleDetails {
+export interface TitleDetails extends ItemFacts {
   ids?: Record<string, string>;
   title?: string;
   originalTitle?: string;
@@ -121,6 +121,8 @@ export interface ProviderContext {
   keys: Record<string, string>;
   /** Für Tests austauschbar. */
   fetch: typeof globalThis.fetch;
+  /** Ablage für heruntergeladene Datensätze. */
+  dataDir?: string;
   signal?: AbortSignal;
 }
 

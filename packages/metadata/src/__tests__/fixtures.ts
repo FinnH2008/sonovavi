@@ -276,6 +276,20 @@ const filmEntity = {
     P495: [item('Q30')],
     P364: [item('Q1860')],
     P166: [item('Q5'), item('Q6'), item('Q7')],
+    P915: [item('Q9')],
+    P144: [item('Q10')],
+    P2130: [
+      text({
+        amount: '+63000000',
+        unit: 'http://www.wikidata.org/entity/Q4917',
+      }),
+    ],
+    P2142: [
+      text({
+        amount: '+467222728',
+        unit: 'http://www.wikidata.org/entity/Q4917',
+      }),
+    ],
     P444: [
       review('88%', 'Q105584'),
       review('8.2/10', 'Q105584'),
@@ -298,6 +312,8 @@ const labels: Record<string, object> = {
   Q6: named('Oscar für den besten Ton', 'Academy Award for Best Sound'),
   Q7: named('Saturn Award'),
   Q8: named('Matrix-Reihe'),
+  Q9: named('Sydney'),
+  Q10: named('Neuromancer'),
 };
 
 export const wikidataRoute: Route = ({ url }) => {

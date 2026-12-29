@@ -12,6 +12,7 @@ const idle: LibraryService = {
   stop: () => Promise.resolve(),
   scan: () => Promise.resolve(),
   refresh: () => Promise.resolve(),
+  refreshAll: () => undefined,
   searchMatches: () => Promise.resolve([]),
   applyMatch: () => Promise.resolve(),
   searchArtwork: () => Promise.resolve([]),

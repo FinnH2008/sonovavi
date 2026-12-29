@@ -23,6 +23,7 @@ const setupSchema = z.object({
     .object({
       tmdb: z.string().trim().max(500),
       omdb: z.string().trim().max(500),
+      mdblist: z.string().trim().max(500),
       fanart: z.string().trim().max(500),
       opensubtitles: z.string().trim().max(500),
     })
