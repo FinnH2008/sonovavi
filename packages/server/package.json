@@ -6,8 +6,24 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
-  "scripts": { "build": "tsc -b" },
-  "dependencies": { "@fastify/cookie": "^11.1.5", "@fastify/static": "^11.0.0", "@sonovavi/core": "workspace:*", "@sonovavi/db": "workspace:*", "@sonovavi/jellyfin": "workspace:*", "@sonovavi/media": "workspace:*", "@sonovavi/metadata": "workspace:*", "fastify": "^5.12.7", "ws": "^8.18.0", "zod": "^4.6.7" }
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/static": "^11.0.0",
+    "@sonovavi/core": "workspace:*",
+    "@sonovavi/db": "workspace:*",
+    "@sonovavi/jellyfin": "workspace:*",
+    "@sonovavi/media": "workspace:*",
+    "@sonovavi/metadata": "workspace:*",
+    "fastify": "^5.12.7",
+    "ws": "^8.18.0",
+    "zod": "^4.6.7"
+  }
 }
