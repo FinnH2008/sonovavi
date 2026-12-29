@@ -1,0 +1,29 @@
+.vorspann {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  cursor: pointer;
+}
+.vorspann canvas {
+  width: 100%;
+  height: 100%;
+}
+.vorspann[data-geht] {
+  opacity: 0;
+  transition: opacity 240ms linear;
+}
+.vorspann-ton {
+  position: absolute;
+  left: 50%;
+  bottom: calc(40px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 99px;
+  background: rgb(246 241 233 / 14%);
+  font-weight: 600;
+  transform: translateX(-50%);
+  animation: auftauchen 500ms 500ms both;
+}

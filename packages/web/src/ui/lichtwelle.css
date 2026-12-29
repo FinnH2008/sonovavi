@@ -1,0 +1,109 @@
+.lichtwelle {
+  --kopf: 0;
+  position: relative;
+  height: var(--hoehe, 88px);
+  cursor: pointer;
+  touch-action: none;
+  border-radius: 6px;
+}
+.lichtwelle:focus-visible {
+  outline-offset: 10px;
+}
+.lichtwelle canvas {
+  width: 100%;
+  height: 100%;
+}
+.lichtwelle-kopf {
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  left: calc(var(--kopf) * 100%);
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 3px;
+  background: var(--leinwand);
+  box-shadow: 0 0 18px rgb(246 241 233 / 65%);
+  pointer-events: none;
+}
+.lichtwelle-abschnitt {
+  position: absolute;
+  bottom: -10px;
+  height: 3px;
+  border-radius: 3px;
+  background: rgb(246 241 233 / 42%);
+  pointer-events: none;
+}
+.lichtwelle-abschnitt span {
+  position: absolute;
+  top: 9px;
+  left: 0;
+  font-size: 13px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.lichtwelle-abschnitt:last-of-type span {
+  left: auto;
+  right: 0;
+}
+.lichtwelle-kapitel {
+  position: absolute;
+  top: calc(100% + 7px);
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--text-3);
+  pointer-events: none;
+}
+.lichtwelle-stinger {
+  position: absolute;
+  top: -16px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: var(--leinwand);
+  box-shadow: 0 0 0 5px rgb(246 241 233 / 18%);
+  pointer-events: none;
+}
+.lichtwelle-vorschau {
+  position: absolute;
+  bottom: calc(100% + 18px);
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 3;
+  animation: vorschau-auf 220ms var(--gleiten);
+}
+@keyframes vorschau-auf {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(10px) scale(0.94);
+  }
+}
+.lichtwelle-zeit {
+  display: flex;
+  gap: 8px;
+  padding: 4px 11px;
+  border-radius: 99px;
+  background: rgb(8 7 10 / 78%);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lichtwelle-zeit em {
+  font-style: normal;
+  font-weight: 450;
+  color: var(--text-2);
+}
+.szenenbild {
+  overflow: hidden;
+  border-radius: 10px;
+  background-color: var(--saal-hell);
+  background-repeat: no-repeat;
+  box-shadow:
+    0 0 0 1.5px rgb(246 241 233 / 30%),
+    0 18px 50px rgb(0 0 0 / 60%);
+}
