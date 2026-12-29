@@ -82,22 +82,20 @@ Die `@fontsource/*`-Pakete stehen in `package.json` nur für das Demo-Werkzeug (
 
 Sonovavi fragt diese Dienste ab, um Titel, Beschreibungen, Bilder und Bewertungen zu ergänzen. Die Quellenangaben stehen in den Anbietern unter `packages/metadata/src/providers` und werden mit den Ergebnissen mitgegeben.
 
-| Dienst                 | Quellenangabe im Code          | Lizenz der Daten                               |
-| :--------------------- | :----------------------------- | :--------------------------------------------- |
-| TMDB                   | Siehe Absatz unter der Tabelle | Nutzung nach den Bedingungen von TMDB          |
-| OMDb                   | Daten von OMDb (CC BY-NC)      | CC BY-NC                                       |
-| TVmaze                 | Daten von TVmaze (CC BY-SA)    | CC BY-SA                                       |
-| AniList                | Daten von AniList              | Nutzung nach den Bedingungen von AniList       |
-| fanart.tv              | Bilder von fanart.tv           | Nutzung nach den Bedingungen von fanart.tv     |
-| Wikidata und Wikipedia | Wikipedia (CC BY-SA)           | CC BY-SA                                       |
-| OpenSubtitles          | Kein Quellenhinweis im Code    | Nutzung nach den Bedingungen von OpenSubtitles |
+| Dienst                 | Quellenangabe im Code            | Lizenz der Daten                               |
+| :--------------------- | :------------------------------- | :--------------------------------------------- |
+| TMDB                   | Siehe Absatz unter der Tabelle   | Nutzung nach den Bedingungen von TMDB          |
+| OMDb                   | Daten von OMDb (CC BY-NC)        | CC BY-NC                                       |
+| TVmaze                 | Daten von TVmaze (CC BY-SA)      | CC BY-SA                                       |
+| AniList                | Daten von AniList                | Nutzung nach den Bedingungen von AniList       |
+| fanart.tv              | Bilder von fanart.tv             | Nutzung nach den Bedingungen von fanart.tv     |
+| Wikidata und Wikipedia | Wikipedia (CC BY-SA)             | CC BY-SA                                       |
+| OpenSubtitles          | Untertitel von OpenSubtitles.com | Nutzung nach den Bedingungen von OpenSubtitles |
 
 Die Pflichtangabe für TMDB lautet:
 
 > This product uses the TMDB API but is not endorsed or certified by TMDB.
 
-Im Code steht der Hinweis zu TMDB noch auf Deutsch. Die englische Fassung oben ist die vorgeschriebene und muss vor einer Veröffentlichung im Programm übernommen werden.
-
-Der Dienst OpenSubtitles hat im Code noch keinen Quellenhinweis. Er muss ergänzt werden, bevor eine Version mit diesem Dienst erscheint.
+Diese Fassung zeigt Sonovavi in der Verwaltung und unter den Angaben zur App.
 
 Die lokalen Dateien (`local.ts`) fragen keinen fremden Dienst ab und brauchen keinen Hinweis.
