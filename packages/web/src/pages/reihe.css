@@ -1,0 +1,141 @@
+@import './sammlungen.css';
+
+.reihe-stand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 30px;
+  padding: 0 var(--rand);
+  margin-bottom: 40px;
+}
+.reihe-stand p {
+  display: grid;
+  color: var(--text-2);
+}
+.reihe-stand strong {
+  color: var(--text);
+  font-size: 18px;
+}
+.weg {
+  padding: 0 var(--rand);
+  max-width: calc(980px + var(--rand) * 2);
+}
+.weg li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 110px 22px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 20px;
+  padding: 11px 0;
+}
+/* Der Weg: eine Linie durch alle Punkte, hell bis dahin, wo man ist. */
+.weg li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 140px;
+  width: 2px;
+  background: var(--linie);
+}
+.weg li[data-gesehen]::before {
+  background: var(--leinwand);
+}
+.weg li:first-child::before {
+  top: 50%;
+}
+.weg li:last-child::before {
+  bottom: 50%;
+}
+.weg-jahr {
+  font-size: 30px;
+  text-align: right;
+}
+.weg-punkt {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--saal);
+  box-shadow: inset 0 0 0 2px var(--text-3);
+}
+.weg li[data-gesehen] .weg-punkt {
+  background: var(--leinwand);
+  box-shadow: none;
+  color: #0b0a0c;
+}
+.weg-film {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--radius);
+  transition:
+    background var(--kurz),
+    transform var(--mittel) var(--feder);
+}
+.weg-film:focus-visible {
+  transform: scale(1.02);
+  background: var(--flaeche-hoch);
+}
+@media (hover: hover) {
+  .weg-film:hover {
+    background: var(--flaeche);
+  }
+}
+.weg-bild {
+  flex: none;
+  width: 82px;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-klein);
+}
+.weg-bild img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.weg-text {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text-2);
+  font-size: 15px;
+}
+.weg-text strong {
+  color: var(--text);
+  font-size: 20px;
+}
+.weg-spur {
+  height: 12px;
+  margin-top: 8px;
+}
+@media (max-width: 760px) {
+  .weg li {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    column-gap: 8px;
+  }
+  .weg li::before {
+    left: 10px;
+  }
+  .weg-jahr {
+    position: absolute;
+    top: 14px;
+    right: 0;
+    font-size: 15px;
+  }
+  .weg-film {
+    gap: 14px;
+    padding: 22px 0 6px 6px;
+  }
+  .weg-bild {
+    width: 64px;
+  }
+  .weg-text strong {
+    font-size: 17px;
+  }
+}

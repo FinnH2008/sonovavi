@@ -1,0 +1,342 @@
+.bearbeiten {
+  padding-inline: var(--rand);
+}
+.bearbeiten-oben {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 30px;
+}
+.bearbeiten-oben h1 {
+  font-size: clamp(32px, 4.4vw, 70px);
+  overflow-wrap: anywhere;
+}
+.bearbeiten-oben p {
+  color: var(--text-2);
+}
+.bearbeiten-oben .knopf[data-art='plain'] {
+  padding-left: 0;
+}
+.bearbeiten-aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.bearbeiten-inhalt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  max-width: 1040px;
+}
+.bearbeiten h2 {
+  font-size: 23px;
+}
+
+.bearbeiten-formular {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 28px;
+}
+.bearbeiten-erklaerung,
+.bearbeiten-breit {
+  grid-column: 1 / -1;
+}
+.bearbeiten-erklaerung {
+  color: var(--text-2);
+  font-size: 15px;
+}
+.bearbeiten-erklaerung svg {
+  display: inline-block;
+  vertical-align: -2px;
+}
+.bearbeiten-feld {
+  align-content: start;
+  min-width: 0;
+}
+.bearbeiten-kopf {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bearbeiten-kopf button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 34px;
+  margin-block: -4px;
+  border-radius: 99px;
+  color: var(--text-3);
+}
+.bearbeiten-kopf button[aria-pressed='true'] {
+  background: var(--flaeche-hoch);
+  color: var(--text);
+}
+.bearbeiten-kopf button:focus-visible {
+  background: var(--leinwand);
+  color: #0b0a0c;
+}
+.bearbeiten-feld [aria-invalid='true'] {
+  border-color: var(--fehler);
+}
+
+/* Bilder */
+.bearbeiten-bilder {
+  display: grid;
+  gap: 48px;
+}
+.bearbeiten-art {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.bearbeiten-art header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  min-height: 36px;
+}
+.bearbeiten-art header p {
+  font-size: 15px;
+  color: var(--text-2);
+}
+.bearbeiten-bildreihe {
+  --bild: 150px;
+  --form: 2 / 3;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  overflow-x: auto;
+  padding: 8px;
+  margin: -8px;
+}
+.bearbeiten-art[data-art='backdrop'] .bearbeiten-bildreihe {
+  --bild: 270px;
+  --form: 16 / 9;
+}
+.bearbeiten-art[data-art='logo'] .bearbeiten-bildreihe {
+  --bild: 230px;
+  --form: 5 / 2;
+}
+.bearbeiten-bildreihe > * {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  width: var(--bild);
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-3);
+  text-align: left;
+}
+.bearbeiten-bildreihe > * > span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: var(--form);
+  overflow: hidden;
+  border-radius: var(--radius-klein);
+  background: var(--flaeche);
+}
+.bearbeiten-bildreihe img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+.bearbeiten-art[data-art='logo'] .bearbeiten-bildreihe img {
+  object-fit: contain;
+  padding: 8px;
+}
+.bearbeiten-bildreihe em {
+  padding: 10px;
+  font-style: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.bearbeiten-jetzt > span {
+  box-shadow: 0 0 0 2px var(--leinwand);
+}
+.bearbeiten-wahl:focus-visible {
+  outline-offset: 3px;
+  border-radius: var(--radius-klein);
+}
+.bearbeiten-wahl:disabled {
+  opacity: 0.5;
+}
+@media (hover: hover) {
+  .bearbeiten-wahl:hover img {
+    filter: brightness(1.2);
+  }
+}
+.bearbeiten-adresse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+.bearbeiten-adresse .feld {
+  flex: 0 1 460px;
+}
+.bearbeiten-adresse .knopf {
+  min-height: 48px;
+}
+
+/* Untertitel */
+.bearbeiten-untertitel {
+  display: grid;
+  gap: 40px;
+}
+.bearbeiten-untertitel section {
+  display: grid;
+  gap: 14px;
+}
+.bearbeiten-vorhanden {
+  color: var(--text-2);
+}
+.bearbeiten-funde li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--linie);
+}
+.bearbeiten-funde li div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bearbeiten-funde li span {
+  font-size: 14px;
+  color: var(--text-3);
+}
+
+/* Abschnitte */
+.bearbeiten-abschnitte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.bearbeiten-abschnitte .lichtwelle {
+  margin-block: 14px 26px;
+}
+.bearbeiten-stelle {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.bearbeiten-stelle p {
+  display: grid;
+  color: var(--text-2);
+  font-size: 15px;
+}
+.bearbeiten-stelle strong {
+  font-size: 34px;
+  color: var(--text);
+}
+.bearbeiten-zeiten li {
+  display: grid;
+  grid-template-columns: 110px repeat(2, minmax(0, auto)) 44px;
+  justify-content: start;
+  align-items: center;
+  gap: 10px 26px;
+  padding: 12px 0;
+  border-top: 1px solid var(--linie);
+}
+.bearbeiten-zeiten li > p {
+  grid-column: 1 / -1;
+}
+.bearbeiten-zeit,
+.bearbeiten-zeit label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bearbeiten-zeit label span {
+  width: 28px;
+  font-size: 15px;
+  color: var(--text-3);
+}
+.bearbeiten-zeit input {
+  width: 100px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: var(--flaeche);
+  font-variant-numeric: tabular-nums;
+}
+.bearbeiten-zeit input:focus {
+  border-color: var(--leinwand);
+}
+.bearbeiten-zeit input[aria-invalid='true'] {
+  border-color: var(--fehler);
+}
+.bearbeiten-zeit .knopf {
+  min-height: 44px;
+}
+
+.bearbeiten-leiste {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 22px;
+  border-radius: 99px;
+  background: rgb(38 35 43 / 92%);
+  backdrop-filter: blur(24px);
+  box-shadow:
+    inset 0 0 0 1px var(--linie),
+    0 18px 50px rgb(0 0 0 / 55%);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.bearbeiten-leiste > span {
+  font-size: 15px;
+  font-weight: 620;
+}
+/* Meldungen sollen die Leiste nicht verdecken. */
+body:has(.bearbeiten-leiste) .meldungen {
+  bottom: calc(100px + env(safe-area-inset-bottom));
+}
+
+@media (max-width: 760px) {
+  .bearbeiten {
+    padding-bottom: 200px;
+  }
+  /* Alle vier Teile sollen ohne Wischen erreichbar sein. */
+  .bearbeiten .wahl button {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .bearbeiten-formular {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bearbeiten-zeiten li {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  .bearbeiten-zeiten li > strong {
+    grid-row: 1;
+  }
+  .bearbeiten-zeiten li > .knopf {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .bearbeiten-zeit {
+    grid-column: 1 / -1;
+  }
+  .bearbeiten-leiste {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    gap: 4px;
+    padding-left: 16px;
+  }
+  .bearbeiten-leiste > span {
+    display: none;
+  }
+  body:has(.bearbeiten-leiste) .meldungen {
+    bottom: calc(160px + env(safe-area-inset-bottom));
+  }
+}

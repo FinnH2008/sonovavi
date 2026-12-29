@@ -10,17 +10,15 @@
   cursor: none;
 }
 .film {
-  --kasch-x: 0px;
-  --kasch-y: 0px;
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  clip-path: inset(var(--kasch-y) var(--kasch-x));
+  clip-path: inset(var(--kasch-y, 0px) var(--kasch-x, 0px));
 }
 .film[data-kasch='zu'] {
-  clip-path: inset(50% var(--kasch-x));
+  clip-path: inset(50% var(--kasch-x, 0px));
 }
 .film[data-kasch='offen'] {
   transition: clip-path 1500ms cubic-bezier(0.62, 0, 0.16, 1);
@@ -62,6 +60,12 @@
 }
 .untertitel[data-hoch] {
   transform: translateY(-248px);
+}
+
+.saal[data-hochkant] .untertitel {
+  top: calc(100% - var(--kasch-y) + 14px);
+  bottom: auto;
+  transform: none;
 }
 
 .bedienung {

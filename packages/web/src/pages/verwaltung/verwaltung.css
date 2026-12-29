@@ -1,0 +1,694 @@
+.verwaltung {
+  display: grid;
+  grid-template-columns: minmax(150px, 210px) minmax(0, 1040px);
+  align-items: start;
+  gap: clamp(24px, 4vw, 72px);
+  padding: 0 var(--rand);
+}
+.verwaltung-bereiche {
+  position: sticky;
+  top: calc(var(--leiste) + 20px);
+  display: grid;
+  gap: 4px;
+}
+.verwaltung-bereiche a {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  font-size: 17px;
+  font-weight: 580;
+  color: var(--text-2);
+  transition:
+    background var(--kurz),
+    color var(--kurz);
+}
+.verwaltung-bereiche a[aria-current] {
+  background: var(--flaeche-hoch);
+  color: var(--text);
+}
+@media (hover: hover) {
+  .verwaltung-bereiche a:hover {
+    color: var(--text);
+    background: var(--flaeche);
+  }
+}
+.verwaltung-inhalt {
+  min-width: 0;
+}
+.verwaltung-titel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  min-height: 46px;
+  margin-bottom: 20px;
+}
+.verwaltung-titel h2,
+.verwaltung-gruppe h2 {
+  font-size: 25px;
+}
+.verwaltung-titel > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.verwaltung-gruppe {
+  display: grid;
+  gap: 16px;
+  margin-top: 56px;
+}
+.verwaltung-leise {
+  color: var(--text-2);
+  max-width: 62ch;
+}
+.verwaltung-leise a,
+.verwaltung-dienst a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.verwaltung-vorwort {
+  margin-bottom: 14px;
+}
+.verwaltung-fehler {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  color: var(--fehler);
+}
+.verwaltung-laedt {
+  display: grid;
+  gap: 12px;
+}
+.verwaltung-laedt span {
+  height: 76px;
+  border-radius: var(--radius);
+  background: var(--flaeche);
+  animation: verwaltung-atmen 1.6s ease-in-out infinite alternate;
+}
+@keyframes verwaltung-atmen {
+  to {
+    opacity: 0.4;
+  }
+}
+
+/* Zeilen: durch Abstand und eine feine Linie getrennt, keine Kästen. */
+.verwaltung-zeile,
+.verwaltung-dienst {
+  border-top: 1px solid var(--linie);
+}
+.verwaltung-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  padding: 22px 0;
+}
+.verwaltung-zeile-text {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.verwaltung-zeile-text h3 {
+  font-size: 21px;
+  overflow-wrap: anywhere;
+}
+.verwaltung-zeile-text h3 small {
+  margin-left: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+.verwaltung-zeile-text p {
+  color: var(--text-2);
+  font-size: 15px;
+}
+.verwaltung-zeile-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.verwaltung-pfade,
+.verwaltung-pfad {
+  font-size: 14px;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+.verwaltung-zeile-text p.verwaltung-pfad {
+  font-size: 14px;
+  color: var(--text-3);
+}
+.verwaltung-warnung {
+  flex: 1 1 100%;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  background: rgb(255 179 92 / 12%);
+  overflow-wrap: anywhere;
+}
+.verwaltung-warnung strong {
+  color: var(--warnung);
+}
+.verwaltung-warnung p {
+  margin-top: 6px;
+  font-size: 15px;
+  max-width: 70ch;
+}
+
+/* Einlesen und Messen */
+.verwaltung-einlesen {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 36px;
+}
+.verwaltung-scan,
+.verwaltung-spur-text p {
+  display: grid;
+  gap: 2px;
+}
+.verwaltung-scan span,
+.verwaltung-spur-text p span {
+  color: var(--text-2);
+  font-size: 15px;
+}
+.verwaltung-spur {
+  height: 44px;
+  border-radius: var(--radius-klein);
+  background: var(--flaeche);
+  overflow: hidden;
+}
+.verwaltung-spur-fuellung {
+  display: block;
+  height: 100%;
+  transition: clip-path var(--lang) var(--gleiten);
+}
+.verwaltung-spur-fuellung .lichtspur {
+  height: 100%;
+  border-radius: 0;
+}
+.verwaltung-spur-fuellung i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    var(--licht-2),
+    var(--licht-3) 45%,
+    var(--licht-2) 70%,
+    var(--licht-3)
+  );
+}
+.verwaltung-spur-fuellung[data-laeuft] {
+  animation: verwaltung-rechnen 1.8s ease-in-out infinite alternate;
+}
+@keyframes verwaltung-rechnen {
+  to {
+    filter: brightness(1.35);
+  }
+}
+.verwaltung-spur-text {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: 10px 30px;
+}
+.verwaltung-ergebnisse {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: 15px;
+  color: var(--text-3);
+}
+.verwaltung-ergebnisse li[data-fertig] {
+  color: var(--text-2);
+}
+.verwaltung-ergebnisse li[data-jetzt] {
+  color: var(--text);
+  font-weight: 620;
+}
+
+/* Formulare in Dialogen */
+.verwaltung-formular {
+  display: grid;
+  gap: 20px;
+  margin-top: 14px;
+}
+.verwaltung-formular .dialog-knoepfe {
+  margin-top: 6px;
+}
+.verwaltung-formular .schalter {
+  padding: 4px 0;
+  min-height: 44px;
+}
+.verwaltung-links {
+  margin-right: auto;
+}
+.verwaltung-feldgruppe {
+  display: grid;
+  gap: 9px;
+  font-size: 15px;
+  min-width: 0;
+}
+.verwaltung-gewaehlt li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.verwaltung-ordner {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--flaeche);
+  min-width: 0;
+}
+.verwaltung-ordner-kopf,
+.verwaltung-ordner-fuss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.verwaltung-ordner-kopf span {
+  flex: 1 1 140px;
+  min-width: 0;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.verwaltung-ordner-fuss {
+  justify-content: space-between;
+}
+.verwaltung-ordner .knopf[data-groesse='small'] {
+  min-height: 44px;
+}
+.verwaltung-ordner ul {
+  max-height: 232px;
+  overflow-y: auto;
+}
+.verwaltung-ordner li {
+  overflow-wrap: anywhere;
+}
+.verwaltung-ordner ul button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 10px;
+  border-radius: var(--radius-klein);
+  font-size: 16px;
+}
+.verwaltung-ordner ul button span {
+  flex: 1;
+  min-width: 0;
+}
+.verwaltung-ordner ul button:focus-visible {
+  outline: none;
+  background: var(--leinwand);
+  color: #0b0a0c;
+}
+@media (hover: hover) {
+  .verwaltung-ordner ul button:hover {
+    background: var(--flaeche-hoch);
+  }
+}
+
+.verwaltung-farben,
+.verwaltung-alter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.verwaltung-farben button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.verwaltung-farben button[aria-checked='true'] {
+  box-shadow:
+    inset 0 0 0 3px var(--saal),
+    0 0 0 3px var(--leinwand);
+}
+.verwaltung-alter button {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  background: var(--flaeche);
+}
+.verwaltung-alter button[aria-checked='true'] {
+  background: var(--flaeche-hoch);
+  box-shadow: inset 0 0 0 2px var(--leinwand);
+}
+
+/* Konten */
+.verwaltung-konto {
+  align-items: center;
+}
+.verwaltung-gesicht {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  font-size: 23px;
+  font-weight: 700;
+}
+.verwaltung-konto .verwaltung-zeile-text {
+  flex-basis: 220px;
+}
+.verwaltung-grenze {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+/* Dienste */
+.verwaltung-dienst {
+  display: grid;
+  gap: 12px;
+  padding: 18px 0 24px;
+}
+.verwaltung-dienst .schalter {
+  padding: 0;
+  min-height: 44px;
+}
+.verwaltung-dienst .schalter strong,
+.verwaltung-dienst-kopf h3 {
+  font-size: 21px;
+  font-weight: 700;
+}
+.verwaltung-dienst .schalter small,
+.verwaltung-dienst-kopf p {
+  color: var(--text-2);
+  font-size: 15px;
+}
+.verwaltung-liefert {
+  font-size: 15px;
+  color: var(--text-3);
+}
+.verwaltung-schluessel form,
+.verwaltung-schluessel > div,
+.verwaltung-dienst-fuss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.verwaltung-schluessel form {
+  align-items: end;
+}
+.verwaltung-schluessel form .feld {
+  flex: 0 1 420px;
+}
+.verwaltung-schluessel form > .knopf {
+  margin-bottom: 26px;
+}
+.verwaltung-schluessel .knopf[data-groesse='small'],
+.verwaltung-dienst-fuss .knopf {
+  min-height: 44px;
+}
+.verwaltung-dienst-fuss p[data-ok='true'] {
+  color: var(--gut);
+}
+.verwaltung-dienst-fuss p[data-ok='false'] {
+  color: var(--fehler);
+}
+.verwaltung-quelle {
+  font-size: 14px;
+  color: var(--text-3);
+  max-width: 70ch;
+}
+
+/* Betrieb */
+.verwaltung-laeuft {
+  display: grid;
+  gap: 30px;
+}
+.verwaltung-laeuft > li {
+  display: grid;
+  grid-template-columns: minmax(200px, 340px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.verwaltung-szene > span {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.verwaltung-szene img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.verwaltung-szene i {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(8 7 10 / 52%);
+}
+.verwaltung-laeuft > li > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: 15px;
+  color: var(--text-2);
+}
+.verwaltung-laeuft h3 {
+  font-size: 21px;
+  color: var(--text);
+}
+.verwaltung-wer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.verwaltung-wer i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.verwaltung-fortschritt {
+  height: 8px;
+  margin-top: 8px;
+}
+.verwaltung-balken {
+  display: block;
+  border-radius: 99px;
+  background: var(--flaeche-hoch);
+  overflow: hidden;
+}
+.verwaltung-balken i {
+  display: block;
+  height: 100%;
+  background: var(--leinwand);
+}
+.verwaltung-art {
+  margin-top: 6px;
+  color: var(--text);
+  font-weight: 620;
+}
+.verwaltung-gruende {
+  color: var(--text-3);
+}
+.verwaltung-zahlen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px clamp(28px, 4vw, 60px);
+}
+.verwaltung-zahlen div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.verwaltung-zahlen dt {
+  color: var(--text-2);
+  font-size: 15px;
+}
+.verwaltung-zahlen dd {
+  font-size: clamp(32px, 3.4vw, 52px);
+}
+.verwaltung-speicher {
+  display: flex;
+  gap: 2px;
+  height: 22px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--flaeche);
+}
+.verwaltung-speicher span {
+  flex-basis: 0;
+  min-width: 4px;
+}
+.verwaltung-speicher span:nth-child(1),
+.verwaltung-legende li:nth-child(1) i {
+  background: var(--leinwand);
+}
+.verwaltung-speicher span:nth-child(2),
+.verwaltung-legende li:nth-child(2) i {
+  background: rgb(246 241 233 / 66%);
+}
+.verwaltung-speicher span:nth-child(3),
+.verwaltung-legende li:nth-child(3) i {
+  background: rgb(246 241 233 / 42%);
+}
+.verwaltung-speicher span:nth-child(4),
+.verwaltung-legende li:nth-child(4) i {
+  background: rgb(246 241 233 / 24%);
+}
+.verwaltung-legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  font-size: 15px;
+  color: var(--text-2);
+}
+.verwaltung-legende li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.verwaltung-legende i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.verwaltung-legende strong {
+  color: var(--text);
+}
+.verwaltung-daten {
+  display: grid;
+  gap: 10px;
+}
+.verwaltung-daten div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+}
+.verwaltung-daten dt {
+  min-width: 260px;
+  color: var(--text-3);
+}
+
+/* Offen und Zuordnen */
+.verwaltung-plakat {
+  flex: none;
+  display: block;
+  width: 64px;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-klein);
+  overflow: hidden;
+  background: var(--flaeche-hoch);
+}
+.verwaltung-plakat img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.verwaltung-offen .verwaltung-zeile-text {
+  flex-basis: 180px;
+}
+.verwaltung-suche {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px auto;
+  align-items: end;
+  gap: 10px;
+  margin: 12px 0 18px;
+}
+.verwaltung-suche .knopf {
+  min-height: 48px;
+}
+.verwaltung-nichts a {
+  text-decoration: underline;
+}
+.verwaltung-treffer {
+  display: grid;
+  gap: 18px;
+}
+.verwaltung-treffer li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: start;
+}
+.verwaltung-treffer li > div {
+  display: grid;
+  gap: 2px;
+}
+.verwaltung-treffer li > div span {
+  font-size: 14px;
+  color: var(--text-3);
+}
+.verwaltung-treffer li > div p {
+  font-size: 15px;
+  color: var(--text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 760px) {
+  .verwaltung {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .verwaltung-bereiche {
+    position: relative;
+    top: 0;
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 calc(var(--rand) * -1);
+    padding: 4px var(--rand);
+  }
+  .verwaltung-bereiche a {
+    flex: none;
+    border-radius: 99px;
+    min-height: 44px;
+    padding: 0 15px;
+    font-size: 16px;
+  }
+  .verwaltung-laeuft > li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .verwaltung-daten dt {
+    min-width: 100%;
+  }
+  .verwaltung-suche {
+    grid-template-columns: minmax(0, 1fr) 84px;
+  }
+  .verwaltung-suche .knopf {
+    grid-column: 1 / -1;
+  }
+  .verwaltung-treffer li {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .verwaltung-treffer li > .knopf {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .verwaltung-treffer .verwaltung-plakat {
+    width: 56px;
+  }
+  .verwaltung-schluessel form .feld {
+    flex-basis: 100%;
+  }
+  .verwaltung-schluessel form > .knopf {
+    margin-bottom: 0;
+  }
+}

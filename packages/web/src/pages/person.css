@@ -1,0 +1,104 @@
+.person-kopf {
+  display: grid;
+  grid-template-columns: clamp(200px, 22vw, 340px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 76px);
+  padding: 0 var(--rand);
+  margin-bottom: 46px;
+}
+.person-portrait {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: linear-gradient(160deg, var(--licht-2), var(--saal-hoch));
+  font-size: 110px;
+  color: var(--text-2);
+}
+.person-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.person-kopf h1 {
+  font-size: clamp(36px, 5.4vw, 92px);
+  margin-bottom: 18px;
+}
+.person-daten {
+  color: var(--text-2);
+}
+.person-leben {
+  max-width: 68ch;
+  margin-top: 20px;
+  font-size: 17px;
+}
+.person-leben p {
+  white-space: pre-line;
+}
+.person-leben p[data-kurz] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.person-leben button {
+  min-height: 44px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.person-kopf .knopf {
+  margin-top: 24px;
+}
+.strahl-halt {
+  display: grid;
+  flex: none;
+  align-content: start;
+  gap: 16px;
+  scroll-snap-align: start;
+}
+.strahl-jahr {
+  position: relative;
+  padding-bottom: 20px;
+  font-size: 22px;
+}
+.strahl-jahr[data-gleich] {
+  visibility: hidden;
+}
+/* Der Strahl läuft durch die Lücken bis zum nächsten Halt. */
+.strahl-halt::before {
+  content: '';
+  grid-area: 1 / 1;
+  align-self: end;
+  width: calc(100% + var(--luecke));
+  height: 2px;
+  margin-bottom: 4px;
+  background: var(--linie);
+}
+.strahl-halt > .strahl-jahr {
+  grid-area: 1 / 1;
+}
+.strahl-halt:last-child::before {
+  width: 100%;
+}
+.strahl-halt::after {
+  content: '';
+  grid-area: 1 / 1;
+  align-self: end;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--leinwand);
+}
+@media (max-width: 760px) {
+  .person-kopf {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    margin-bottom: 30px;
+  }
+  .person-portrait {
+    width: 180px;
+    font-size: 70px;
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "Sonovavi",
+  "short_name": "Sonovavi",
+  "description": "Dein Lichtspielhaus: Filme, Serien und Videos vom eigenen Server.",
+  "lang": "de",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#08070a",
+  "theme_color": "#08070a",
+  "categories": ["entertainment"],
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icons/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/icons/512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Abendprogramm", "url": "/abend" },
+    { "name": "Suche", "url": "/suche" }
+  ]
+}

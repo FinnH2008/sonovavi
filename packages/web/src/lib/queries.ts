@@ -9,6 +9,7 @@ import type {
   WallItem,
 } from '@sonovavi/core/browser';
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -50,9 +51,14 @@ export const useEpisodes = (id: string, season: number | undefined) =>
   });
 
 const PAGE = 72;
-export const useItems = (query: ItemsQuery) =>
+export const useItems = (
+  query: ItemsQuery,
+  /** Beim Umsortieren die alte Liste stehen lassen, bis die neue da ist. */
+  options: { keepPrevious?: boolean } = {},
+) =>
   useInfiniteQuery({
     queryKey: keys.items(query),
+    ...(options.keepPrevious && { placeholderData: keepPreviousData }),
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
       api.get<Page<CardItem>>('/items', {

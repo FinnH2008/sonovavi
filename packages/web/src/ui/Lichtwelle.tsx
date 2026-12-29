@@ -266,6 +266,7 @@ export function Lichtwelle({
         <span
           key={`${segment.kind}${String(segment.startMs)}`}
           className="lichtwelle-abschnitt"
+          data-rechts={segment.startMs > durationMs / 2 ? '' : undefined}
           style={{
             left: percent(segment.startMs),
             width: percent(segment.endMs - segment.startMs),

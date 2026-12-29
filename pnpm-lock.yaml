@@ -11,6 +11,18 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0)
+      '@fontsource/bebas-neue':
+        specifier: ^4.5.9
+        version: 4.5.9
+      '@fontsource/caveat-brush':
+        specifier: ^4.5.9
+        version: 4.5.9
+      '@fontsource/limelight':
+        specifier: ^4.5.11
+        version: 4.5.11
+      '@fontsource/playfair-display':
+        specifier: ^4.5.13
+        version: 4.5.13
       '@jellyfin/sdk':
         specifier: ^1.0.2
         version: 1.0.2(axios@1.23.0)
@@ -38,6 +50,9 @@ importers:
       prettier:
         specifier: ^3.10.3
         version: 3.10.3
+      sharp:
+        specifier: ^0.35.6
+        version: 0.35.6(@types/node@22.20.8)
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
@@ -397,6 +412,18 @@ packages:
 
   '@fontsource-variable/archivo@5.3.1':
     resolution: {integrity: sha512-kslyKExv7f1/M2puYDcNKh7cqWIBkkjKguP4cX2luuXuAW4Ogzz9DFvm6g8p92sozdTBUaxum0KNyrLvZt+DYg==}
+
+  '@fontsource/bebas-neue@4.5.9':
+    resolution: {integrity: sha512-xacwu7elbiZIKgmzE0U4U29oh/WjoAmYLg2Eq9vEvq3cJqfO/wRkQZpNS6o1WU1i804AzJF//91E16c9+VgQlA==}
+
+  '@fontsource/caveat-brush@4.5.9':
+    resolution: {integrity: sha512-H4uDBRSmTYX0Pman53VO8IP8JVnGd2wD4YyXHY0KTQX6jE0rs+UHuzraKGF8WTqBO7854VRCq09sPDhvLvqicQ==}
+
+  '@fontsource/limelight@4.5.11':
+    resolution: {integrity: sha512-zIkqqx7saMF6cWViz2b8lQy8JwsjZ/Rfuu550ErWp91MG7Z4nPfi+5JNMyBBaQUO3iWbzgCQ+KeA5F5GdD71Ag==}
+
+  '@fontsource/playfair-display@4.5.13':
+    resolution: {integrity: sha512-41yD3XW8jATcZO8E2U6Xe9MIaogPdjrGkC4ixNzAIdrR3BvLxXpeHU2xw3rwIq8aHhFUYwLnE6Lq+BWSTZZH9w==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -1962,6 +1989,14 @@ snapshots:
       glob: 14.0.9
 
   '@fontsource-variable/archivo@5.3.1': {}
+
+  '@fontsource/bebas-neue@4.5.9': {}
+
+  '@fontsource/caveat-brush@4.5.9': {}
+
+  '@fontsource/limelight@4.5.11': {}
+
+  '@fontsource/playfair-display@4.5.13': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

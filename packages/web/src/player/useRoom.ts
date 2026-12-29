@@ -1,6 +1,7 @@
 import type { Room, ServerEvent } from '@sonovavi/core/browser';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
+import { enterRoom, leaveRoom } from '../lib/rooms.js';
 import { useServerEvent, useUser } from '../lib/session.js';
 
 export interface Reaction {
@@ -51,8 +52,7 @@ export function useRoom(
     if (!code) return;
     const sent = Date.now();
     let left = false;
-    api
-      .post<Room>(`/rooms/${code}/join`)
+    enterRoom(code)
       .then((joined) => {
         if (left) return;
         const now = Date.now();
@@ -65,7 +65,7 @@ export function useRoom(
       .catch(() => undefined);
     return () => {
       left = true;
-      navigator.sendBeacon(`/api/rooms/${code}/leave`, '{}');
+      leaveRoom(code);
     };
     // Beitreten hängt nur am Code, nicht am Zustand des Players.
   }, [code]);

@@ -34,6 +34,13 @@ interface Preroll {
   trailers: CardItem[];
 }
 
+/**
+ * Nur ein gesperrter Autostart braucht den Knopf „Film ab“. Ein `pause()` oder
+ * eine neue Quelle brechen `play()` ebenfalls ab, das ist aber kein Verbot.
+ */
+const blocked = (cause: unknown): boolean =>
+  cause instanceof DOMException && cause.name === 'NotAllowedError';
+
 export default function Player({ id }: { id: string }) {
   const { search } = useLocation();
   const room = search.get('saal');
@@ -182,12 +189,9 @@ function Feature({
   useEffect(() => {
     if (!video || !ticket || introRuns) return;
     if (roomCode) return;
-    void video.play().then(
-      () => undefined,
-      () => {
-        setNeedsTap(true);
-      },
-    );
+    void video.play().catch((cause: unknown) => {
+      if (blocked(cause)) setNeedsTap(true);
+    });
     void start();
   }, [video, ticket, introRuns, start, roomCode]);
 
@@ -575,6 +579,8 @@ function Feature({
       className="saal"
       data-ebene=""
       data-ruhe={visible ? undefined : ''}
+      data-hochkant={picture.below ? '' : undefined}
+      style={picture.style}
       onPointerMove={(event) => {
         if (event.pointerType === 'mouse') wake();
       }}
@@ -588,7 +594,6 @@ function Feature({
         preload="auto"
         className="film"
         data-kasch={curtain ? 'zu' : 'offen'}
-        style={picture}
         onClick={(event) => {
           if (
             event.nativeEvent instanceof PointerEvent &&
@@ -622,8 +627,8 @@ function Feature({
         <Intro
           sound={preferences.introSound}
           onOpen={() => {
-            void video?.play().catch(() => {
-              setNeedsTap(true);
+            void video?.play().catch((cause: unknown) => {
+              if (blocked(cause)) setNeedsTap(true);
             });
           }}
           onDone={() => {
@@ -887,6 +892,7 @@ function Feature({
                 )}
                 <Button
                   kind="plain"
+                  size="large"
                   icon="replay"
                   aria-label="Zehn Sekunden zurück"
                   onClick={() => {
@@ -904,6 +910,7 @@ function Feature({
                 </button>
                 <Button
                   kind="plain"
+                  size="large"
                   icon="forward"
                   aria-label="Dreißig Sekunden vor"
                   onClick={() => {
@@ -937,8 +944,11 @@ function usePicture(
   box: RefObject<HTMLDivElement | null>,
   video: HTMLVideoElement | null,
   ticket: PlayTicket | undefined,
-): CSSProperties {
-  const [style, setStyle] = useState<CSSProperties>({});
+): { style: CSSProperties; below: boolean } {
+  const [picture, setPicture] = useState<{
+    style: CSSProperties;
+    below: boolean;
+  }>({ style: {}, below: false });
   const real = ticket?.lightTrack?.aspect;
   useLayoutEffect(() => {
     const frame = box.current;
@@ -956,9 +966,12 @@ function usePicture(
       const differs = real !== undefined && Math.abs(real / coded - 1) > 0.03;
       const pictureW = differs && real < coded ? h * real : w;
       const pictureH = differs && real > coded ? w / real : h;
-      setStyle({
-        '--kasch-x': `${String(Math.max(0, (width - pictureW) / 2))}px`,
-        '--kasch-y': `${String(Math.max(0, (height - pictureH) / 2))}px`,
+      const x = Math.max(0, (width - pictureW) / 2);
+      const y = Math.max(0, (height - pictureH) / 2);
+      setPicture({
+        style: { '--kasch-x': `${String(x)}px`, '--kasch-y': `${String(y)}px` },
+        // Hochkant ist unter dem Bild Platz genug für die Untertitel.
+        below: y > 130 && height > width,
       });
     };
     measure();
@@ -970,7 +983,7 @@ function usePicture(
       video.removeEventListener('loadedmetadata', measure);
     };
   }, [box, video, real]);
-  return style;
+  return picture;
 }
 
 /** Warten als Startband: ein Zeiger, der im Kreis läuft wie vor alten Filmen. */

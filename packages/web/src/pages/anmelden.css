@@ -1,0 +1,131 @@
+.anmelden {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100dvh;
+  padding: 28px var(--rand) 60px;
+  background:
+    radial-gradient(
+      90% 60% at 50% 42%,
+      color-mix(in oklab, var(--licht-2) 55%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      120% 55% at 50% 112%,
+      color-mix(in oklab, var(--licht-3) 20%, transparent),
+      transparent 70%
+    ),
+    var(--saal);
+}
+.anmelden-marke {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  font-size: 19px;
+}
+.anmelden h1 {
+  margin-top: clamp(48px, 13vh, 150px);
+  font-size: clamp(38px, 6vw, 88px);
+  text-align: center;
+  transform-origin: center;
+}
+.anmelden-profile {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(20px, 3.4vw, 56px);
+  max-width: 100%;
+  min-height: 210px;
+  margin-top: clamp(36px, 7vh, 72px);
+}
+.anmelden-profil {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  width: clamp(104px, 12vw, 172px);
+  font-size: 18px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text-2);
+  transition:
+    opacity var(--mittel),
+    color var(--kurz);
+}
+.anmelden-profil > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.anmelden-profil .profilbild {
+  --groesse: clamp(104px, 12vw, 172px);
+  transition:
+    transform var(--mittel) var(--feder),
+    box-shadow var(--mittel);
+}
+.anmelden-profile[data-gewaehlt] .anmelden-profil:not([aria-pressed='true']) {
+  opacity: 0.4;
+}
+.anmelden-profil:focus-visible {
+  outline: none;
+}
+.anmelden-profil:is(:focus-visible, [aria-pressed='true']) {
+  color: var(--text);
+  opacity: 1;
+}
+.anmelden-profil:is(:focus-visible, [aria-pressed='true']) .profilbild {
+  transform: scale(1.13);
+  box-shadow:
+    0 0 0 4px var(--leinwand),
+    0 30px 60px rgb(0 0 0 / 55%);
+}
+@media (hover: hover) {
+  .anmelden-profil:hover {
+    color: var(--text);
+  }
+  .anmelden-profil:hover .profilbild {
+    transform: scale(1.08);
+  }
+}
+.anmelden-unten {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 26px;
+}
+.anmelden-unten > div {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+.anmelden-form {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 360px);
+}
+.anmelden-knoepfe {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.anmelden-fehler {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  margin-top: 48px;
+  text-align: center;
+  color: var(--text-2);
+}
+@media (max-width: 760px) {
+  .anmelden {
+    padding: 20px 20px 40px;
+  }
+  .anmelden h1 {
+    margin-top: 56px;
+  }
+  .anmelden-profile {
+    gap: 26px 18px;
+    min-height: 0;
+  }
+}

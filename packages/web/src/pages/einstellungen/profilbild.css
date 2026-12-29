@@ -1,0 +1,13 @@
+.profilbild {
+  --groesse: 44px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--groesse);
+  height: var(--groesse);
+  border-radius: 50%;
+  font-size: calc(var(--groesse) * 0.44);
+  font-stretch: 122%;
+  font-weight: 800;
+  line-height: 1;
+}

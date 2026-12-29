@@ -6,12 +6,13 @@
 * {
   margin: 0;
 }
+/* Nur html hat einen Grund: Die Leinwand liegt hinter dem body. */
 html {
+  background: var(--saal);
   -webkit-text-size-adjust: 100%;
   scrollbar-color: rgb(246 241 233 / 22%) transparent;
 }
 body {
-  background: var(--saal);
   color: var(--text);
   font-family: var(--schrift);
   font-size: 16px;

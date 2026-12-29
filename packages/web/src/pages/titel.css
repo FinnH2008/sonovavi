@@ -72,6 +72,13 @@
   font-size: clamp(19px, 1.55vw, 27px);
   font-weight: 680;
 }
+.titel-spur header {
+  transition: opacity var(--mittel);
+}
+/* Macht der Vorschau Platz, die über der Welle erscheint. */
+.titel-spur:has(.lichtwelle-vorschau) header {
+  opacity: 0.12;
+}
 .titel-spur header p {
   color: var(--text-3);
   font-size: 15px;
@@ -83,6 +90,7 @@
 }
 .titel-reihen {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 26px;
   margin-top: 26px;
 }

@@ -7,7 +7,7 @@ export default tseslint.config(
       '**/dist/**',
       '**/dist-types/**',
       '**/node_modules/**',
-      '**/demo/**',
+      'demo/**',
       '**/coverage/**',
     ],
   },

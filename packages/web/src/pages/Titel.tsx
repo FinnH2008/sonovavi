@@ -608,6 +608,11 @@ function Facts({
   const mark = useMark();
   const [origin, setOrigin] = useState(false);
   const sources = Object.entries(item.sources);
+  const hasMaking =
+    makers.length > 0 ||
+    item.genreRefs.length > 0 ||
+    item.studios.length > 0 ||
+    Boolean(item.premiereDate ?? item.country ?? item.language);
   return (
     <section className="fakten" data-anker="">
       <div className="fakten-bewertung">
@@ -634,64 +639,68 @@ function Facts({
         </dl>
         {item.awards && <p>{item.awards}</p>}
       </div>
-      <div>
-        <h2>Entstehung</h2>
-        <dl>
-          {makers.map((group) => (
-            <div key={group.kind}>
-              <dt>{group.label}</dt>
-              <dd>
-                {group.people.map((person, i) => (
-                  <span key={person.personId}>
-                    {i > 0 && ', '}
-                    <Link to={`/person/${person.personId}`}>{person.name}</Link>
-                  </span>
-                ))}
-              </dd>
-            </div>
-          ))}
-          {item.genreRefs.length > 0 && (
-            <div>
-              <dt>Genre</dt>
-              <dd>
-                {item.genreRefs.map((genre, i) => (
-                  <span key={genre.id}>
-                    {i > 0 && ', '}
-                    <Link
-                      to={`${item.type === 'series' ? '/serien' : '/filme'}?genre=${genre.id}`}
-                    >
-                      {genre.name}
-                    </Link>
-                  </span>
-                ))}
-              </dd>
-            </div>
-          )}
-          {item.premiereDate && (
-            <Fact label="Premiere">{date(item.premiereDate)}</Fact>
-          )}
-          {item.originalTitle && item.originalTitle !== item.title && (
-            <Fact label="Originaltitel">{item.originalTitle}</Fact>
-          )}
-          {item.country && (
-            <Fact label="Land">
-              {item.country
-                .split(/,\s*/)
-                .map((code) => countryName(code))
-                .join(', ')}
-            </Fact>
-          )}
-          {item.language && (
-            <Fact label="Originalsprache">{languageName(item.language)}</Fact>
-          )}
-          {item.studios.length > 0 && (
-            <Fact label="Studio">{item.studios.join(', ')}</Fact>
-          )}
-          {item.networks.length > 0 && (
-            <Fact label="Sender">{item.networks.join(', ')}</Fact>
-          )}
-        </dl>
-      </div>
+      {hasMaking && (
+        <div>
+          <h2>Entstehung</h2>
+          <dl>
+            {makers.map((group) => (
+              <div key={group.kind}>
+                <dt>{group.label}</dt>
+                <dd>
+                  {group.people.map((person, i) => (
+                    <span key={person.personId}>
+                      {i > 0 && ', '}
+                      <Link to={`/person/${person.personId}`}>
+                        {person.name}
+                      </Link>
+                    </span>
+                  ))}
+                </dd>
+              </div>
+            ))}
+            {item.genreRefs.length > 0 && (
+              <div>
+                <dt>Genre</dt>
+                <dd>
+                  {item.genreRefs.map((genre, i) => (
+                    <span key={genre.id}>
+                      {i > 0 && ', '}
+                      <Link
+                        to={`${item.type === 'series' ? '/serien' : '/filme'}?genre=${genre.id}`}
+                      >
+                        {genre.name}
+                      </Link>
+                    </span>
+                  ))}
+                </dd>
+              </div>
+            )}
+            {item.premiereDate && (
+              <Fact label="Premiere">{date(item.premiereDate)}</Fact>
+            )}
+            {item.originalTitle && item.originalTitle !== item.title && (
+              <Fact label="Originaltitel">{item.originalTitle}</Fact>
+            )}
+            {item.country && (
+              <Fact label="Land">
+                {item.country
+                  .split(/,\s*/)
+                  .map((code) => countryName(code))
+                  .join(', ')}
+              </Fact>
+            )}
+            {item.language && (
+              <Fact label="Originalsprache">{languageName(item.language)}</Fact>
+            )}
+            {item.studios.length > 0 && (
+              <Fact label="Studio">{item.studios.join(', ')}</Fact>
+            )}
+            {item.networks.length > 0 && (
+              <Fact label="Sender">{item.networks.join(', ')}</Fact>
+            )}
+          </dl>
+        </div>
+      )}
       {item.files.length > 0 && (
         <div>
           <h2>{item.files.length > 1 ? 'Fassungen' : 'Datei'}</h2>

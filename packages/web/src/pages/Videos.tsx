@@ -1,3 +1,5 @@
+import { Bibliothek } from './Bibliothek.js';
+
 export default function Videos() {
-  return null;
+  return <Bibliothek type="video" title="Videos" one="Video" many="Videos" />;
 }

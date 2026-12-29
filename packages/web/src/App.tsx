@@ -49,6 +49,7 @@ const ROUTES: [
   ['/person/:id', page(() => import('./pages/Person.js'))],
   ['/verbindung', page(() => import('./pages/Verbindung.js'))],
   ['/verbinden', page(() => import('./pages/Verbinden.js'))],
+  ['/saal', page(() => import('./pages/Saal.js'))],
   ['/saal/:code', page(() => import('./pages/Saal.js'))],
   ['/einstellungen/*', page(() => import('./pages/Einstellungen.js'))],
   ['/verwaltung/titel/:id', page(() => import('./pages/TitelBearbeiten.js'))],

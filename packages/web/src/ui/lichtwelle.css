@@ -41,7 +41,7 @@
   color: var(--text-3);
   white-space: nowrap;
 }
-.lichtwelle-abschnitt:last-of-type span {
+.lichtwelle-abschnitt[data-rechts] span {
   left: auto;
   right: 0;
 }

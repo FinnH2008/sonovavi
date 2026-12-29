@@ -19,10 +19,16 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "icons": "tsx tools/icons/render.ts",
+    "intro": "tsx tools/intro/render.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@fontsource/bebas-neue": "^4.5.9",
+    "@fontsource/caveat-brush": "^4.5.9",
+    "@fontsource/limelight": "^4.5.11",
+    "@fontsource/playfair-display": "^4.5.13",
     "@jellyfin/sdk": "^1.0.2",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^22.20.8",
@@ -32,6 +38,7 @@
     "@vitejs/plugin-react": "^6.4.0",
     "eslint": "^10.17.0",
     "prettier": "^3.10.3",
+    "sharp": "^0.35.6",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.79.0",
