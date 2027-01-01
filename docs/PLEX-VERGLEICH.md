@@ -65,7 +65,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 | Vorfilme und eigener Vorspann                                      | ja             | ✅                                    |         |
 | Gemeinsam schauen                                                  | ja             | ✅ (nicht in Jellyfin-Apps)           |         |
 | Warteschlange, Zufallswiedergabe                                   | ja             | ✅                                    | 1       |
-| Bild-in-Bild, AirPlay, Chromecast                                  | ja             | 🟡 Chromecast fehlt                   | 2, 13   |
+| Bild-in-Bild, AirPlay, Chromecast                                  | ja             | ✅ Chromecast nur über https          | 2, 13   |
 | Abbruch, wenn niemand mehr schaut                                  | ja             | ✅                                    | 2       |
 | Automatische Anpassung an die Bandbreite, Grenzen je Konto         | ja             | 🟡 Grenze je Konto, nicht automatisch | 12      |
 | Sprache je Konto, externe und Bild-Untertitel                      | ja             | ✅                                    |         |
