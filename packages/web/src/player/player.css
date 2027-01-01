@@ -41,12 +41,14 @@
   position: absolute;
   left: 8%;
   right: 8%;
-  bottom: 5.5%;
+  --unten: 5.5vh;
+  bottom: var(--unten);
   display: grid;
   justify-items: center;
   gap: 3px;
   text-align: center;
-  font-size: clamp(18px, 2.7vw, 46px);
+  --groesse: 1;
+  font-size: calc(clamp(18px, 2.7vw, 46px) * var(--groesse));
   font-weight: 560;
   line-height: 1.28;
   pointer-events: none;
@@ -58,11 +60,51 @@
   background: rgb(0 0 0 / 46%);
   text-shadow: 0 1px 4px rgb(0 0 0 / 80%);
 }
-.untertitel[data-hoch] {
-  transform: translateY(-248px);
+.untertitel[data-groesse='small'] {
+  --groesse: 0.75;
+}
+.untertitel[data-groesse='large'] {
+  --groesse: 1.35;
+}
+.untertitel[data-groesse='huge'] {
+  --groesse: 1.75;
+}
+.untertitel[data-farbe='yellow'] {
+  color: #ffe45c;
+}
+.untertitel[data-farbe='green'] {
+  color: #8ff09a;
+}
+.untertitel[data-farbe='cyan'] {
+  color: #7fe8f5;
+}
+.untertitel[data-grund='none'] span {
+  background: none;
+  text-shadow:
+    0 0 3px #000,
+    0 0 3px #000,
+    0 2px 4px #000;
+}
+.untertitel[data-grund='solid'] span {
+  background: #000;
+}
+.untertitel[data-lage='raised'] {
+  --unten: 17vh;
+}
+.untertitel[data-lage='middle'] {
+  --unten: 40vh;
+}
+.untertitel[data-lage='top'] {
+  top: calc(9vh + env(safe-area-inset-top));
+  bottom: auto;
+}
+/* Nur so weit ausweichen, wie die Leiste den Text wirklich verdecken würde. */
+.untertitel[data-hoch]:not([data-lage='top']) {
+  transform: translateY(min(0px, var(--unten) - 248px - 5.5vh));
 }
 
-.saal[data-hochkant] .untertitel {
+.saal[data-hochkant]
+  .untertitel:is([data-lage='bottom'], [data-lage='raised']) {
   top: calc(100% - var(--kasch-y) + 14px);
   bottom: auto;
   transform: none;
@@ -86,7 +128,8 @@
 .bedienung > * > * {
   pointer-events: auto;
 }
-.saal[data-ruhe] .bedienung {
+.saal[data-ruhe] .bedienung,
+.saal[data-tafel] .bedienung {
   opacity: 0;
 }
 .saal[data-ruhe] .bedienung * {
@@ -125,6 +168,7 @@
 }
 .bedienung-knoepfe {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -273,6 +317,67 @@
   background: var(--leinwand);
   transform-origin: left;
   transition: transform 1s linear;
+}
+
+.untertitel-tafel {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.untertitel-tafel p {
+  color: var(--text-2);
+  font-size: 15px;
+}
+.untertitel-tafel > span {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.untertitel-tafel > strong {
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+}
+/* Am großen Bild stehen die Namen neben der Wahl, sonst wird die Tafel zu hoch. */
+@media (min-width: 761px) {
+  .untertitel-tafel:has(.wahl) {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 16px;
+  }
+  .untertitel-tafel:has(.wahl) > span {
+    margin: 0;
+  }
+  .untertitel-tafel:has(.wahl) > p {
+    grid-column: 1 / -1;
+  }
+}
+.untertitel-versatz {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nachfrage {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  background: rgb(0 0 0 / 74%);
+  text-align: center;
+}
+.nachfrage p {
+  color: var(--text-2);
+}
+.nachfrage div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
 }
 
 .saal-hinweis {
@@ -488,7 +593,7 @@
     width: 48px;
     height: 48px;
   }
-  .untertitel[data-hoch] {
-    transform: translateY(-170px);
+  .untertitel[data-hoch]:not([data-lage='top']) {
+    transform: translateY(min(0px, var(--unten) - 170px - 5.5vh));
   }
 }

@@ -6,6 +6,14 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.4.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **Untertitel**: Größe, Farbe, Hintergrund und Lage einstellen, Zeitversatz korrigieren, für die Verwaltung Suche direkt im Player.
+- **Bild-in-Bild** und **AirPlay**, wo der Browser es anbietet. Safari mit AirPlay spielt HLS jetzt mit seinem eigenen Player ab.
+- **„Schaust du noch?“** nach drei automatisch gestarteten Titeln.
+
 ## [0.3.0] - 2027-01-01
 
 ### Hinzugefügt

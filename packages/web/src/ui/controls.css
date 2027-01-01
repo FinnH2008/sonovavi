@@ -240,6 +240,19 @@
   backdrop-filter: blur(22px) saturate(1.2);
   overflow-y: auto;
 }
+.dialog-grund[data-frei] {
+  background: none;
+  backdrop-filter: none;
+  place-items: start center;
+}
+.dialog-grund[data-frei='bottom'] {
+  place-items: end center;
+}
+.dialog-grund[data-frei] .dialog {
+  max-height: 70dvh;
+  padding-block: 20px;
+  background: rgb(28 26 32 / 90%);
+}
 .dialog {
   width: min(100%, var(--dialog-breite, 520px));
   max-height: calc(100dvh - 48px);
@@ -272,6 +285,16 @@
     max-height: 88dvh;
     padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
     border-radius: 24px 24px 0 0;
+  }
+  .dialog-grund[data-frei='top'] {
+    place-items: start stretch;
+  }
+  .dialog-grund[data-frei='top'] .dialog {
+    border-radius: 0 0 24px 24px;
+    padding-top: calc(16px + env(safe-area-inset-top));
+  }
+  .dialog-grund[data-frei='bottom'] {
+    place-items: end stretch;
   }
 }
 

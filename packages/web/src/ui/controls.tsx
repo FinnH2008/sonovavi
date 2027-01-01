@@ -125,18 +125,24 @@ function useReturnFocus(open: boolean, layer: RefObject<HTMLElement | null>) {
   }, [open, layer]);
 }
 
+/** Im Vollbild ist nur sichtbar, was im Vollbildelement selbst steckt. */
+const overlayHost = () => document.fullscreenElement ?? document.body;
+
 export function Dialog({
   open,
   onClose,
   title,
   children,
   width,
+  clear,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
   width?: number;
+  /** Ohne Abdunkeln, an den Rand gerückt: Das Bild dahinter bleibt sichtbar. */
+  clear?: 'top' | 'bottom';
 }) {
   const layer = useRef<HTMLDivElement>(null);
   const close = useCallback(() => {
@@ -159,6 +165,7 @@ export function Dialog({
         <motion.div
           ref={layer}
           className="dialog-grund"
+          data-frei={clear}
           data-ebene=""
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -185,7 +192,7 @@ export function Dialog({
         </motion.div>
       )}
     </AnimatePresence>,
-    document.body,
+    overlayHost(),
   );
 }
 
@@ -305,7 +312,7 @@ export function Menu({
             </motion.div>
           )}
         </AnimatePresence>,
-        document.body,
+        overlayHost(),
       )}
     </>
   );

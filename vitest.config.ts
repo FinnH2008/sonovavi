@@ -9,6 +9,11 @@ const pkg = (name: string) =>
 export default defineConfig({
   resolve: {
     alias: {
+      // Vor dem Paket selbst, sonst greift dessen Kurzname.
+      '@sonovavi/core/browser': path.resolve(
+        rootDir,
+        'packages/core/src/browser.ts',
+      ),
       '@sonovavi/core': pkg('core'),
       '@sonovavi/db': pkg('db'),
       '@sonovavi/media': pkg('media'),

@@ -23,7 +23,7 @@ import {
 import { DOWNLOADED_BASE } from '../scan/probe.js';
 import type { AppContext } from '../context.js';
 import type { MetadataSource } from '../scan/source.js';
-import { idParam, intSchema, parse, visibleItem } from './http.js';
+import { idParam, idSchema, intSchema, parse, visibleItem } from './http.js';
 
 const DISABLED = 'providersDisabled';
 const KEYS = 'providerKeys';
@@ -227,18 +227,25 @@ export function providerRoutes(app: FastifyInstance, ctx: AppContext): void {
     return testProvider(ctx, (request.params as { id: string }).id);
   });
 
-  const video = (request: Parameters<typeof ctx.auth.requireAdmin>[0]) => {
+  // Suchen und Laden bleibt der Verwaltung: Die Datei gilt danach für alle, und
+  // das Tageskontingent bei OpenSubtitles teilt sich der ganze Server.
+  const video = (
+    request: Parameters<typeof ctx.auth.requireAdmin>[0],
+    mediaId?: string,
+  ) => {
     const { viewer } = ctx.auth.requireAdmin(request);
     const item = visibleItem(ctx, idParam(request), viewer);
-    const file = ctx.store.files.ofItem(item.id)[0];
+    const files = ctx.store.files.ofItem(item.id);
+    // Wer eine andere Fassung schaut, bekommt die Untertitel zu dieser.
+    const file = mediaId ? files.find((f) => f.id === mediaId) : files[0];
     if (!file) throw new NotFoundError('Zu diesem Titel gibt es keine Datei.');
     return { item, file };
   };
 
   app.get('/api/items/:id/subtitles', (request) => {
-    const { item, file } = video(request);
-    const { language } = parse(
+    const { language, mediaId } = parse(
       z.object({
+        mediaId: idSchema.optional(),
         language: z
           .string()
           .regex(/^[a-z]{2}(,[a-z]{2})*$/)
@@ -246,6 +253,7 @@ export function providerRoutes(app: FastifyInstance, ctx: AppContext): void {
       }),
       request.query,
     );
+    const { item, file } = video(request, mediaId);
     const owner = item.series_id ?? item.id;
     const ids = ctx.store.items.providerIds(owner);
     return searchSubtitles(
@@ -265,14 +273,16 @@ export function providerRoutes(app: FastifyInstance, ctx: AppContext): void {
   });
 
   app.post('/api/items/:id/subtitles', async (request) => {
-    const { file } = video(request);
+    ctx.auth.requireAdmin(request);
     const input = parse(
       z.object({
+        mediaId: idSchema.optional(),
         fileId: intSchema.positive(),
         language: z.string().regex(/^[a-zA-Z]{2,3}(-[a-zA-Z]{2})?$/),
       }),
       request.body,
     );
+    const { file } = video(request, input.mediaId);
     const index = await addSubtitle(ctx, file.id, input.fileId, input.language);
     return { index };
   });

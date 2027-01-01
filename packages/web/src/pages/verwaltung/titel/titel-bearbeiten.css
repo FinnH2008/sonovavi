@@ -192,24 +192,6 @@
 .bearbeiten-vorhanden {
   color: var(--text-2);
 }
-.bearbeiten-funde li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 14px 0;
-  border-top: 1px solid var(--linie);
-}
-.bearbeiten-funde li div {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.bearbeiten-funde li span {
-  font-size: 14px;
-  color: var(--text-3);
-}
 
 /* Abschnitte */
 .bearbeiten-abschnitte {

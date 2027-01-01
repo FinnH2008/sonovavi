@@ -70,9 +70,11 @@ export function usePlayback(
     };
 
     let destroy: (() => void) | undefined;
+    // AirPlay braucht Safaris eigenes HLS; mit hls.js bliebe der Fernseher leer.
     const native =
       video.canPlayType('application/vnd.apple.mpegurl') !== '' &&
-      typeof MediaSource === 'undefined';
+      (typeof MediaSource === 'undefined' ||
+        'WebKitPlaybackTargetAvailabilityEvent' in window);
     if (!ticket.isHls || native) {
       video.src = ticket.url;
       video.addEventListener('loadedmetadata', seekToStart, { once: true });
@@ -164,5 +166,10 @@ export function usePlayback(
     return video?.play().catch(() => undefined);
   }, [video]);
 
-  return { ticket, error, load, start };
+  /** Eine Wahl, die ohne neue Vorstellung gilt, beim nächsten Laden behalten. */
+  const remember = useCallback((change: Partial<PlayRequest>) => {
+    request.current = { ...request.current, ...change };
+  }, []);
+
+  return { ticket, error, load, start, remember };
 }

@@ -1,6 +1,6 @@
 # Plex und Sonovavi im Vergleich
 
-Stand: 1. Januar 2027, Sonovavi 0.3.0.
+Stand: 1. Januar 2027, Sonovavi 0.4.0.
 
 Die Spalte Plex beruht auf Suchergebnissen; die Plex-Seiten selbst ließen sich nicht öffnen. „Pass“ heißt: bei Plex nur mit Plex Pass.
 Die Spalte Sonovavi wurde am Quelltext geprüft.
@@ -13,7 +13,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 ## Reihenfolge
 
 - [x] **1. Wiedergabelisten und Warteschlange**: eigene Listen je Konto, „Alle abspielen“, Zufallswiedergabe, auch für Jellyfin-Apps.
-- [ ] **2. Player**: Untertitel in Größe, Farbe und Lage einstellen, Versatz korrigieren, Untertitel aus dem Player suchen, Bild-in-Bild, AirPlay, „Schaust du noch?“.
+- [x] **2. Player**: Untertitel in Größe, Farbe und Lage einstellen, Versatz korrigieren, Untertitel aus dem Player suchen, Bild-in-Bild, AirPlay, „Schaust du noch?“.
 - [ ] **3. Medienverwaltung**: alle Dateien mit Größe, Auflösung und Codec auf einer Seite, mehrere Titel auf einmal bearbeiten, Doppelte, fehlende
       und nicht zugeordnete Dateien finden, Fassungen zusammenlegen und trennen, Dateien hochladen, umbenennen, einsortieren und löschen (nur, wenn
       die Ordner dafür beschreibbar eingehängt sind; mit Vorschau und Papierkorb).
@@ -57,23 +57,23 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 
 ### Wiedergabe, Ton und Untertitel
 
-| Funktion                                                           | Plex           | Sonovavi                        | Schritt |
-| ------------------------------------------------------------------ | -------------- | ------------------------------- | ------- |
-| Direkt abspielen, umpacken, umwandeln, HDR nach SDR                | ja (HDR: Pass) | ✅                              |         |
-| Hardware-Umwandlung                                                | Pass           | 🟡 nur H.264, ungetestet        | 12      |
-| Fortsetzen, Gesehen, nächste Folge, Kapitel, Vorschaubilder, Tempo | ja             | ✅                              |         |
-| Vorfilme und eigener Vorspann                                      | ja             | ✅                              |         |
-| Gemeinsam schauen                                                  | ja             | ✅ (nicht in Jellyfin-Apps)     |         |
-| Warteschlange, Zufallswiedergabe                                   | ja             | ✅                              | 1       |
-| Bild-in-Bild, AirPlay, Chromecast                                  | ja             | ⬜                              | 2, 13   |
-| Abbruch, wenn niemand mehr schaut                                  | ja             | ⬜                              | 2       |
-| Automatische Anpassung an die Bandbreite, Grenzen je Konto         | ja             | ⬜                              | 12      |
-| Sprache je Konto, externe und Bild-Untertitel                      | ja             | ✅                              |         |
-| Untertitel gestalten und versetzen                                 | ja             | ⬜                              | 2       |
-| Untertitel aus dem Player suchen                                   | ja             | 🟡 nur auf der Bearbeiten-Seite | 2       |
-| Dialoge anheben, Lautstärke angleichen                             | Pass           | ⬜                              | 12      |
-| Intro und Abspann überspringen                                     | Pass           | ✅                              |         |
-| Werbung in Aufnahmen erkennen                                      | ja             | ⬜                              | 16      |
+| Funktion                                                           | Plex           | Sonovavi                    | Schritt |
+| ------------------------------------------------------------------ | -------------- | --------------------------- | ------- |
+| Direkt abspielen, umpacken, umwandeln, HDR nach SDR                | ja (HDR: Pass) | ✅                          |         |
+| Hardware-Umwandlung                                                | Pass           | 🟡 nur H.264, ungetestet    | 12      |
+| Fortsetzen, Gesehen, nächste Folge, Kapitel, Vorschaubilder, Tempo | ja             | ✅                          |         |
+| Vorfilme und eigener Vorspann                                      | ja             | ✅                          |         |
+| Gemeinsam schauen                                                  | ja             | ✅ (nicht in Jellyfin-Apps) |         |
+| Warteschlange, Zufallswiedergabe                                   | ja             | ✅                          | 1       |
+| Bild-in-Bild, AirPlay, Chromecast                                  | ja             | 🟡 Chromecast fehlt         | 2, 13   |
+| Abbruch, wenn niemand mehr schaut                                  | ja             | ✅                          | 2       |
+| Automatische Anpassung an die Bandbreite, Grenzen je Konto         | ja             | ⬜                          | 12      |
+| Sprache je Konto, externe und Bild-Untertitel                      | ja             | ✅                          |         |
+| Untertitel gestalten und versetzen                                 | ja             | ✅                          | 2       |
+| Untertitel aus dem Player suchen                                   | ja             | ✅ für die Verwaltung       | 2       |
+| Dialoge anheben, Lautstärke angleichen                             | Pass           | ⬜                          | 12      |
+| Intro und Abspann überspringen                                     | Pass           | ✅                          |         |
+| Werbung in Aufnahmen erkennen                                      | ja             | ⬜                          | 16      |
 
 ### Konten, Zugriff und Freigabe
 
@@ -114,3 +114,4 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 - 2027-01-01: Vergleich angelegt.
 - 2027-01-01, 0.3.0: Schritt 1 fertig (Listen je Konto, „Alle abspielen“, Zufall, Warteschlange, Jellyfin-Schnittstelle). Mit echten Jellyfin-Apps noch nicht getestet.
 - 2027-01-01: Auf Wunsch Medienverwaltung als Schritt 3 ergänzt und die bisher offenen Punkte als Schritt 18.
+- 2027-01-01, 0.4.0: Schritt 2 fertig. Safari und iPhone samt AirPlay sowie eine echte Untertitelsuche sind noch ungetestet.

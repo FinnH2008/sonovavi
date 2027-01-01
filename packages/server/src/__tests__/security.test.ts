@@ -174,3 +174,25 @@ describe('Sicherheit', () => {
     expect(closed).toBe(true);
   });
 });
+
+describe('Untertitelsuche aus dem Player', () => {
+  it('bleibt der Verwaltung und kennt nur Dateien des Titels', async () => {
+    const [first, second] = data.movies;
+    const url = `/api/items/${first?.item.id}/subtitles`;
+    server.ctx.store.users.create({
+      name: 'Zaungast',
+      passwordHash: await server.ctx.auth.hashSecret('geheim123'),
+    });
+    const { web } = await login('Zaungast', 'geheim123');
+    expect((await web.call('GET', url)).statusCode).toBe(403);
+    expect(
+      (await web.call('POST', url, { fileId: 1, language: 'de' })).statusCode,
+    ).toBe(403);
+    const foreign = `${url}?mediaId=${second?.file.id}`;
+    expect((await admin.call('GET', foreign)).statusCode).toBe(404);
+    // Die eigene Datei geht durch bis zum fehlenden Schlüssel.
+    const own = await admin.call('GET', `${url}?mediaId=${first?.file.id}`);
+    expect(own.statusCode).toBe(400);
+    expect(own.body).toContain('kein Schlüssel');
+  });
+});

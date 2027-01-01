@@ -141,3 +141,10 @@ export function useMark() {
     },
   });
 }
+
+export const adminKeys = {
+  libraries: ['admin', 'libraries'] as const,
+  providers: ['admin', 'providers'] as const,
+  users: ['admin', 'users'] as const,
+  unmatched: ['admin', 'unmatched'] as const,
+};

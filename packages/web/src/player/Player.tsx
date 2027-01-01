@@ -1,4 +1,9 @@
-import type { ApiSegment, CardItem, PlayTicket } from '@sonovavi/core/browser';
+import type {
+  ApiProvider,
+  ApiSegment,
+  CardItem,
+  PlayTicket,
+} from '@sonovavi/core/browser';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   useCallback,
@@ -9,11 +14,13 @@ import {
   type CSSProperties,
   type RefObject,
 } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, sized } from '../lib/api.js';
 import { clock, episodeLabel, timecode } from '../lib/format.js';
-import { keys, useMark } from '../lib/queries.js';
+import { adminKeys, keys, useMark } from '../lib/queries.js';
 import { queueAt, type QueueItem } from '../lib/queue.js';
+import { autoplay } from '../lib/stillWatching.js';
+import { clampDelay, readDelay, writeDelay } from '../lib/subtitleDelay.js';
 import { goBack, navigate, reducedMotion, useLocation } from '../lib/router.js';
 import { usePreferences, useUser } from '../lib/session.js';
 import { Intro } from '../intro/Intro.js';
@@ -24,7 +31,10 @@ import { Lichtwelle, type LichtwelleHandle } from '../ui/Lichtwelle.js';
 import { Stars } from '../ui/Stars.js';
 import { toast } from '../ui/toast.js';
 import { Ambient } from './Ambient.js';
+import { useCues } from './cues.js';
+import { SubtitlePanels, type Panel } from './SubtitlePanels.js';
 import { Subtitles } from './Subtitles.js';
+import { useNativeSubtitles, useOutput } from './useOutput.js';
 import { usePlayback } from './usePlayback.js';
 import { useRoom } from './useRoom.js';
 import './player.css';
@@ -157,7 +167,7 @@ function Feature({
   const wave = useRef<LichtwelleHandle>(null);
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const from = search.get('ab');
-  const { ticket, error, load, start } = usePlayback(video, id, {
+  const { ticket, error, load, start, remember } = usePlayback(video, id, {
     ...(from !== null && { startMs: Number(from) * 1000 }),
     ...(search.get('fassung') && { fileId: search.get('fassung') ?? '' }),
   });
@@ -178,6 +188,20 @@ function Feature({
   const [helping, setHelping] = useState(false);
   const [hint, setHint] = useState<{ id: number; text: string }>();
   const [fullscreen, setFullscreen] = useState(false);
+  const [panel, setPanel] = useState<Panel>();
+  const [asking, setAsking] = useState(false);
+  // Gemerkt wird im Gerät; das Hochzählen zeichnet nach dem Speichern neu.
+  const [, setDelayVersion] = useState(0);
+  const output = useOutput(video);
+  // Nur die Verwaltung darf laden, und nur mit hinterlegtem Schlüssel.
+  const providers = useQuery({
+    queryKey: adminKeys.providers,
+    enabled: user.isAdmin,
+    queryFn: () => api.get<ApiProvider[]>('/admin/providers'),
+  });
+  const canSearch = Boolean(
+    providers.data?.find((p) => p.id === 'opensubtitles')?.hasKey,
+  );
   const { room, reactions, react } = useRoom(
     roomCode,
     video,
@@ -275,14 +299,40 @@ function Feature({
     [client],
   );
 
+  // Schaust du noch? ------------------------------------------------------------
+  const byItself = search.has('weiter');
+  useEffect(() => {
+    // Selbst ausgesucht heißt: Es sitzt jemand davor.
+    if (!byItself) autoplay.input();
+  }, [byItself]);
+  useEffect(() => {
+    const here = () => {
+      autoplay.input();
+    };
+    const moved = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse') autoplay.input();
+    };
+    // Die Fernbedienung und das Gamepad kommen als Tasten an.
+    window.addEventListener('keydown', here, true);
+    window.addEventListener('pointerdown', here, true);
+    window.addEventListener('wheel', here, true);
+    window.addEventListener('pointermove', moved, true);
+    return () => {
+      window.removeEventListener('keydown', here, true);
+      window.removeEventListener('pointerdown', here, true);
+      window.removeEventListener('wheel', here, true);
+      window.removeEventListener('pointermove', moved, true);
+    };
+  }, []);
+
   // Bedienung ------------------------------------------------------------------
   const idle = useRef<ReturnType<typeof setTimeout>>(undefined);
   const wake = useCallback(() => {
     setShown(true);
     clearTimeout(idle.current);
     idle.current = setTimeout(() => {
-      // Offene Menüs und ein Finger auf der Lichtspur halten die Leiste offen.
-      if (document.querySelector('.menue')) wake();
+      // Offene Menüs, Tafeln und ein Finger auf der Lichtspur halten sie offen.
+      if (document.querySelector('.menue, .dialog')) wake();
       else setShown(false);
     }, IDLE_MS);
   }, []);
@@ -438,9 +488,20 @@ function Feature({
       );
   }, [previous?.id, position]);
 
+  /** Der Countdown ist abgelaufen, ohne dass jemand etwas gedrückt hat. */
+  const advance = useCallback(() => {
+    // Im Saal schauen mehrere, da fragt keiner für alle.
+    if (roomCode || autoplay.advance()) playNext();
+    else {
+      video?.pause();
+      setAsking(true);
+    }
+  }, [video, roomCode, playNext]);
+
   // Tasten -----------------------------------------------------------------------
   useEffect(() => {
-    if (introRuns) return;
+    // Tafeln und die Nachfrage steuert die allgemeine Fokussteuerung.
+    if (introRuns || panel || asking) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.target instanceof HTMLInputElement) return;
@@ -525,6 +586,8 @@ function Feature({
     };
   }, [
     introRuns,
+    panel,
+    asking,
     visible,
     toggle,
     jump,
@@ -583,7 +646,10 @@ function Feature({
     ];
     for (const [action, handler] of handlers) {
       try {
-        navigator.mediaSession.setActionHandler(action, handler);
+        navigator.mediaSession.setActionHandler(action, (details) => {
+          autoplay.input();
+          handler(details);
+        });
       } catch {
         // Ältere Browser kennen nicht jede Aktion.
       }
@@ -611,6 +677,24 @@ function Feature({
   const picture = usePicture(box, video, ticket);
   const activeSubtitle = helping ? helpTrack?.index : subtitle;
   const track = texts.find((t) => t.index === activeSubtitle);
+  const burned = ticket?.file.subtitles.some(
+    (t) => t.index === activeSubtitle && !t.isText,
+  );
+  const delayKey =
+    ticket && `${user.id}:${ticket.file.id}:${String(activeSubtitle)}`;
+  const delayMs = delayKey ? readDelay(localStorage, delayKey) : 0;
+  const setDelay = (ms: number) => {
+    if (!delayKey) return;
+    writeDelay(localStorage, delayKey, clampDelay(ms));
+    setDelayVersion((version) => version + 1);
+  };
+  useNativeSubtitles(
+    video,
+    output.away,
+    useCues(track?.url),
+    delayMs,
+    ticket?.url,
+  );
   const remaining = Math.max(0, duration - now);
   const tap = useRef<{ at: number; x: number }>({ at: 0, x: 0 });
 
@@ -621,6 +705,7 @@ function Feature({
       data-ebene=""
       data-ruhe={visible ? undefined : ''}
       data-hochkant={picture.below ? '' : undefined}
+      data-tafel={panel && panel !== 'search' ? '' : undefined}
       style={picture.style}
       onPointerMove={(event) => {
         if (event.pointerType === 'mouse') wake();
@@ -633,6 +718,7 @@ function Feature({
         ref={setVideo}
         playsInline
         preload="auto"
+        x-webkit-airplay="allow"
         className="film"
         data-kasch={curtain ? 'zu' : 'offen'}
         onClick={(event) => {
@@ -660,8 +746,14 @@ function Feature({
         }}
         onDoubleClick={toggleFullscreen}
       />
-      {video && track?.url && (
-        <Subtitles video={video} url={track.url} raised={visible} />
+      {video && track?.url && !output.away && (
+        <Subtitles
+          video={video}
+          url={track.url}
+          raised={visible && !(panel && panel !== 'search')}
+          delayMs={delayMs}
+          look={preferences}
+        />
       )}
 
       {introRuns && (
@@ -761,7 +853,7 @@ function Feature({
           </Button>
         </div>
       )}
-      {next && nearEnd && !(stinger && now < stinger) && (
+      {next && nearEnd && !asking && !(stinger && now < stinger) && (
         <NextUp
           item={next}
           {...(queue && {
@@ -770,12 +862,62 @@ function Feature({
           auto={preferences.autoplayNext && !paused && !roomCode}
           ended={ended}
           onPlay={playNext}
+          onTimeout={advance}
         />
+      )}
+      {asking && next && (
+        <div className="nachfrage" role="alertdialog" data-ebene="">
+          <h2>Schaust du noch?</h2>
+          <p>Seit drei Titeln hat niemand etwas gedrückt.</p>
+          <div>
+            <Button
+              kind="primary"
+              icon="play"
+              autoFocus
+              data-zuerst=""
+              onClick={playNext}
+            >
+              Ja, weiter
+            </Button>
+            <Button
+              onClick={() => {
+                goBack(`/titel/${item?.seriesId ?? item?.id ?? id}`);
+              }}
+            >
+              Nein, Schluss
+            </Button>
+          </div>
+        </div>
       )}
       {ended && !next && item && <Credits item={item} />}
 
       {!introRuns && item && ticket && (
-        <div className="bedienung" inert={!visible}>
+        <SubtitlePanels
+          panel={panel}
+          onClose={() => {
+            setPanel(undefined);
+          }}
+          look={preferences}
+          burned={Boolean(burned)}
+          delayMs={delayMs}
+          onDelay={setDelay}
+          itemId={item.id}
+          mediaId={ticket.file.id}
+          language={user.subtitleLanguage}
+          onLoaded={(index) => {
+            // Die neue Spur steht erst in einer neuen Vorstellung.
+            setPanel(undefined);
+            setHelping(false);
+            void load({
+              subtitleIndex: index,
+              startMs: Math.round((video?.currentTime ?? 0) * 1000),
+            });
+          }}
+        />
+      )}
+
+      {!introRuns && item && ticket && (
+        <div className="bedienung" inert={!visible || asking}>
           <header>
             <Button
               icon="back"
@@ -842,6 +984,8 @@ function Feature({
                 <TrackMenu
                   ticket={ticket}
                   subtitle={subtitle}
+                  canSearch={canSearch}
+                  onPanel={setPanel}
                   onSubtitle={(index) => {
                     setSubtitle(index);
                     setHelping(false);
@@ -860,12 +1004,14 @@ function Feature({
                         subtitleIndex: index,
                         startMs: Math.round(now),
                       });
-                    else
+                    else {
+                      remember({ subtitleIndex: index });
                       void api
                         .put(`/items/${item.id}/tracks`, {
                           subtitleIndex: index,
                         })
                         .catch(() => undefined);
+                    }
                   }}
                   onAudio={(index) => {
                     void load({ audioIndex: index, startMs: Math.round(now) });
@@ -905,6 +1051,26 @@ function Feature({
                     }}
                   />
                 </label>
+                {output.canPip && (
+                  <Button
+                    size="small"
+                    kind="plain"
+                    icon="pip"
+                    aria-label={
+                      output.pip ? 'Bild-in-Bild beenden' : 'Bild-in-Bild'
+                    }
+                    onClick={output.togglePip}
+                  />
+                )}
+                {output.canAirplay && (
+                  <Button
+                    size="small"
+                    kind="plain"
+                    icon="airplay"
+                    aria-label="AirPlay"
+                    onClick={output.showAirplay}
+                  />
+                )}
                 <Button
                   size="small"
                   kind="plain"
@@ -1044,11 +1210,15 @@ function Leader() {
 function TrackMenu({
   ticket,
   subtitle,
+  canSearch,
+  onPanel,
   onSubtitle,
   onAudio,
 }: {
   ticket: PlayTicket;
   subtitle: number;
+  canSearch: boolean;
+  onPanel: (panel: Panel) => void;
   onSubtitle: (index: number) => void;
   onAudio: (index: number) => void;
 }) {
@@ -1082,7 +1252,28 @@ function TrackMenu({
       },
     })),
   ];
-  if (audio.length <= 1 && subtitles.length === 0) return null;
+  const panels: { panel: Panel; label: string }[] = [
+    ...(subtitle >= 0
+      ? [{ panel: 'delay' as const, label: 'Zeitversatz …' }]
+      : []),
+    ...(subtitles.length > 0
+      ? [{ panel: 'look' as const, label: 'Aussehen der Untertitel …' }]
+      : []),
+    ...(canSearch
+      ? [{ panel: 'search' as const, label: 'Untertitel suchen …' }]
+      : []),
+  ];
+  entries.push(
+    ...panels.map(({ panel, label }, i) => ({
+      label,
+      separated: i === 0,
+      icon: <Tick on={false} />,
+      onSelect: () => {
+        onPanel(panel);
+      },
+    })),
+  );
+  if (audio.length <= 1 && subtitles.length === 0 && !canSearch) return null;
   return (
     <Menu
       label="Ton und Untertitel"
@@ -1197,6 +1388,7 @@ function NextUp({
   auto,
   ended,
   onPlay,
+  onTimeout,
 }: {
   item: QueueItem;
   /** Aus welcher Liste, und die wievielte Stelle. */
@@ -1204,6 +1396,8 @@ function NextUp({
   auto: boolean;
   ended: boolean;
   onPlay: () => void;
+  /** Der Countdown ist abgelaufen. */
+  onTimeout: () => void;
 }) {
   const [closed, setClosed] = useState(false);
   const [left, setLeft] = useState(12);
@@ -1218,8 +1412,8 @@ function NextUp({
     };
   }, [counting]);
   useEffect(() => {
-    if (left <= 0) onPlay();
-  }, [left, onPlay]);
+    if (left === 0) onTimeout();
+  }, [left, onTimeout]);
   if (closed) return null;
   const image = item.images.thumb ?? item.images.backdrop ?? item.images.poster;
   return (

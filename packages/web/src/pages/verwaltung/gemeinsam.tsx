@@ -3,16 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { api } from '../../lib/api.js';
 import { clock, date } from '../../lib/format.js';
+import { adminKeys } from '../../lib/queries.js';
 import { Button } from '../../ui/Button.js';
 import { Dialog } from '../../ui/controls.js';
 import { toastError } from '../../ui/toast.js';
 
-export const adminKeys = {
-  libraries: ['admin', 'libraries'] as const,
-  providers: ['admin', 'providers'] as const,
-  users: ['admin', 'users'] as const,
-  unmatched: ['admin', 'unmatched'] as const,
-};
+export { adminKeys };
 
 export const useLibraries = () =>
   useQuery({

@@ -20,6 +20,15 @@ import type {
 // Konten --------------------------------------------------------------------
 export const INTRO_MODES = ['always', 'daily', 'off'] as const;
 export const PREROLL_MODES = ['always', 'movies', 'off'] as const;
+export const SUBTITLE_SIZES = ['small', 'normal', 'large', 'huge'] as const;
+export const SUBTITLE_COLORS = ['white', 'yellow', 'green', 'cyan'] as const;
+export const SUBTITLE_BACKGROUNDS = ['none', 'soft', 'solid'] as const;
+export const SUBTITLE_POSITIONS = [
+  'bottom',
+  'raised',
+  'middle',
+  'top',
+] as const;
 
 export interface Preferences {
   /** Vorspann beim Öffnen der App. */
@@ -34,6 +43,10 @@ export interface Preferences {
   autoSkipIntro: boolean;
   ambientLight: boolean;
   reduceMotion: boolean;
+  subtitleSize: (typeof SUBTITLE_SIZES)[number];
+  subtitleColor: (typeof SUBTITLE_COLORS)[number];
+  subtitleBackground: (typeof SUBTITLE_BACKGROUNDS)[number];
+  subtitlePosition: (typeof SUBTITLE_POSITIONS)[number];
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -45,6 +58,10 @@ export const DEFAULT_PREFERENCES: Preferences = {
   autoSkipIntro: false,
   ambientLight: true,
   reduceMotion: false,
+  subtitleSize: 'normal',
+  subtitleColor: 'white',
+  subtitleBackground: 'soft',
+  subtitlePosition: 'bottom',
 };
 
 export interface ApiProfile {

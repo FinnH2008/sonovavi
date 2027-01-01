@@ -8,6 +8,10 @@ import {
   newId,
   NotFoundError,
   PREROLL_MODES,
+  SUBTITLE_BACKGROUNDS,
+  SUBTITLE_COLORS,
+  SUBTITLE_POSITIONS,
+  SUBTITLE_SIZES,
   type ApiDevice,
   type ApiProfile,
   type ApiUser,
@@ -32,6 +36,10 @@ const preferencesSchema = z
     autoSkipIntro: z.boolean(),
     ambientLight: z.boolean(),
     reduceMotion: z.boolean(),
+    subtitleSize: z.enum(SUBTITLE_SIZES),
+    subtitleColor: z.enum(SUBTITLE_COLORS),
+    subtitleBackground: z.enum(SUBTITLE_BACKGROUNDS),
+    subtitlePosition: z.enum(SUBTITLE_POSITIONS),
   })
   .partial();
 
