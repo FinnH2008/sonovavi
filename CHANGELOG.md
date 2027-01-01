@@ -6,6 +6,17 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.16.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **Zugriff von außen**: Anleitung für https (`docs/zugriff-von-aussen.md`) und optional Caddy in der Compose-Datei.
+- Unterscheidung **Heimnetz und unterwegs**, je Konto Recht und Bitratengrenze für unterwegs, Seite „Zugriff“.
+
+### Geändert
+
+- `TRUST_PROXY=true` vertraut nur noch einem Proxy mit Adresse im Heimnetz.
+
 ## [0.15.0] - 2027-01-01
 
 ### Hinzugefügt

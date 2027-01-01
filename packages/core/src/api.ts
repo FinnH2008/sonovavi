@@ -98,6 +98,10 @@ export interface ApiUser extends ApiProfile {
   canEditPlaylists: boolean;
   /** Höchste Übertragungsrate in Bit je Sekunde; null heißt ohne Grenze. */
   maxBitrate: number | null;
+  /** Darf auch von unterwegs zugreifen; Verwalter immer. */
+  remoteAllowed: boolean;
+  /** Zusätzliche Grenze für unterwegs; null heißt ohne eigene Grenze. */
+  remoteBitrate: number | null;
   audioLanguage: string | null;
   subtitleLanguage: string | null;
   /** smart: Untertitel nur, wenn der Ton in einer fremden Sprache läuft. */
@@ -477,6 +481,8 @@ export interface PlayTicket {
   trickplay?: ApiTrickplay;
   previous?: CardItem;
   next?: CardItem;
+  /** Grenze, die hier und jetzt für das Konto gilt. */
+  maxBitrate?: number;
 }
 
 /** POST /api/play/session/:id/progress und …/stop */
@@ -679,6 +685,20 @@ export interface NowPlaying {
   paused: boolean;
   method: 'direct' | 'remux' | 'transcode';
   reasons: string[];
+  /** Läuft außerhalb des Heimnetzes. */
+  remote: boolean;
+}
+
+/** GET /api/admin/access: wie der Server diese Anfrage sieht. */
+export interface AccessReport {
+  address: string;
+  /** Gegenüber der Verbindung; hinter einem Proxy dessen Adresse. */
+  socketAddress: string;
+  remote: boolean;
+  protocol: 'http' | 'https';
+  trustProxy: boolean;
+  headers: { name: string; value: string }[];
+  warnings: { title: string; text: string }[];
 }
 
 // Verwaltung: Verlauf aller Konten und Protokoll -------------------------------

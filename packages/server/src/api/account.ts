@@ -21,6 +21,7 @@ import {
 } from '@sonovavi/core';
 import {
   bitrateLimit,
+  mayAccessRemotely,
   mayDownload,
   mayEditPlaylists,
   mayWatchTogether,
@@ -28,6 +29,7 @@ import {
 } from '@sonovavi/db';
 import { createAttemptLimiter } from '../auth.js';
 import type { AppContext } from '../context.js';
+import { isRemote } from '../network.js';
 import { idParam, idSchema, intSchema, parse } from './http.js';
 
 const DEVICE_COOKIE = 'sonovavi_device';
@@ -102,6 +104,8 @@ export function toApiUser(user: UserRow): ApiUser {
     canWatchTogether: mayWatchTogether(user),
     canEditPlaylists: mayEditPlaylists(user),
     maxBitrate: bitrateLimit(user) ?? null,
+    remoteAllowed: mayAccessRemotely(user),
+    remoteBitrate: user.is_admin === 1 ? null : user.remote_bitrate,
     libraryIds:
       user.library_ids === null
         ? null
@@ -141,6 +145,7 @@ export function startSession(
   reply: FastifyReply,
   user: UserRow,
 ): ApiUser {
+  ctx.auth.admit(user, request);
   const known = request.cookies[DEVICE_COOKIE];
   const deviceId = known && /^[0-9a-f]{32}$/.test(known) ? known : newId();
   if (deviceId !== known) {
@@ -173,10 +178,13 @@ const credentials = z.object({
 function authRoutes(app: FastifyInstance, ctx: AppContext): void {
   const pins = createAttemptLimiter();
 
-  app.get('/api/auth/profiles', () =>
+  app.get('/api/auth/profiles', (request) =>
     ctx.store.users
       .list()
-      .filter((user) => !user.is_hidden)
+      .filter(
+        (user) =>
+          !user.is_hidden && (!isRemote(request) || mayAccessRemotely(user)),
+      )
       .map(toProfile),
   );
 
@@ -213,6 +221,8 @@ function authRoutes(app: FastifyInstance, ctx: AppContext): void {
         throw new AuthError('Für dieses Konto braucht es PIN oder Passwort.');
       }
     }
+    // Vor dem Abmelden prüfen, sonst stünde man ohne Anmeldung da.
+    ctx.auth.admit(target, request);
     ctx.store.users.deleteSession(identity.session.token_hash);
     return startSession(ctx, request, reply, target);
   });

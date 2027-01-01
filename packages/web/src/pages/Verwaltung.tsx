@@ -15,6 +15,7 @@ import Schnittstellen from './verwaltung/Schnittstellen.js';
 import Sicherung from './verwaltung/Sicherung.js';
 import Uebernahme from './verwaltung/Uebernahme.js';
 import Verlauf from './verwaltung/Verlauf.js';
+import Zugriff from './verwaltung/Zugriff.js';
 import './verwaltung/verwaltung.css';
 
 const AREAS = [
@@ -22,6 +23,7 @@ const AREAS = [
   { id: 'medien', label: 'Medien', View: Medien },
   { id: 'dienste', label: 'Dienste', View: Dienste },
   { id: 'konten', label: 'Konten', View: Konten },
+  { id: 'zugriff', label: 'Zugriff', View: Zugriff },
   { id: 'betrieb', label: 'Betrieb', View: Betrieb },
   { id: 'aufgaben', label: 'Aufgaben', View: Aufgaben },
   { id: 'sicherung', label: 'Sicherung', View: Sicherung },

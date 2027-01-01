@@ -34,6 +34,8 @@ export interface UserRow {
   can_watch_together: number;
   can_playlists: number;
   max_bitrate: number | null;
+  remote_allowed: number;
+  remote_bitrate: number | null;
   created_at: number;
   last_login_at: number | null;
   last_seen_at: number | null;

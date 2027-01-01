@@ -13,13 +13,19 @@ import {
   stableId,
   type AppConfig,
 } from '@sonovavi/core';
-import type { Store, UserRow, Viewer } from '@sonovavi/db';
+import {
+  mayAccessRemotely,
+  type Store,
+  type UserRow,
+  type Viewer,
+} from '@sonovavi/db';
 import type {
   AuthService,
   Identity,
   QuickConnectRequest,
   QuickConnectService,
 } from './context.js';
+import { isRemote } from './network.js';
 
 export const SESSION_COOKIE = 'sonovavi_session';
 
@@ -245,7 +251,16 @@ export function createAuthService(deps: {
     };
   }
 
+  function admit(user: UserRow, request: FastifyRequest): void {
+    if (!mayAccessRemotely(user) && isRemote(request)) {
+      throw new ForbiddenError(
+        'Dieses Konto darf nur aus dem Heimnetz zugreifen.',
+      );
+    }
+  }
+
   function checkKey(identity: Identity, request: FastifyRequest): void {
+    admit(identity.user, request);
     if (!identity.apiKey) return;
     // Das Routenmuster, weil der Router auch andere Schreibweisen versteht.
     const route = (request.routeOptions.url ?? '').toLowerCase();
@@ -295,6 +310,7 @@ export function createAuthService(deps: {
     hashSecret,
     verifySecret,
     viewerOf,
+    admit,
     checkKey,
     newApiKey() {
       const token = `${KEY_PREFIX}${randomBytes(32).toString('base64url')}`;

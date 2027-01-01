@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppContext } from '../context.js';
+import { accessRoutes } from './access.js';
 import { accountRoutes } from './account.js';
 import { actionRoutes } from './actions.js';
 import { adminRoutes } from './admin.js';
@@ -34,6 +35,7 @@ export function registerApi(app: FastifyInstance, ctx: AppContext): void {
   for (const register of [
     setupRoutes,
     accountRoutes,
+    accessRoutes,
     homeRoutes,
     itemListRoutes,
     filterRoutes,

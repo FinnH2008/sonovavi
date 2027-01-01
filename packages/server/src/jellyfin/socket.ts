@@ -3,7 +3,9 @@ import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, Server } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { WebSocket, WebSocketServer, type RawData } from 'ws';
+import { mayAccessRemotely } from '@sonovavi/db';
 import type { AppContext, Identity, LiveSessions } from '../context.js';
+import { clientAddress, isRemoteClient } from '../network.js';
 import { parseAuthorization } from './http.js';
 import { listSessions } from './sessions.js';
 import { userDataFor } from './userdata.js';
@@ -15,6 +17,7 @@ interface Connection {
   socket: WebSocket;
   token: string;
   identity: Identity;
+  remote: boolean;
   lastSeen: number;
   sessionsTimer?: NodeJS.Timeout;
 }
@@ -101,11 +104,17 @@ export function attachSocket(server: Server, ctx: AppContext): LiveSessions {
     }
   };
 
-  const accept = (socket: WebSocket, token: string, identity: Identity) => {
+  const accept = (
+    socket: WebSocket,
+    token: string,
+    identity: Identity,
+    remote: boolean,
+  ) => {
     const connection: Connection = {
       socket,
       token,
       identity,
+      remote,
       lastSeen: Date.now(),
     };
     connections.add(connection);
@@ -124,16 +133,24 @@ export function attachSocket(server: Server, ctx: AppContext): LiveSessions {
     const url = new URL(request.url ?? '/', 'http://localhost');
     if (!PATHS.test(url.pathname)) return;
     const token = credentials(request, url);
-    const identity = token
-      ? ctx.auth.resolve(token, request.socket.remoteAddress ?? null)
-      : undefined;
+    const ip = clientAddress(
+      request.socket.remoteAddress ?? '',
+      request.headers,
+      ctx.config.TRUST_PROXY,
+    );
+    const identity = token ? ctx.auth.resolve(token, ip || null) : undefined;
     // Schlüssel sind für Anfragen da, nicht zum Fernsteuern von Geräten.
     if (!identity || identity.apiKey) {
       raw.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
       return;
     }
+    const remote = isRemoteClient(ip, request.headers);
+    if (remote && !mayAccessRemotely(identity.user)) {
+      raw.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+      return;
+    }
     wss.handleUpgrade(request, raw, head, (socket) =>
-      accept(socket, token, identity),
+      accept(socket, token, identity, remote),
     );
   };
   server.on('upgrade', upgrade);
@@ -144,7 +161,10 @@ export function attachSocket(server: Server, ctx: AppContext): LiveSessions {
       const identity = ctx.auth.resolve(connection.token, null);
       const silent =
         Date.now() - connection.lastSeen > KEEP_ALIVE_SECONDS * 2000;
-      if (!identity || silent) {
+      // Das Recht auf Zugriff von unterwegs kann inzwischen fehlen.
+      const barred =
+        connection.remote && identity && !mayAccessRemotely(identity.user);
+      if (!identity || silent || barred) {
         connection.socket.terminate();
         drop(connection);
       } else {

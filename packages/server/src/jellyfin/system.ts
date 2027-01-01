@@ -8,6 +8,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { FSK_STEPS, JELLYFIN_API_VERSION } from '@sonovavi/core';
 import { cultures } from '@sonovavi/jellyfin';
 import type { AppContext } from '../context.js';
+import { isRemote } from '../network.js';
 import { identityOf, queryOf } from './http.js';
 
 const MAX_TEST_BYTES = 100_000_000;
@@ -27,14 +28,6 @@ export function publicInfo(
     Id: ctx.serverId,
     StartupWizardCompleted: ctx.store.users.count() > 0,
   };
-}
-
-/** Adressen aus dem eigenen Netz. */
-export function isLocalAddress(ip: string): boolean {
-  const address = ip.replace(/^::ffff:/, '');
-  return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|169\.254\.|::1$|f[cd][0-9a-f]{2}:|fe80:)/i.test(
-    address,
-  );
 }
 
 const COUNTRIES = [
@@ -76,7 +69,7 @@ export function systemRoutes(app: FastifyInstance, ctx: AppContext): void {
     });
   }
   app.get('/System/Endpoint', (request) => {
-    const local = isLocalAddress(request.ip);
+    const local = !isRemote(request);
     return { IsLocal: local, IsInNetwork: local };
   });
 

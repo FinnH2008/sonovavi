@@ -38,7 +38,7 @@ Sonovavi ist das Gegenstück zu [Sonora](https://github.com/FinnH2008/Sonora): S
 
 ## Stand
 
-Sonovavi ist in Version 0.15.0. Bevor du es einrichtest, solltest du wissen:
+Sonovavi ist in Version 0.16.0. Bevor du es einrichtest, solltest du wissen:
 
 - **Es gibt noch kein fertiges Image.** `ghcr.io/finnh2008/sonovavi` entsteht erst durch die CI. Bis dahin baust du selbst, siehe [Schnellstart](#schnellstart).
 - **Die Jellyfin-Schnittstelle** wurde mit der offiziellen Jellyfin-Weboberfläche 12.4 geprüft und gegen den Quelltext von Swiftfin abgeglichen. Auf einem echten Apple TV oder mit anderen Apps wurde sie nicht geprüft. Den Vorspann zeigt Swiftfin nicht, weil es nicht nach Vorfilmen fragt.
@@ -257,11 +257,11 @@ Alle Einstellungen sind Umgebungsvariablen. Die Vorlage mit Erklärungen ist [.e
 | `TMDB_API_KEY`, `OMDB_API_KEY`, `FANART_API_KEY`    | leer                                 | Schlüssel der Dienste                                            |
 | `OPENSUBTITLES_API_KEY`, `…_USERNAME`, `…_PASSWORD` | leer                                 | Schlüssel und Konto für Untertitel                               |
 
-Nur für Docker Compose: `FILME_HOST_PATH`, `SERIEN_HOST_PATH`, `VIDEOS_HOST_PATH` und `SONOVAVI_VERSION`.
+Nur für Docker Compose: `FILME_HOST_PATH`, `SERIEN_HOST_PATH`, `VIDEOS_HOST_PATH`, `SONOVAVI_VERSION`, `COMPOSE_PROFILES` und `SONOVAVI_DOMAIN`.
 
 **Hardware-Umwandlung in Docker:** In der `docker-compose.yml` die Zeilen `devices` und `group_add` aktivieren. Diese Wege sind noch ungeprüft.
 
-**Zugriff von außen:** Sonovavi selbst spricht HTTP. Außerhalb des Heimnetzes gehört ein VPN oder ein Reverse Proxy mit HTTPS davor. Der Proxy muss WebSocket durchlassen, und du setzt `TRUST_PROXY="true"`.
+**Zugriff von außen:** Sonovavi selbst spricht HTTP. Außerhalb des Heimnetzes gehört ein VPN oder ein Reverse Proxy mit HTTPS davor. Der Proxy muss WebSocket durchlassen, und du setzt `TRUST_PROXY="true"`. Wie das mit Caddy oder Tailscale geht, steht in [docs/zugriff-von-aussen.md](./docs/zugriff-von-aussen.md).
 
 ### Chromecast
 

@@ -17,6 +17,7 @@ import {
 } from '@sonovavi/core';
 import {
   bitrateLimit,
+  mayAccessRemotely,
   mayDownload,
   type MediaFile,
   type TrickplayInfo,
@@ -39,7 +40,8 @@ import { videoMime } from '../api/play.js';
 import type { AppContext, HlsSession } from '../context.js';
 import { findPlayable, sourceFile, type Playable } from './data.js';
 import { clientInfo, identityOf, idParam, param, queryOf } from './http.js';
-import type { PlaySource, PlayState } from './state.js';
+import { grantAddress, type PlaySource, type PlayState } from './state.js';
+import { isRemote } from '../network.js';
 import { subtitleFile } from './subtitles.js';
 
 const M3U8 = 'application/vnd.apple.mpegurl';
@@ -86,11 +88,12 @@ export function streamRoutes(
   const streamUser = (request: FastifyRequest, itemId: string): UserRow => {
     if (clientInfo(request).token) return identityOf(ctx, request).user;
     const users = state
-      .granted(request.ip, itemId)
-      .flatMap((id) => ctx.store.users.get(id) ?? []);
+      .granted(grantAddress(request), itemId)
+      .flatMap((id) => ctx.store.users.get(id) ?? [])
+      .filter((u) => !isRemote(request) || mayAccessRemotely(u));
     const user =
       users.find((u) => u.daily_minutes !== null || u.window_from !== null) ??
-      users.find((u) => bitrateLimit(u) !== undefined) ??
+      users.find((u) => bitrateLimit(u, isRemote(request)) !== undefined) ??
       users[0];
     return user ?? identityOf(ctx, request).user;
   };
@@ -105,7 +108,7 @@ export function streamRoutes(
       query.str('mediasourceid'),
       ctx.auth.viewerOf(user),
     );
-    if (!playable.intro) requireWithinLimit(user, file);
+    if (!playable.intro) requireWithinLimit(user, file, isRemote(request));
     if (request.method === 'HEAD') ctx.limits.check(user);
     else ctx.limits.watch(user);
     const wanted = param(request, 'container');
@@ -146,13 +149,14 @@ export function streamRoutes(
         // über /File ab. Ohne Recht geht /File deshalb nur nach PlaybackInfo.
         if (
           !mayDownload(user) &&
-          (attachment || !state.granted(request.ip, playable.item.id).length)
+          (attachment ||
+            !state.granted(grantAddress(request), playable.item.id).length)
         ) {
           throw new ForbiddenError('Herunterladen ist nicht erlaubt.');
         }
         // Wer herunterladen darf, bekommt die Datei ohnehin.
         if (!mayDownload(user) && !playable.intro) {
-          requireWithinLimit(user, file);
+          requireWithinLimit(user, file, isRemote(request));
         }
         if (attachment || request.method === 'HEAD') ctx.limits.check(user);
         else ctx.limits.watch(user);
@@ -189,6 +193,13 @@ export function streamRoutes(
       source.itemId !== idParam(request)
     ) {
       throw new NotFoundError('Diese Wiedergabe ist nicht mehr bekannt.');
+    }
+    // Zu Hause ausgehandelt, unterwegs abgerufen: Dann neu aushandeln.
+    const limit = bitrateLimit(identity.user, isRemote(request));
+    if (limit && (source.limit ?? Infinity) > limit) {
+      throw new ForbiddenError(
+        'Diese Wiedergabe übersteigt die erlaubte Übertragungsrate deines Kontos.',
+      );
     }
     if (!(await findPlayable(ctx, source.itemId, identity.viewer))) {
       throw new NotFoundError();

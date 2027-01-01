@@ -215,6 +215,7 @@ export function createPlayback(
         ...(timeline && { timeline }),
         paused: input.paused,
         method: input.method,
+        remote: input.remote ?? false,
         reasons: input.reasons ?? [],
       };
       const before = timeline && parked.get(partKey(entry));
@@ -242,6 +243,7 @@ export function createPlayback(
       entry.paused = input.paused;
       entry.updatedAt = time;
       entry.method = input.method;
+      entry.remote = input.remote ?? false;
       if (input.reasons) entry.reasons = input.reasons;
     }
     if (input.audioIndex !== undefined) entry.audioIndex = input.audioIndex;
@@ -332,6 +334,7 @@ export function createPlayback(
         paused: entry.paused,
         method: entry.method,
         reasons: entry.reasons,
+        remote: entry.remote,
         ...(entry.audioIndex !== undefined && {
           audioIndex: entry.audioIndex,
         }),

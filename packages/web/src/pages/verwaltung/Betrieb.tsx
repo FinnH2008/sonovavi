@@ -112,7 +112,9 @@ function Vorstellung({ entry }: { entry: NowPlaying }) {
           {entry.paused ? 'Angehalten bei ' : ''}
           {timecode(entry.positionMs)} von {timecode(entry.durationMs)}
         </p>
-        <p className="verwaltung-art">{METHOD[entry.method]}</p>
+        <p className="verwaltung-art">
+          {entry.remote ? 'Unterwegs' : 'Im Heimnetz'} · {METHOD[entry.method]}
+        </p>
         {entry.reasons.length > 0 && (
           <ul className="verwaltung-gruende">
             {entry.reasons.map((reason) => (

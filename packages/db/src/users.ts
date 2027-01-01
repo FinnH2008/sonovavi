@@ -13,9 +13,24 @@ export const mayWatchTogether = (user: UserRow): boolean =>
 export const mayEditPlaylists = (user: UserRow): boolean =>
   user.is_admin === 1 || user.can_playlists === 1;
 
-/** Höchste Übertragungsrate des Kontos; Verwalter haben keine. */
-export const bitrateLimit = (user: UserRow): number | undefined =>
-  user.is_admin === 1 ? undefined : (user.max_bitrate ?? undefined);
+/** Zugriff von unterwegs; Verwalter dürfen immer, damit sie sich nicht aussperren. */
+export const mayAccessRemotely = (user: UserRow): boolean =>
+  user.is_admin === 1 || user.remote_allowed === 1;
+
+/**
+ * Höchste Übertragungsrate des Kontos; Verwalter haben keine. Unterwegs gilt
+ * zusätzlich die eigene Grenze, die kleinere gewinnt.
+ */
+export function bitrateLimit(
+  user: UserRow,
+  remote = false,
+): number | undefined {
+  if (user.is_admin === 1) return undefined;
+  const limits = [user.max_bitrate, remote ? user.remote_bitrate : null].filter(
+    (limit) => limit !== null,
+  );
+  return limits.length ? Math.min(...limits) : undefined;
+}
 
 export function createUserRepo(db: Sqlite) {
   const byId = db.prepare<[string], UserRow>(

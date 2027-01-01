@@ -168,6 +168,8 @@ export interface AuthService {
   /** Löst ein Token auf und aktualisiert „zuletzt gesehen“ höchstens je Minute. */
   resolve(token: string, ip: string | null): Identity | undefined;
   viewerOf(user: UserRow): Viewer;
+  /** Wirft, wenn dieses Konto nicht von unterwegs zugreifen darf. */
+  admit(user: UserRow, request: FastifyRequest): void;
   /** Wirft, wenn ein Schlüssel diese Anfrage nicht stellen darf. */
   checkKey(identity: Identity, request: FastifyRequest): void;
   /** Neuer Schlüssel; gespeichert wird nur sein Hash. */
@@ -335,6 +337,8 @@ export interface ProgressReport {
   reasons?: string[];
   audioIndex?: number;
   subtitleIndex?: number;
+  /** Gemeldet von außerhalb des Heimnetzes. */
+  remote?: boolean;
 }
 
 export interface NowPlayingEntry {
@@ -352,6 +356,7 @@ export interface NowPlayingEntry {
   offsetMs: number;
   paused: boolean;
   method: ProgressReport['method'];
+  remote: boolean;
   reasons: string[];
   audioIndex?: number;
   subtitleIndex?: number;

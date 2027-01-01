@@ -30,6 +30,7 @@ import {
   startDiscovery,
 } from './jellyfin/index.js';
 import { createLogBuffer } from './log.js';
+import { trustHomeProxy } from './network.js';
 import { resolvePaths, serverIdOf } from './paths.js';
 import { createPlayback } from './playback/service.js';
 import { createLibrary } from './scan/scanner.js';
@@ -202,7 +203,7 @@ export async function buildApp(
       output: (line) => void process.stdout.write(line),
     });
   const app = Fastify({
-    trustProxy: config.TRUST_PROXY,
+    trustProxy: config.TRUST_PROXY && trustHomeProxy,
     // Sonst hält ein pausiertes Video das Beenden auf, und Stände gehen verloren.
     forceCloseConnections: true,
     routerOptions: { caseSensitive: false, maxParamLength: 500 },

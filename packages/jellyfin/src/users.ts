@@ -5,7 +5,12 @@ import type {
   UserPolicy,
 } from '@jellyfin/sdk/lib/generated-client/models';
 import { normalizeLanguage } from '@sonovavi/core';
-import { bitrateLimit, mayDownload, type UserRow } from '@sonovavi/db';
+import {
+  bitrateLimit,
+  mayAccessRemotely,
+  mayDownload,
+  type UserRow,
+} from '@sonovavi/db';
 import { isoDate } from './common.js';
 
 const AUTH_PROVIDER =
@@ -88,7 +93,7 @@ export function toUserPolicy(user: UserRow): UserPolicy {
     BlockUnratedItems: [],
     EnableRemoteControlOfOtherUsers: admin,
     EnableSharedDeviceControl: true,
-    EnableRemoteAccess: true,
+    EnableRemoteAccess: mayAccessRemotely(user),
     EnableLiveTvManagement: false,
     EnableLiveTvAccess: false,
     EnableMediaPlayback: true,
@@ -113,7 +118,7 @@ export function toUserPolicy(user: UserRow): UserPolicy {
     EnablePublicSharing: false,
     BlockedMediaFolders: [],
     BlockedChannels: [],
-    RemoteClientBitrateLimit: bitrateLimit(user) ?? 0,
+    RemoteClientBitrateLimit: bitrateLimit(user, true) ?? 0,
     AuthenticationProviderId: AUTH_PROVIDER,
     PasswordResetProviderId: RESET_PROVIDER,
     SyncPlayAccess: 'None',

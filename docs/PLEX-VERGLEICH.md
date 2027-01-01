@@ -1,6 +1,6 @@
 # Plex und Sonovavi im Vergleich
 
-Stand: 1. Januar 2027, Sonovavi 0.15.0.
+Stand: 1. Januar 2027, Sonovavi 0.16.0.
 
 Die Spalte Plex beruht auf Suchergebnissen; die Plex-Seiten selbst ließen sich nicht öffnen. „Pass“ heißt: bei Plex nur mit Plex Pass.
 Die Spalte Sonovavi wurde am Quelltext geprüft.
@@ -27,7 +27,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 - [x] **11. Kinderschutz**: Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto.
 - [x] **12. Umwandlung**: Filme in mehreren Teilen in der Web-App, HEVC als Ausgabe, Dialoge anheben und Lautstärke angleichen, Bandbreitengrenzen.
 - [x] **13. Chromecast** (braucht HTTPS und Googles Baustein).
-- [ ] **14. Zugriff von außen**: Hilfe für HTTPS, Unterscheidung Heimnetz und unterwegs.
+- [x] **14. Zugriff von außen**: Hilfe für HTTPS, Unterscheidung Heimnetz und unterwegs.
 - [ ] **15. Offline** in der Web-App und vorab umgewandelte Fassungen.
 - [ ] **16. Live-TV und Aufnahmen** (braucht Tuner-Hardware zum Testen).
 - [ ] **17. Fotos**.
@@ -77,12 +77,12 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 
 ### Konten, Zugriff und Freigabe
 
-| Funktion                                                                         | Plex       | Sonovavi                      | Schritt |
-| -------------------------------------------------------------------------------- | ---------- | ----------------------------- | ------- |
-| Profile, PIN, Altersgrenze, Rechte je Bibliothek, Geräteliste, Anmelden per Code | ja         | ✅                            |         |
-| Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto                            | teils Pass | ✅                            | 11      |
-| Zwei-Faktor-Anmeldung, Einladungen                                               | ja         | ⬜                            | 18      |
-| Zugriff von außen ohne eigene Einrichtung                                        | Pass       | ⬜ nur VPN oder Reverse Proxy | 14      |
+| Funktion                                                                         | Plex       | Sonovavi               | Schritt |
+| -------------------------------------------------------------------------------- | ---------- | ---------------------- | ------- |
+| Profile, PIN, Altersgrenze, Rechte je Bibliothek, Geräteliste, Anmelden per Code | ja         | ✅                     |         |
+| Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto                            | teils Pass | ✅                     | 11      |
+| Zwei-Faktor-Anmeldung, Einladungen                                               | ja         | ⬜                     | 18      |
+| Zugriff von außen ohne eigene Einrichtung                                        | Pass       | ✅ Anleitung und Caddy | 14      |
 
 ### Entdecken, Startseite und Sammlungen
 
@@ -127,3 +127,4 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 - 2027-01-01, 0.13.0: Schritt 11 fertig (Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto). Offene Lücken: Jellyfin-Bilder und, für 12 Stunden je IP, Jellyfin-Datenströme ohne Anmeldung; laufende Dateiübertragungen werden nicht abgebrochen.
 - 2027-01-01, 0.14.0: Schritt 12 fertig (mehrteilige Filme, HEVC auf Wunsch, Dialoge anheben, Lautstärke angleichen, Bitratengrenze je Konto). Keine automatische Anpassung an die Bandbreite; Hardware-HEVC ungetestet.
 - 2027-01-01, 0.15.0: Schritt 13 gebaut (Chromecast). Braucht https; ohne echtes Gerät ungetestet.
+- 2027-01-01, 0.16.0: Schritt 14 fertig (https-Anleitung, Heimnetz und unterwegs, Rechte je Konto). Mit echter Domain oder Tailscale nicht erprobt.

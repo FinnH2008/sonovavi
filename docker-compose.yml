@@ -77,5 +77,27 @@ services:
       retries: 3
       start_period: 10s
 
+  # Optional: HTTPS mit eigener Domain. Läuft nur mit COMPOSE_PROFILES=https und braucht dann
+  # SONOVAVI_DOMAIN und TRUST_PROXY=true. Anleitung: docs/zugriff-von-aussen.md
+  caddy:
+    image: caddy:2
+    profiles: [https]
+    restart: unless-stopped
+    # Wie Sonovavi im Host-Netz: belegt die Ports 80 und 443 und erreicht den Server über 127.0.0.1.
+    network_mode: host
+    command:
+      - caddy
+      - reverse-proxy
+      - --from
+      - '${SONOVAVI_DOMAIN:-localhost}'
+      - --to
+      - '127.0.0.1:${PORT:-8096}'
+    volumes:
+      # Zertifikate; ohne diesen Speicher würden sie bei jedem Start neu beantragt.
+      - caddy_data:/data
+      - caddy_config:/config
+
 volumes:
   sonovavi_data:
+  caddy_data:
+  caddy_config:

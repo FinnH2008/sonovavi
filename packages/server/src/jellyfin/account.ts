@@ -11,9 +11,10 @@ import {
   NotFoundError,
   ValidationError,
 } from '@sonovavi/core';
-import type { UserRow } from '@sonovavi/db';
+import { mayAccessRemotely, type UserRow } from '@sonovavi/db';
 import { isoDate, subtitleModeFrom, toUser } from '@sonovavi/jellyfin';
 import type { AppContext, QuickConnectRequest } from '../context.js';
+import { isRemote } from '../network.js';
 import {
   bodyOf,
   clientInfo,
@@ -50,6 +51,7 @@ export function accountRoutes(app: FastifyInstance, ctx: AppContext): void {
       'client' | 'deviceName' | 'deviceId' | 'appVersion'
     >,
   ): AuthenticationResult => {
+    ctx.auth.admit(user, request);
     const { token, session } = ctx.auth.createSession({
       userId: user.id,
       kind: 'jellyfin',
@@ -74,10 +76,13 @@ export function accountRoutes(app: FastifyInstance, ctx: AppContext): void {
     };
   };
 
-  app.get('/Users/Public', open, () =>
+  app.get('/Users/Public', open, (request) =>
     ctx.store.users
       .list()
-      .filter((user) => !user.is_hidden)
+      .filter(
+        (user) =>
+          !user.is_hidden && (!isRemote(request) || mayAccessRemotely(user)),
+      )
       .map((user) => toUser(user, ctx.serverId)),
   );
   app.post('/Users/AuthenticateByName', open, async (request) => {

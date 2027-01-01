@@ -64,6 +64,37 @@ export default function KontoDialog({
   );
 }
 
+function Rate({
+  value,
+  onChange,
+}: {
+  value: number | null;
+  onChange: (value: number | null) => void;
+}) {
+  return (
+    <select
+      value={value ?? ''}
+      onChange={(event) => {
+        onChange(Number(event.target.value) || null);
+      }}
+    >
+      <option value="">Ohne Grenze</option>
+      {[
+        ...new Set([
+          ...BITRATES.map((mbit) => mbit * 1_000_000),
+          ...(value ? [value] : []),
+        ]),
+      ]
+        .sort((a, b) => a - b)
+        .map((entry) => (
+          <option key={entry} value={entry}>
+            {(entry / 1_000_000).toLocaleString('de-DE')} Mbit/s
+          </option>
+        ))}
+    </select>
+  );
+}
+
 function Form({
   user,
   libraries,
@@ -98,6 +129,12 @@ function Form({
     user?.canEditPlaylists ?? true,
   );
   const [maxBitrate, setMaxBitrate] = useState(user?.maxBitrate ?? null);
+  const [remoteAllowed, setRemoteAllowed] = useState(
+    user?.remoteAllowed ?? true,
+  );
+  const [remoteBitrate, setRemoteBitrate] = useState(
+    user?.remoteBitrate ?? null,
+  );
   const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState(false);
   const pinWrong = pin !== '' && !/^\d{4,8}$/.test(pin);
@@ -118,6 +155,8 @@ function Form({
         canEditPlaylists,
         hideUnrated,
         maxBitrate,
+        remoteAllowed,
+        remoteBitrate,
         blockedTags: blocked
           .split(',')
           .map((entry) => entry.trim())
@@ -328,27 +367,22 @@ function Form({
             label="Höchste Übertragungsrate"
             hint="Größere Filme werden für dieses Konto verkleinert, auch in Jellyfin-Apps."
           >
-            <select
-              value={maxBitrate ?? ''}
-              onChange={(event) => {
-                setMaxBitrate(Number(event.target.value) || null);
-              }}
-            >
-              <option value="">Ohne Grenze</option>
-              {[
-                ...new Set([
-                  ...BITRATES.map((mbit) => mbit * 1_000_000),
-                  ...(maxBitrate ? [maxBitrate] : []),
-                ]),
-              ]
-                .sort((a, b) => a - b)
-                .map((value) => (
-                  <option key={value} value={value}>
-                    {(value / 1_000_000).toLocaleString('de-DE')} Mbit/s
-                  </option>
-                ))}
-            </select>
+            <Rate value={maxBitrate} onChange={setMaxBitrate} />
           </Field>
+          <Switch
+            label="Darf von unterwegs zugreifen"
+            hint="Außerhalb des Heimnetzes anmelden und schauen."
+            checked={remoteAllowed}
+            onChange={setRemoteAllowed}
+          />
+          {remoteAllowed && (
+            <Field
+              label="Höchste Übertragungsrate unterwegs"
+              hint="Gilt zusätzlich außerhalb des Heimnetzes; die kleinere Grenze zählt."
+            >
+              <Rate value={remoteBitrate} onChange={setRemoteBitrate} />
+            </Field>
+          )}
           <Field
             label="Minuten am Tag"
             hint="Leer heißt ohne Grenze. Gezählt wird nach der Uhr des Servers."

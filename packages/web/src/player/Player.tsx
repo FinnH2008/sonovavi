@@ -1149,7 +1149,7 @@ function Feature({
                 />
                 <QualityMenu
                   ticket={ticket}
-                  limit={user.maxBitrate}
+                  limit={ticket.maxBitrate ?? null}
                   sound={preferences}
                   onSound={(change) => {
                     const startMs = Math.round(position());

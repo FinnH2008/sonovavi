@@ -48,6 +48,8 @@ const fields = z.object({
   canEditPlaylists: z.boolean(),
   // Darunter bleibt für Bild und Ton zusammen zu wenig.
   maxBitrate: intSchema.min(1_000_000).max(200_000_000).nullable(),
+  remoteAllowed: z.boolean(),
+  remoteBitrate: intSchema.min(1_000_000).max(200_000_000).nullable(),
   libraryIds: z.array(idSchema).max(100).nullable(),
   audioLanguage: language,
   subtitleLanguage: language,
@@ -98,6 +100,12 @@ async function toPatch(
     }),
     ...(input.maxBitrate !== undefined && {
       max_bitrate: input.maxBitrate,
+    }),
+    ...(input.remoteAllowed !== undefined && {
+      remote_allowed: input.remoteAllowed ? 1 : 0,
+    }),
+    ...(input.remoteBitrate !== undefined && {
+      remote_bitrate: input.remoteBitrate,
     }),
     ...(input.libraryIds !== undefined && {
       library_ids: input.libraryIds && JSON.stringify(input.libraryIds),

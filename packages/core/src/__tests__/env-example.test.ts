@@ -14,6 +14,8 @@ const COMPOSE_ONLY_KEYS = [
   'SERIEN_HOST_PATH',
   'VIDEOS_HOST_PATH',
   'SONOVAVI_VERSION',
+  'COMPOSE_PROFILES',
+  'SONOVAVI_DOMAIN',
 ];
 
 const assignments = text

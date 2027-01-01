@@ -20,6 +20,7 @@ import { findPlayable, mapContext, sourceFile, toDtos } from './data.js';
 import { bodyOf, identityOf, lowerKeys, param, queryOf } from './http.js';
 import type { PlayState } from './state.js';
 import { timelineOf } from '../playback/parts.js';
+import { isRemote } from '../network.js';
 
 const COMMANDS: readonly GeneralCommandType[] = [
   'MoveUp',
@@ -314,6 +315,7 @@ export function sessionRoutes(
       event,
       positionMs,
       paused: input.ispaused === true,
+      remote: isRemote(request),
       method,
       ...(source && { reasons: source.reasons }),
       ...(audioIndex !== undefined && { audioIndex }),

@@ -109,6 +109,7 @@ function playing(ctx: AppContext): NowPlaying[] {
       paused: entry.paused,
       method: entry.method,
       reasons: entry.reasons,
+      remote: entry.remote,
     };
   });
 }

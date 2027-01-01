@@ -16,6 +16,7 @@ import { createCastSigner } from '../cast/token.js';
 import { partAt, timelineOf, type Timeline } from '../playback/parts.js';
 import { decidePlayback } from '../playback/decision.js';
 import type { AppContext, Identity } from '../context.js';
+import { isRemote } from '../network.js';
 import { preferencesOf } from './account.js';
 import { cardsById, toCards } from './cards.js';
 import { castRoutes, posterOf } from './cast.js';
@@ -123,6 +124,7 @@ async function prepare(
   item: ListedItem,
   request: PlayRequest,
   sessionKey: string,
+  limit: number | undefined,
 ) {
   const found = ctx.playback.resolve(item.id, request.fileId);
   if (!found) throw new NotFoundError('Zu diesem Titel gibt es keine Datei.');
@@ -148,7 +150,7 @@ async function prepare(
     {
       canCopyVideo: ctx.playback.canCopyVideo(file.id),
       hevc: await ctx.playback.hevcOutput(),
-      bitrateLimit: bitrateLimit(identity.user),
+      bitrateLimit: limit,
       dialogBoost: preferences.dialogBoost,
       normalizeVolume: preferences.normalizeVolume,
     },
@@ -328,8 +330,9 @@ export function playRoutes(app: FastifyInstance, ctx: AppContext): void {
     const sessionId = newId();
     // Ein Gerät hält je Datei nur eine Umwandlung offen.
     const key = `${cast ? 'cast' : 'web'}:${identity.session.id}:${item.id}`;
+    const limit = bitrateLimit(identity.user, isRemote(request));
     const { file, timeline, startMs, offsetMs, tracks, decision, hlsId } =
-      await prepare(ctx, identity, item, wish, key);
+      await prepare(ctx, identity, item, wish, key, limit);
     prune();
     tickets.set(sessionId, {
       userId: identity.user.id,
@@ -359,6 +362,7 @@ export function playRoutes(app: FastifyInstance, ctx: AppContext): void {
       }),
       subtitleIndex: tracks.subtitleIndex,
       ...neighbours(ctx, item, identity),
+      ...(limit && { maxBitrate: limit }),
     };
     if (!cast) return playTicket;
 
@@ -424,6 +428,7 @@ export function playRoutes(app: FastifyInstance, ctx: AppContext): void {
       event: event === 'progress' && !ticket.started ? 'start' : event,
       positionMs: input.positionMs,
       paused: input.paused,
+      remote: isRemote(request),
       method: ticket.method,
       reasons: ticket.reasons,
       ...(input.audioIndex !== undefined && { audioIndex: input.audioIndex }),

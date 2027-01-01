@@ -6,6 +6,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { ForbiddenError, NotFoundError } from '@sonovavi/core';
 import { bitrateLimit, type MediaFile, type UserRow } from '@sonovavi/db';
 import type { AppContext } from '../context.js';
+import { isRemote } from '../network.js';
 import { idParam, param, visibleFile } from './http.js';
 import { videoMime } from './play.js';
 
@@ -89,8 +90,12 @@ export const SEGMENT_MIME: Record<string, string> = {
 };
 
 /** Die Originaldatei gibt es nur innerhalb der Grenze des Kontos. */
-export function requireWithinLimit(user: UserRow, file: MediaFile): void {
-  const limit = bitrateLimit(user);
+export function requireWithinLimit(
+  user: UserRow,
+  file: MediaFile,
+  remote: boolean,
+): void {
+  const limit = bitrateLimit(user, remote);
   if (limit && (!file.bitrate || file.bitrate > limit)) {
     throw new ForbiddenError(
       'Diese Datei übersteigt die erlaubte Übertragungsrate deines Kontos.',
@@ -106,7 +111,7 @@ export function streamRoutes(app: FastifyInstance, ctx: AppContext): void {
     handler: (request, reply) => {
       const { user, viewer } = ctx.auth.requireUser(request);
       const { file } = visibleFile(ctx, idParam(request, 'fileId'), viewer);
-      requireWithinLimit(user, file);
+      requireWithinLimit(user, file, isRemote(request));
       if (request.method === 'HEAD') ctx.limits.check(user);
       else ctx.limits.watch(user);
       return sendRanged(request, reply, file.path, videoMime(file.container));

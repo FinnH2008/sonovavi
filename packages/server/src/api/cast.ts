@@ -10,6 +10,7 @@ import { ForbiddenError, NotFoundError, toVtt } from '@sonovavi/core';
 import { readSubtitle } from '@sonovavi/media';
 import type { CastClaims, CastSigner } from '../cast/token.js';
 import type { AppContext } from '../context.js';
+import { isRemote } from '../network.js';
 import { param, visibleFile } from './http.js';
 import { videoMime } from './play.js';
 import { requireWithinLimit, SEGMENT_MIME, sendRanged } from './stream.js';
@@ -65,6 +66,7 @@ export function castRoutes(
     ) {
       throw new ForbiddenError('Diese Adresse gilt nicht mehr.');
     }
+    ctx.auth.admit(user, request);
     const { file, item } = visibleFile(
       ctx,
       claims.fileId,
@@ -96,7 +98,7 @@ export function castRoutes(
     const { ticket, user, file } = admit(request);
     // Wird umgewandelt, gibt es die Originaldatei nicht.
     if (ticket.hlsId) throw new NotFoundError();
-    requireWithinLimit(user, file);
+    requireWithinLimit(user, file, isRemote(request));
     if (request.method === 'HEAD') ctx.limits.check(user);
     else ctx.limits.watch(user);
     return sendRanged(request, reply, file.path, videoMime(file.container));

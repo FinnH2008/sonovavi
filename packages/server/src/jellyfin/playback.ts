@@ -21,7 +21,8 @@ import {
 import type { AppContext } from '../context.js';
 import { findPlayable, trackPreferences } from './data.js';
 import { bodyOf, clientInfo, idParam, queryOf, subjectOf } from './http.js';
-import type { PlayState } from './state.js';
+import { grantAddress, type PlayState } from './state.js';
+import { isRemote } from '../network.js';
 
 interface Wishes {
   maxBitrate?: number;
@@ -131,7 +132,9 @@ export function playbackRoutes(
     const remembered = ctx.store.watching.get(who.user.id, item.id);
     const hevc = await ctx.playback.hevcOutput();
     // Der Vorspann ist kurz und zählt nicht gegen die Grenze.
-    const limit = playable.intro ? undefined : bitrateLimit(who.identity.user);
+    const limit = playable.intro
+      ? undefined
+      : bitrateLimit(who.identity.user, isRemote(request));
 
     const toSource = (file: MediaFile, first: boolean): MediaSourceInfo => {
       const sourceId = sourceIdOf(item.id, file, files);
@@ -181,6 +184,7 @@ export function playbackRoutes(
         userId: who.identity.user.id,
         itemId: item.id,
         reasons: decision.reasons,
+        limit,
         subtitleIndex: decision.subtitleIndex,
         playlistSubtitles: hls?.subtitlesInPlaylist
           ? [...decision.subtitles]
@@ -235,7 +239,7 @@ export function playbackRoutes(
     const sources = candidates.map((file, index) =>
       toSource(file, index === 0),
     );
-    state.grant(request.ip, item.id, who.identity.user.id);
+    state.grant(grantAddress(request), item.id, who.identity.user.id);
     return {
       MediaSources: sources,
       PlaySessionId: playSessionId,
