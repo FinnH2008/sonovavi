@@ -125,6 +125,7 @@ export async function harness(
     imageCache: path.join(data, 'cache'),
     trickplay: path.join(data, 'trickplay'),
     transcodes: path.join(data, 'transcodes'),
+    versions: path.join(data, 'versions'),
     intro: path.join(data, 'intro'),
     web: path.join(data, 'web'),
   };

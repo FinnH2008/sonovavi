@@ -19,6 +19,7 @@ import type { AppContext, Identity, NowPlayingEntry } from '../context.js';
 import { findPlayable, mapContext, sourceFile, toDtos } from './data.js';
 import { bodyOf, identityOf, lowerKeys, param, queryOf } from './http.js';
 import type { PlayState } from './state.js';
+import { sourceAudioIndex, sourceFileId } from './versions.js';
 import { timelineOf } from '../playback/parts.js';
 import { isRemote } from '../network.js';
 
@@ -273,7 +274,7 @@ export function sessionRoutes(
     // Der Vorspann hinterlässt keine Spuren.
     if (playable.intro) return;
     const sourceId = normalizeId(String(input.mediasourceid ?? ''));
-    const file = sourceFile(playable, sourceId || undefined);
+    const file = sourceFile(playable, sourceFileId(ctx, sourceId) || undefined);
     if (!file) throw new NotFoundError();
     const playSessionId =
       String(input.playsessionid ?? '') ||
@@ -305,7 +306,13 @@ export function sessionRoutes(
           : 'direct';
     const track = (value: unknown) =>
       typeof value === 'number' ? value : undefined;
-    const audioIndex = track(input.audiostreamindex);
+    const reported = track(input.audiostreamindex);
+    // Fassungen zählen ihre Tonspuren anders; gemerkt wird die der Quelle.
+    const version = ctx.versions.get(sourceId);
+    const audioIndex =
+      version && reported !== undefined
+        ? sourceAudioIndex(version, reported)
+        : reported;
     const subtitleIndex = track(input.subtitlestreamindex);
     ctx.playback.report({
       identity,

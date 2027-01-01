@@ -30,6 +30,7 @@ import { streamRoutes } from './stream.js';
 import { taskRoutes } from './tasks.js';
 import { transferRoutes } from './transfer.js';
 import { userRoutes } from './users.js';
+import { versionRoutes } from './versions.js';
 
 export function registerApi(app: FastifyInstance, ctx: AppContext): void {
   for (const register of [
@@ -61,6 +62,7 @@ export function registerApi(app: FastifyInstance, ctx: AppContext): void {
     mediaRoutes,
     userRoutes,
     providerRoutes,
+    versionRoutes,
   ]) {
     register(app, ctx);
   }

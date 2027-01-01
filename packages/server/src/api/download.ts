@@ -9,7 +9,14 @@ import {
 } from '@sonovavi/core';
 import { mayDownload, type ListedItem, type MediaFile } from '@sonovavi/db';
 import type { AppContext } from '../context.js';
-import { idParam, intSchema, parse, visibleFile, visibleItem } from './http.js';
+import {
+  idParam,
+  idSchema,
+  intSchema,
+  parse,
+  visibleFile,
+  visibleItem,
+} from './http.js';
 import { videoMime } from './play.js';
 import { toApiFile } from './present.js';
 import { contentDisposition, sendRanged } from './stream.js';
@@ -27,6 +34,18 @@ const externalSubtitles = (file: MediaFile) =>
   file.streams.filter(
     (stream) => stream.type === 'subtitle' && stream.externalPath,
   );
+
+/** MP4 mit H.264 und AAC spielt jeder Browser ohne Hilfe. */
+function playsOffline(file: MediaFile): boolean {
+  const video = file.streams.find((stream) => stream.type === 'video');
+  const audio = file.streams.find((stream) => stream.type === 'audio');
+  return Boolean(
+    file.container === 'mp4' &&
+    video?.codec === 'h264' &&
+    (video.bitDepth ?? 8) <= 8 &&
+    (!audio || audio.codec === 'aac' || audio.codec === 'mp3'),
+  );
+}
 
 /** Heißt wie das Video, damit Player den Untertitel dazu finden. */
 function subtitleName(file: MediaFile, index: number, source: string) {
@@ -53,27 +72,50 @@ function toEntry(
     id: item.id,
     title: item.title,
     ...(item.number !== null && { number: item.number }),
-    files: files.map((file) => {
+    files: files.flatMap((file) => {
       const api = toApiFile(file);
       const url = `/api/download/${file.id}`;
-      return {
+      const part = file.part === null ? undefined : `Teil ${String(file.part)}`;
+      const shared = {
         id: file.id,
-        label: [
-          api.label,
-          file.part === null ? undefined : `Teil ${String(file.part)}`,
-          file.container.split(',')[0]?.toUpperCase(),
-        ]
-          .filter(Boolean)
-          .join(' · '),
-        size: file.size,
-        url,
+        durationMs: file.durationMs,
         subtitles: externalSubtitles(file).map((stream) => ({
           label:
             api.subtitles.find((track) => track.index === stream.index)
               ?.label ?? 'Untertitel',
           url: `${url}?subtitle=${String(stream.index)}`,
         })),
+        tracks: api.subtitles.flatMap((track) =>
+          track.url
+            ? [
+                {
+                  label: track.label,
+                  ...(track.language && { language: track.language }),
+                  url: track.url,
+                },
+              ]
+            : [],
+        ),
       };
+      const original = {
+        ...shared,
+        label: [api.label, part, file.container.split(',')[0]?.toUpperCase()]
+          .filter(Boolean)
+          .join(' · '),
+        size: file.size,
+        url,
+        playable: playsOffline(file),
+      };
+      const versions = ctx.versions.ready(file).map((version) => ({
+        ...shared,
+        label: [version.profile, part, 'vorab umgewandelt', 'MP4']
+          .filter(Boolean)
+          .join(' · '),
+        size: version.size,
+        url: `${url}?version=${version.id}`,
+        playable: true,
+      }));
+      return [original, ...versions];
     }),
   };
 }
@@ -101,7 +143,11 @@ export function downloadRoutes(app: FastifyInstance, ctx: AppContext): void {
     } else if (!LOADABLE.includes(item.type)) {
       throw new NotFoundError();
     }
+    const { user } = ctx.auth.requireUser(request);
     return {
+      offline:
+        user.is_admin === 1 ||
+        (user.daily_minutes === null && user.window_from === null),
       entries: items
         .map((entry) => toEntry(ctx, entry))
         .filter((entry) => entry.files.length > 0),
@@ -120,7 +166,21 @@ export function downloadRoutes(app: FastifyInstance, ctx: AppContext): void {
         viewer,
       );
       if (!LOADABLE.includes(item.type)) throw new NotFoundError();
-      const { subtitle } = request.query as { subtitle?: unknown };
+      const { subtitle, version } = request.query as {
+        subtitle?: unknown;
+        version?: unknown;
+      };
+      if (version !== undefined) {
+        const id = parse(idSchema, version);
+        const found = ctx.versions.ready(file).find((entry) => entry.id === id);
+        if (!found) throw new NotFoundError('Diese Fassung gibt es nicht.');
+        const name = path.basename(file.path, path.extname(file.path));
+        reply.header(
+          'content-disposition',
+          contentDisposition(`${name} [${found.profile}].mp4`),
+        );
+        return sendRanged(request, reply, found.path, 'video/mp4');
+      }
       if (subtitle === undefined) {
         reply.header(
           'content-disposition',

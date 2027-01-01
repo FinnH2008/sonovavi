@@ -1,6 +1,6 @@
 # Plex und Sonovavi im Vergleich
 
-Stand: 1. Januar 2027, Sonovavi 0.16.0.
+Stand: 1. Januar 2027, Sonovavi 0.17.0.
 
 Die Spalte Plex beruht auf Suchergebnissen; die Plex-Seiten selbst ließen sich nicht öffnen. „Pass“ heißt: bei Plex nur mit Plex Pass.
 Die Spalte Sonovavi wurde am Quelltext geprüft.
@@ -28,7 +28,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 - [x] **12. Umwandlung**: Filme in mehreren Teilen in der Web-App, HEVC als Ausgabe, Dialoge anheben und Lautstärke angleichen, Bandbreitengrenzen.
 - [x] **13. Chromecast** (braucht HTTPS und Googles Baustein).
 - [x] **14. Zugriff von außen**: Hilfe für HTTPS, Unterscheidung Heimnetz und unterwegs.
-- [ ] **15. Offline** in der Web-App und vorab umgewandelte Fassungen.
+- [x] **15. Offline** in der Web-App und vorab umgewandelte Fassungen.
 - [ ] **16. Live-TV und Aufnahmen** (braucht Tuner-Hardware zum Testen).
 - [ ] **17. Fotos**.
 - [ ] **18. Rest**: Nutzerrezensionen, Trailer aus dem Netz und Serienmelodien, Zwei-Faktor-Anmeldung, Einladungen.
@@ -98,16 +98,16 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 
 ### Betrieb und Extras
 
-| Funktion                                               | Plex                | Sonovavi                                    | Schritt |
-| ------------------------------------------------------ | ------------------- | ------------------------------------------- | ------- |
-| Aktive Wiedergaben sehen                               | ja                  | ✅                                          |         |
-| Medien verwalten: Doppelte, Massenbearbeitung, Löschen | ja                  | ✅                                          | 3       |
-| Verlauf, Statistik, Wiedergabe beenden                 | Pass                | ✅                                          | 5       |
-| Automatische Sicherung, Aufgabenplanung                | ja                  | ✅                                          | 8       |
-| Webhooks, API-Zugriff für Werkzeuge                    | ja (Webhooks: Pass) | ✅                                          | 9       |
-| Downloads                                              | Pass                | ✅ Web-App und Jellyfin-Apps; offline folgt | 4, 15   |
-| Live-TV und Aufnahmen                                  | Pass                | ⬜                                          | 16      |
-| Fotos                                                  | ja                  | ⬜                                          | 17      |
+| Funktion                                               | Plex                | Sonovavi                  | Schritt |
+| ------------------------------------------------------ | ------------------- | ------------------------- | ------- |
+| Aktive Wiedergaben sehen                               | ja                  | ✅                        |         |
+| Medien verwalten: Doppelte, Massenbearbeitung, Löschen | ja                  | ✅                        | 3       |
+| Verlauf, Statistik, Wiedergabe beenden                 | Pass                | ✅                        | 5       |
+| Automatische Sicherung, Aufgabenplanung                | ja                  | ✅                        | 8       |
+| Webhooks, API-Zugriff für Werkzeuge                    | ja (Webhooks: Pass) | ✅                        | 9       |
+| Downloads                                              | Pass                | ✅ offline nur über https | 4, 15   |
+| Live-TV und Aufnahmen                                  | Pass                | ⬜                        | 16      |
+| Fotos                                                  | ja                  | ⬜                        | 17      |
 
 ## Protokoll
 
@@ -128,3 +128,4 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 - 2027-01-01, 0.14.0: Schritt 12 fertig (mehrteilige Filme, HEVC auf Wunsch, Dialoge anheben, Lautstärke angleichen, Bitratengrenze je Konto). Keine automatische Anpassung an die Bandbreite; Hardware-HEVC ungetestet.
 - 2027-01-01, 0.15.0: Schritt 13 gebaut (Chromecast). Braucht https; ohne echtes Gerät ungetestet.
 - 2027-01-01, 0.16.0: Schritt 14 fertig (https-Anleitung, Heimnetz und unterwegs, Rechte je Konto). Mit echter Domain oder Tailscale nicht erprobt.
+- 2027-01-01, 0.17.0: Schritt 15 fertig (vorab umgewandelte Fassungen, Offline-Schauen). Offline nur über https und nur in Chrome ohne Bildschirm geprüft.

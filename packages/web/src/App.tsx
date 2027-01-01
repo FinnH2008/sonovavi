@@ -8,6 +8,14 @@ import {
 } from 'react';
 import { Intro, introDue, markIntroSeen } from './intro/Intro.js';
 import { startFocusEngine } from './lib/focus.js';
+import {
+  clearOffline,
+  offlineLibrary,
+  offlineSupported,
+  refreshShell,
+  syncProgress,
+  useOffline,
+} from './lib/offline.js';
 import { goBack, matchPath, navigate, useLocation } from './lib/router.js';
 import {
   useAppState,
@@ -29,6 +37,7 @@ const page = (
 const Player = page(() => import('./player/Player.js'));
 const Welcome = lazy(() => import('./pages/Anmelden.js'));
 const Setup = lazy(() => import('./pages/Einrichten.js'));
+const Offline = lazy(() => import('./pages/Offline.js'));
 
 /** Teile hinter dem Doppelpunkt kommen als Eigenschaft in der Seite an. */
 const ROUTES: [
@@ -52,6 +61,7 @@ const ROUTES: [
   ['/person/:id', page(() => import('./pages/Person.js'))],
   ['/verbindung', page(() => import('./pages/Verbindung.js'))],
   ['/verbinden', page(() => import('./pages/Verbinden.js'))],
+  ['/offline', page(() => import('./pages/Offline.js'))],
   ['/saal', page(() => import('./pages/Saal.js'))],
   ['/saal/:code', page(() => import('./pages/Saal.js'))],
   ['/einstellungen/*', page(() => import('./pages/Einstellungen.js'))],
@@ -69,6 +79,8 @@ export function App() {
   const preferences = usePreferences();
   const user = state?.user ?? null;
   useLiveUpdates(Boolean(user));
+  useOfflineCare(state === undefined ? undefined : (user?.id ?? null));
+  const saved = useOffline().library?.entries.length ?? 0;
 
   useEffect(
     () =>
@@ -104,6 +116,19 @@ export function App() {
     );
   }, [state, intro, preferences.introOnStart, path]);
 
+  if (error && saved > 0 && offlineSupported())
+    return (
+      <>
+        <Suspense fallback={null}>
+          <Offline
+            onReconnect={() => {
+              void refetch();
+            }}
+          />
+        </Suspense>
+        <Toasts />
+      </>
+    );
   if (error)
     return (
       <Empty
@@ -148,6 +173,35 @@ export function App() {
       <Toasts />
     </>
   );
+}
+
+/**
+ * Gespeichertes gehört genau einem Konto. Weiß der Server, dass ein anderes
+ * oder keines angemeldet ist, verschwindet es; sonst wird nachgemeldet.
+ */
+function useOfflineCare(userId: string | null | undefined) {
+  useEffect(() => {
+    // Ohne Antwort des Servers bleibt alles, wie es ist.
+    if (userId === undefined) return;
+    const owner = offlineLibrary()?.userId;
+    if (!owner) return;
+    if (owner !== userId) {
+      void clearOffline();
+      return;
+    }
+    const sync = () => {
+      void syncProgress(owner);
+    };
+    sync();
+    if (offlineSupported()) {
+      // So kommt eine neue Version auch in den Speicher fürs Offline-Schauen.
+      refreshShell().catch(() => undefined);
+    }
+    window.addEventListener('online', sync);
+    return () => {
+      window.removeEventListener('online', sync);
+    };
+  }, [userId]);
 }
 
 function Routes({ path }: { path: string }) {

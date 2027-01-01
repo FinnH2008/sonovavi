@@ -16,6 +16,7 @@ import { createCastSigner } from '../cast/token.js';
 import { partAt, timelineOf, type Timeline } from '../playback/parts.js';
 import { decidePlayback } from '../playback/decision.js';
 import type { AppContext, Identity } from '../context.js';
+import { pickForWeb } from '../versions/select.js';
 import { isRemote } from '../network.js';
 import { preferencesOf } from './account.js';
 import { cardsById, toCards } from './cards.js';
@@ -125,6 +126,7 @@ async function prepare(
   request: PlayRequest,
   sessionKey: string,
   limit: number | undefined,
+  useVersions: boolean,
 ) {
   const found = ctx.playback.resolve(item.id, request.fileId);
   if (!found) throw new NotFoundError('Zu diesem Titel gibt es keine Datei.');
@@ -143,7 +145,7 @@ async function prepare(
     requested: request,
     fallbackLanguage: ctx.config.METADATA_LANGUAGE,
   });
-  const decision = decidePlayback(
+  let decision = decidePlayback(
     file,
     file.streams,
     { ...request, ...tracks },
@@ -155,6 +157,26 @@ async function prepare(
       normalizeVolume: preferences.normalizeVolume,
     },
   );
+  // Eine vorab umgewandelte Fassung erspart das Umrechnen beim Zuschauen.
+  const version =
+    useVersions && decision.method === 'transcode'
+      ? pickForWeb(ctx.versions.ready(file), request, {
+          audioIndex: tracks.audioIndex,
+          bitrateLimit: limit,
+          needsLive:
+            preferences.dialogBoost ||
+            preferences.normalizeVolume ||
+            decision.plan?.video.burnSubtitleIndex !== undefined,
+        })
+      : undefined;
+  if (version) {
+    decision = {
+      method: 'direct',
+      reasons: [
+        `Eine vorab umgewandelte Fassung (${version.profile}) läuft ohne Umrechnen.`,
+      ],
+    };
+  }
   const hls = decision.plan
     ? await ctx.playback.openHls(sessionKey, decision.plan)
     : undefined;
@@ -166,6 +188,7 @@ async function prepare(
     tracks,
     decision,
     hlsId: hls?.id,
+    version,
   };
 }
 
@@ -331,8 +354,16 @@ export function playRoutes(app: FastifyInstance, ctx: AppContext): void {
     // Ein Gerät hält je Datei nur eine Umwandlung offen.
     const key = `${cast ? 'cast' : 'web'}:${identity.session.id}:${item.id}`;
     const limit = bitrateLimit(identity.user, isRemote(request));
-    const { file, timeline, startMs, offsetMs, tracks, decision, hlsId } =
-      await prepare(ctx, identity, item, wish, key, limit);
+    const {
+      file,
+      timeline,
+      startMs,
+      offsetMs,
+      tracks,
+      decision,
+      hlsId,
+      version,
+    } = await prepare(ctx, identity, item, wish, key, limit, !cast);
     prune();
     tickets.set(sessionId, {
       userId: identity.user.id,
@@ -353,9 +384,16 @@ export function playRoutes(app: FastifyInstance, ctx: AppContext): void {
       ...describe(ctx, item, file, timeline, offsetMs),
       method: decision.method,
       reasons: decision.reasons,
-      url: hlsId ? `/api/hls/${hlsId}/index.m3u8` : `/api/stream/${file.id}`,
+      url: hlsId
+        ? `/api/hls/${hlsId}/index.m3u8`
+        : version
+          ? `/api/versions/${version.id}/stream`
+          : `/api/stream/${file.id}`,
       isHls: hlsId !== undefined,
-      mime: hlsId ? 'application/vnd.apple.mpegurl' : videoMime(file.container),
+      mime: hlsId
+        ? 'application/vnd.apple.mpegurl'
+        : videoMime(version ? 'mp4' : file.container),
+      ...(version && { version: version.profile }),
       startMs,
       ...(tracks.audioIndex !== undefined && {
         audioIndex: tracks.audioIndex,

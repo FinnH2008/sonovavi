@@ -19,6 +19,7 @@ import {
   type SubtitleDelivery,
 } from '@sonovavi/jellyfin';
 import type { AppContext } from '../context.js';
+import { sourceAudioIndex, versionForApp } from './versions.js';
 import { findPlayable, trackPreferences } from './data.js';
 import { bodyOf, clientInfo, idParam, queryOf, subjectOf } from './http.js';
 import { grantAddress, type PlayState } from './state.js';
@@ -121,9 +122,18 @@ export function playbackRoutes(
     ctx.limits.check(who.identity.user);
     const { item, files } = playable;
     const wishes = wishesOf(request);
+    // Wer eine Fassung nennt, meint ihre Quelle und zählt ihre Spuren.
+    const named = wishes.sourceId
+      ? ctx.versions.get(wishes.sourceId)
+      : undefined;
+    if (named && wishes.audioIndex !== undefined) {
+      wishes.audioIndex = sourceAudioIndex(named, wishes.audioIndex);
+    }
     const candidates = wishes.sourceId
-      ? files.filter(
-          (file) => sourceIdOf(item.id, file, files) === wishes.sourceId,
+      ? files.filter((file) =>
+          named
+            ? file.id === named.file_id
+            : sourceIdOf(item.id, file, files) === wishes.sourceId,
         )
       : sourceFiles(files);
     const playSessionId = newId();
@@ -156,7 +166,7 @@ export function playbackRoutes(
       const audio = selectAudio(file, audioIndex);
       // Unkomprimierter Ton würde die Grenze allein sprengen.
       const heavyAudio = limit && (audio?.bitrate ?? Infinity) > 640_000;
-      const decision = decideStream(file, wishes.profile, {
+      const options = {
         ...(audioIndex !== undefined && { audioIndex }),
         subtitleIndex,
         ...(maxBitrate && { maxBitrate }),
@@ -167,20 +177,33 @@ export function playbackRoutes(
         allowVideoStreamCopy: wishes.allowVideoStreamCopy,
         allowAudioStreamCopy: wishes.allowAudioStreamCopy && !heavyAudio,
         canCopyVideo: ctx.playback.canCopyVideo(file.id),
-      });
+      };
+      let decision = decideStream(file, wishes.profile, options);
+      // Statt beim Zuschauen umzurechnen, läuft die passende Fassung.
+      const ready =
+        !decision.directPlay && !playable.intro && wishes.enableDirectPlay
+          ? versionForApp(ctx, file, wishes.profile, options)
+          : undefined;
+      let shown = file;
+      let id = sourceId;
+      if (ready) {
+        decision = ready.decision;
+        shown = ready.file;
+        id = ready.version.id;
+      }
       const deliveries = new Map<number, SubtitleDelivery>(
         [...decision.subtitles].map(([index, plan]) => [
           index,
           {
             method: plan.method,
             ...(plan.format && {
-              url: `/Videos/${item.id}/${sourceId}/Subtitles/${index}/0/Stream.${plan.format}?api_key=${token}`,
+              url: `/Videos/${item.id}/${id}/Subtitles/${index}/0/Stream.${plan.format}?api_key=${token}`,
             }),
           },
         ]),
       );
       const { hls } = decision;
-      state.remember(playSessionId, sourceId, {
+      state.remember(playSessionId, id, {
         userId: who.identity.user.id,
         itemId: item.id,
         reasons: decision.reasons,
@@ -204,8 +227,8 @@ export function playbackRoutes(
         }),
       });
       return {
-        ...toMediaSource(file, {
-          id: sourceId,
+        ...toMediaSource(shown, {
+          id,
           defaults: {
             ...(decision.audioIndex !== undefined && {
               audio: decision.audioIndex,
@@ -224,7 +247,7 @@ export function playbackRoutes(
         ...(hls && {
           TranscodingUrl: transcodingUrl({
             itemId: item.id,
-            sourceId,
+            sourceId: id,
             playSessionId,
             deviceId: info.deviceId,
             token,

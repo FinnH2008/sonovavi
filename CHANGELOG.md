@@ -6,6 +6,13 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.17.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **Vorab umgewandelte Fassungen** (720p, 1080p) unter Verwaltung → Vorab und im Titelmenü, im Datenordner.
+- **Offline schauen** in der Web-App (nur über https).
+
 ## [0.16.0] - 2027-01-01
 
 ### Hinzugefügt

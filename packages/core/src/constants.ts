@@ -1,6 +1,6 @@
 /** Der Name steht nur hier. `APP_NAME` in der Umgebung überschreibt ihn. */
 export const DEFAULT_APP_NAME = 'Sonovavi';
-export const APP_VERSION = '0.16.0';
+export const APP_VERSION = '0.17.0';
 
 /**
  * Fassung der Jellyfin-API, die der Server nach außen meldet. Swiftfin
@@ -73,3 +73,12 @@ export const METADATA_LANGUAGES = [
   'ko',
   'zh',
 ] as const;
+
+/** Güten für vorab umgewandelte Fassungen (H.264 mit AAC in MP4). */
+export const VERSION_PROFILES = {
+  '1080p': { height: 1080, videoBitrate: 6_000_000 },
+  '720p': { height: 720, videoBitrate: 3_000_000 },
+} as const;
+
+export type VersionProfileId = keyof typeof VERSION_PROFILES;
+export type VersionStatus = 'queued' | 'running' | 'done' | 'failed';

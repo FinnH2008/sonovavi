@@ -43,6 +43,7 @@ import { clientInfo, identityOf, idParam, param, queryOf } from './http.js';
 import { grantAddress, type PlaySource, type PlayState } from './state.js';
 import { isRemote } from '../network.js';
 import { subtitleFile } from './subtitles.js';
+import { sourceFileId } from './versions.js';
 
 const M3U8 = 'application/vnd.apple.mpegurl';
 const SEGMENT_TYPES: Record<string, string> = {
@@ -75,7 +76,9 @@ export function streamRoutes(
       playable &&
       sourceFile(
         playable,
-        sourceId ? normalizeId(sourceId) || undefined : undefined,
+        sourceId
+          ? sourceFileId(ctx, normalizeId(sourceId)) || undefined
+          : undefined,
       );
     if (!playable || !file) throw new NotFoundError();
     return { playable, file };
@@ -108,9 +111,22 @@ export function streamRoutes(
       query.str('mediasourceid'),
       ctx.auth.viewerOf(user),
     );
-    if (!playable.intro) requireWithinLimit(user, file, isRemote(request));
+    const asked = ctx.versions.get(
+      normalizeId(query.str('mediasourceid') ?? ''),
+    );
+    const version = asked?.file_id === file.id ? asked : undefined;
+    if (!playable.intro) {
+      requireWithinLimit(
+        user,
+        version ? { ...file, bitrate: version.info.bitrate } : file,
+        isRemote(request),
+      );
+    }
     if (request.method === 'HEAD') ctx.limits.check(user);
     else ctx.limits.watch(user);
+    if (version) {
+      return sendRanged(request, reply, version.path, 'video/mp4');
+    }
     const wanted = param(request, 'container');
     if (
       query.bool('static') !== true &&

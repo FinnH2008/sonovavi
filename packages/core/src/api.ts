@@ -10,6 +10,7 @@ import type {
   SegmentKind,
   SegmentSource,
 } from './domain.js';
+import type { VersionProfileId, VersionStatus } from './constants.js';
 
 /**
  * Vertrag zwischen Server (`/api/*`) und Web-App. Zeiten sind Millisekunden,
@@ -323,6 +324,8 @@ export interface ApiFile {
 
 /** GET /api/items/:id/downloads: alles, was sich zu einem Titel laden lässt. */
 export interface ApiDownloads {
+  /** Nein bei Konten mit Zeitgrenzen: Ohne Server ließen sie sich nicht halten. */
+  offline: boolean;
   /** Ein Film oder Video, bei Staffeln je Folge ein Eintrag. */
   entries: {
     id: string;
@@ -334,8 +337,41 @@ export interface ApiDownloads {
       size: number;
       url: string;
       subtitles: { label: string; url: string }[];
+      durationMs: number;
+      /** Spielt der Browser ohne den Server ab (MP4 mit H.264 und AAC). */
+      playable: boolean;
+      /** Textuntertitel als WebVTT, für die Wiedergabe ohne Server. */
+      tracks: { label: string; language?: string; url: string }[];
     }[];
   }[];
+}
+
+/** Eine vorab umgewandelte Fassung in der Verwaltung. */
+export interface ApiVersion {
+  id: string;
+  itemId: string;
+  title: string;
+  profile: VersionProfileId;
+  status: VersionStatus;
+  /** 0 bis 1. */
+  progress: number;
+  /** Belegter Platz; solange sie entsteht, die Schätzung. */
+  size: number;
+  error?: string;
+}
+
+/** GET /api/admin/versions */
+export interface ApiVersions {
+  versions: ApiVersion[];
+  usedBytes: number;
+  freeBytes: number;
+}
+
+/** POST /api/admin/versions */
+export interface ApiVersionsQueued {
+  queued: number;
+  /** Schon vorhanden, schon passend oder nicht lesbar. */
+  skipped: number;
 }
 
 export interface ApiSegment {
@@ -483,6 +519,8 @@ export interface PlayTicket {
   next?: CardItem;
   /** Grenze, die hier und jetzt für das Konto gilt. */
   maxBitrate?: number;
+  /** Es läuft eine vorab umgewandelte Fassung. */
+  version?: VersionProfileId;
 }
 
 /** POST /api/play/session/:id/progress und …/stop */

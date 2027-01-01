@@ -773,3 +773,34 @@
 .protokoll code {
   overflow-wrap: anywhere;
 }
+
+.vorab-neu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.vorab-liste {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+}
+.vorab-liste li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.vorab-liste li > div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.vorab-liste small {
+  color: var(--text-2);
+}
+.vorab-liste progress {
+  width: 100%;
+  accent-color: var(--akzent);
+}

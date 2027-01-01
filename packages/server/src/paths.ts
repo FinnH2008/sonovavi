@@ -18,6 +18,7 @@ export function resolvePaths(config: AppConfig): DataPaths {
     imageCache: data('cache'),
     trickplay: data('trickplay'),
     transcodes: data('transcodes'),
+    versions: data('versions'),
     intro: existsSync(built)
       ? built
       : path.join(WEB_PACKAGE, 'public', 'intro'),

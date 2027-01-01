@@ -339,8 +339,8 @@ export async function seekPreroll(
     : 0.001;
 }
 
-function videoChain(
-  input: HlsArgsInput,
+export function videoChain(
+  input: Pick<HlsArgsInput, 'input' | 'encoder'>,
   video: VideoEncoding,
   seconds: number,
 ): { args: string[]; map: string } {
@@ -384,7 +384,10 @@ function videoChain(
   };
 }
 
-function videoEncoderArgs(input: HlsArgsInput, video: VideoEncoding): string[] {
+export function videoEncoderArgs(
+  input: Pick<HlsArgsInput, 'encoder'>,
+  video: VideoEncoding,
+): string[] {
   const { height } = outputSize(video.stream, video.maxHeight);
   const bitrate = video.bitrate ?? defaultVideoBitrate(height);
   const rate = ['-maxrate', String(bitrate), '-bufsize', String(bitrate * 2)];
@@ -508,7 +511,7 @@ function audioFilters(
   return filters;
 }
 
-function audioArgs(audio: AudioArgs): string[] {
+export function audioArgs(audio: AudioArgs): string[] {
   if (audio.mode === 'copy') return ['-c:a', 'copy'];
   const codec = audio.codec ?? 'aac';
   const source = audio.stream.channels ?? 2;

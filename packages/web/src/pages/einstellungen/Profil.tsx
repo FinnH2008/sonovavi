@@ -1,6 +1,7 @@
 import type { ApiProfile } from '@sonovavi/core/browser';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
+import { clearOffline, syncProgress } from '../../lib/offline.js';
 import { api } from '../../lib/api.js';
 import { navigate } from '../../lib/router.js';
 import { useUser } from '../../lib/session.js';
@@ -36,6 +37,9 @@ export function Profil() {
 
   const logout = async () => {
     try {
+      // Erst nachmelden, dann räumen: Nach dem Abmelden ginge beides nicht.
+      await syncProgress(user.id);
+      await clearOffline();
       await api.post('/auth/logout');
       navigate('/', { replace: true, instant: true });
       await reload();

@@ -32,6 +32,8 @@ export function useAppState() {
     queryKey: keys.state,
     queryFn: () => api.get<AppState>('/state'),
     staleTime: 5 * 60_000,
+    // Auch ohne Netz fragen: Erst die Absage führt zum Gespeicherten.
+    networkMode: 'always',
   });
 }
 

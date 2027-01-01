@@ -27,7 +27,11 @@ export function run(
     const child: ChildProcess = spawn(command, args, {
       stdio: ['ignore', 'pipe', 'pipe'],
       shell: false,
-      ...(options.signal && { signal: options.signal }),
+      // Abbrechen heißt sofort: ffmpeg soll nichts mehr zu Ende schreiben.
+      ...(options.signal && {
+        signal: options.signal,
+        killSignal: 'SIGKILL',
+      }),
     });
     if (options.background && child.pid) {
       try {

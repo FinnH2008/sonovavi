@@ -1529,11 +1529,13 @@ function QualityMenu({
       },
     })),
   ];
-  const how = {
-    direct: 'Läuft unverändert vom Server.',
-    remux: 'Neu verpackt, Bild unverändert.',
-    transcode: 'Wird für diesen Browser umgerechnet.',
-  }[ticket.method];
+  const how = ticket.version
+    ? ''
+    : {
+        direct: 'Läuft unverändert vom Server.',
+        remux: 'Neu verpackt, Bild unverändert.',
+        transcode: 'Wird für diesen Browser umgerechnet.',
+      }[ticket.method];
   return (
     <Menu
       label="Güte und Tempo"
@@ -1546,7 +1548,7 @@ function QualityMenu({
           data-groesse="small"
           data-nur-zeichen=""
           aria-label="Güte und Tempo"
-          title={[how, ...ticket.reasons].join(' ')}
+          title={[how, ...ticket.reasons].filter(Boolean).join(' ')}
           {...props}
         >
           <Icon name="speed" size={22} />

@@ -40,6 +40,7 @@ export async function setup(
       imageCache: '',
       trickplay: '',
       transcodes,
+      versions: path.join(dir, 'versions'),
       intro: '',
       web: '',
     },

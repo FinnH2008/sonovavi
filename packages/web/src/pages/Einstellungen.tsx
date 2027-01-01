@@ -1,4 +1,5 @@
 import { motion } from 'motion/react';
+import { useOffline } from '../lib/offline.js';
 import { useUser } from '../lib/session.js';
 import { Link } from '../lib/router.js';
 import { Page } from '../shell/Shell.js';
@@ -22,12 +23,18 @@ const AREAS = [
 
 export default function Einstellungen({ rest }: { rest: string }) {
   const user = useUser();
+  const offline = useOffline().library?.entries.length ?? 0;
   const area = AREAS.find((entry) => entry.id === rest) ?? AREAS[0];
   return (
     <Page
       title="Einstellungen"
       actions={
         <>
+          {offline > 0 && (
+            <ButtonLink to="/offline" icon="download">
+              Offline
+            </ButtonLink>
+          )}
           <ButtonLink to="/listen" icon="list">
             Listen
           </ButtonLink>

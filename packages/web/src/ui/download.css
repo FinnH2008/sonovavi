@@ -12,7 +12,17 @@
 .laden li + li {
   margin-top: 8px;
 }
-.laden a {
+.laden button {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.laden a,
+.laden button {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -20,7 +30,9 @@
   border-radius: 12px;
 }
 .laden a:hover,
-.laden a:focus-visible {
+.laden a:focus-visible,
+.laden button:hover,
+.laden button:focus-visible {
   background: rgb(255 255 255 / 10%);
 }
 .laden small {

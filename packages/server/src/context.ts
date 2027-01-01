@@ -32,6 +32,7 @@ import type {
 } from '@sonovavi/db';
 import type { Tools } from '@sonovavi/media';
 import type { Limits } from './limits.js';
+import type { VersionService } from './versions/service.js';
 
 /** Alles, was Routen und Dienste gemeinsam brauchen. */
 export interface AppContext {
@@ -52,6 +53,7 @@ export interface AppContext {
   backups: BackupService;
   tasks: TaskService;
   webhooks: WebhookService;
+  versions: VersionService;
 }
 
 /** Meldungen an fremde Dienste. Nichts davon hält den Aufrufer auf. */
@@ -126,6 +128,8 @@ export interface DataPaths {
   imageCache: string;
   trickplay: string;
   transcodes: string;
+  /** Vorab umgewandelte Fassungen. */
+  versions: string;
   /** Mitgelieferter Vorspann: intro.mp4 und intro.webm. */
   intro: string;
   web: string;

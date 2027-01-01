@@ -1,0 +1,31 @@
+.offline {
+  display: grid;
+  gap: 24px;
+  max-width: 900px;
+  padding: 0 var(--rand);
+}
+.offline video {
+  width: 100%;
+  max-height: 70vh;
+  border-radius: var(--radius);
+  background: #000;
+}
+.offline ul {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+}
+.offline li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.offline li > div {
+  display: grid;
+  flex: 1 1 220px;
+}
+.offline small {
+  color: var(--text-2);
+}

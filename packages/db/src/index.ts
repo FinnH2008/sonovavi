@@ -12,6 +12,7 @@ import { createItemRepo, createLibraryRepo } from './items.js';
 import { createMediaRepo } from './media.js';
 import { createPlaylistRepo } from './playlists.js';
 import { createSettingsRepo, createUserRepo } from './users.js';
+import { createVersionRepo } from './versions.js';
 import { createWatchRepo } from './watching.js';
 
 export * from './backup.js';
@@ -25,6 +26,7 @@ export * from './media.js';
 export * from './playlists.js';
 export * from './rows.js';
 export * from './users.js';
+export * from './versions.js';
 export * from './watching.js';
 
 function buildStore(file: string) {
@@ -35,6 +37,7 @@ function buildStore(file: string) {
     libraries: createLibraryRepo(db),
     items: createItemRepo(db),
     files: createFileRepo(db),
+    versions: createVersionRepo(db),
     watching: createWatchRepo(db),
     playlists: createPlaylistRepo(db),
     home: createHomeRepo(db),

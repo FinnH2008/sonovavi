@@ -35,6 +35,7 @@ import { resolvePaths, serverIdOf } from './paths.js';
 import { createPlayback } from './playback/service.js';
 import { createLibrary } from './scan/scanner.js';
 import { createTasks } from './tasks/scheduler.js';
+import { createVersions } from './versions/service.js';
 import { addedData, playbackData } from './webhooks/payloads.js';
 import { createWebhooks } from './webhooks/service.js';
 
@@ -299,6 +300,7 @@ export async function buildApp(
           }),
       }),
     tasks: overrides.tasks ?? createTasks(() => ctx),
+    versions: overrides.versions ?? createVersions(base),
   };
 
   await app.register(fastifyCookie);
@@ -340,6 +342,7 @@ export async function buildApp(
       await app.listen({ host: config.HOST, port: config.PORT });
       ctx.library.start();
       ctx.tasks.start();
+      ctx.versions.start();
       discovery = startDiscovery(ctx);
       const address = app.server.address();
       return typeof address === 'object' && address
@@ -354,6 +357,7 @@ export async function buildApp(
         await ctx.library.stop();
         await ctx.tasks.idle();
         await ctx.playback.stop();
+        await ctx.versions.stop();
         ctx.webhooks.stop();
         await ctx.webhooks.idle();
         ctx.store.close();

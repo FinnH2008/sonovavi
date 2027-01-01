@@ -5,3 +5,4 @@ export * from './probe.js';
 export * from './process.js';
 export * from './transcode.js';
 export * from './raster.js';
+export * from './version.js';

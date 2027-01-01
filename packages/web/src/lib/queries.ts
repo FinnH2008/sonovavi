@@ -212,4 +212,5 @@ export const adminKeys = {
   backups: ['admin', 'backups'] as const,
   apiKeys: ['admin', 'api-keys'] as const,
   webhooks: ['admin', 'webhooks'] as const,
+  versions: ['admin', 'versions'] as const,
 };

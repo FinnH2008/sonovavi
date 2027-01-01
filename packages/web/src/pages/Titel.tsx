@@ -38,6 +38,7 @@ import { backdropOf, setStage } from '../stage/stage.js';
 import { AddToList } from '../ui/AddToList.js';
 import { Button, ButtonLink } from '../ui/Button.js';
 import { Download } from '../ui/Download.js';
+import { PreTranscodeDialog } from '../ui/PreTranscode.js';
 import { Choice, Menu, type MenuEntry } from '../ui/controls.js';
 import { Icon } from '../ui/Icon.js';
 import { Lichtspur } from '../ui/Lichtspur.js';
@@ -81,6 +82,7 @@ function Loaded({ item }: { item: ItemDetail }) {
   const mark = useMark();
   const [showsAll, setShowsAll] = useState(false);
   const [listing, setListing] = useState(false);
+  const [converting, setConverting] = useState(false);
   const logo = item.images.logo;
   const target = item.playTarget;
   const runs = item.type !== 'series' && item.type !== 'season';
@@ -160,6 +162,13 @@ function Loaded({ item }: { item: ItemDetail }) {
             separated: true,
             onSelect: () => {
               navigate(`/verwaltung/titel/${item.id}`);
+            },
+          },
+          {
+            label: 'Vorab umwandeln',
+            icon: <Icon name="speed" size={19} />,
+            onSelect: () => {
+              setConverting(true);
             },
           },
           {
@@ -423,6 +432,16 @@ function Loaded({ item }: { item: ItemDetail }) {
         itemId={item.id}
         title={item.title}
       />
+      {user.isAdmin && (
+        <PreTranscodeDialog
+          itemId={item.id}
+          title={item.title}
+          open={converting}
+          onClose={() => {
+            setConverting(false);
+          }}
+        />
+      )}
     </article>
   );
 }
