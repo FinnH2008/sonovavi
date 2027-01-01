@@ -6,6 +6,13 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.3.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **Wiedergabelisten** je Konto, auch für Jellyfin-Apps.
+- **Warteschlange**: „Alle abspielen“ und „Zufällig“ bei Listen, Serien, Staffeln und Sammlungen.
+
 ## [0.2.0] - 2026-12-29
 
 ### Hinzugefügt

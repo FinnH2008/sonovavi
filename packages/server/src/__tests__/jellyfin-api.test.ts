@@ -389,7 +389,7 @@ describe('Stöbern', () => {
     await typed('CultureDto[]', '/Localization/Cultures');
     await typed('CountryInfo[]', '/Localization/Countries');
     await typed('ParentalRating[]', '/Localization/ParentalRatings');
-    expect((await call('POST', '/Playlists')).statusCode).toBe(501);
+    expect((await call('POST', '/SyncPlay/New')).statusCode).toBe(501);
     expect(
       (await call('GET', '/Plugins', { token: kidToken })).statusCode,
     ).toBe(403);

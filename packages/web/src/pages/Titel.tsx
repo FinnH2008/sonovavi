@@ -24,6 +24,7 @@ import {
 } from '../lib/format.js';
 import { cameFrom } from '../lib/morph.js';
 import { useEpisodes, useItem, useMark } from '../lib/queries.js';
+import { episodesOf } from '../lib/queue.js';
 import {
   goBack,
   Link,
@@ -34,11 +35,13 @@ import {
 import { useUser } from '../lib/session.js';
 import { Empty } from '../shell/Shell.js';
 import { backdropOf, setStage } from '../stage/stage.js';
+import { AddToList } from '../ui/AddToList.js';
 import { Button, ButtonLink } from '../ui/Button.js';
 import { Choice, Menu, type MenuEntry } from '../ui/controls.js';
 import { Icon } from '../ui/Icon.js';
 import { Lichtspur } from '../ui/Lichtspur.js';
 import { Lichtwelle } from '../ui/Lichtwelle.js';
+import { PlayAll } from '../ui/PlayAll.js';
 import { Row, Shelf } from '../ui/Shelf.js';
 import { Stars } from '../ui/Stars.js';
 import { toast, toastError } from '../ui/toast.js';
@@ -76,6 +79,7 @@ function Loaded({ item }: { item: ItemDetail }) {
   const user = useUser();
   const mark = useMark();
   const [showsAll, setShowsAll] = useState(false);
+  const [listing, setListing] = useState(false);
   const logo = item.images.logo;
   const target = item.playTarget;
   const runs = item.type !== 'series' && item.type !== 'season';
@@ -124,6 +128,13 @@ function Loaded({ item }: { item: ItemDetail }) {
       icon: <Icon name="check" size={19} />,
       onSelect: () => {
         mark.mutate({ id: item.id, flag: 'played', value: !item.played });
+      },
+    },
+    {
+      label: 'Zu Liste hinzufügen',
+      icon: <Icon name="list" size={19} />,
+      onSelect: () => {
+        setListing(true);
       },
     },
     {
@@ -232,6 +243,17 @@ function Loaded({ item }: { item: ItemDetail }) {
               >
                 {target.label}
               </ButtonLink>
+            )}
+            {!runs && (
+              <PlayAll
+                name={
+                  item.type === 'season' && item.seriesTitle
+                    ? `${item.seriesTitle}: ${item.title}`
+                    : item.title
+                }
+                size="large"
+                load={() => episodesOf(item.id)}
+              />
             )}
             {runs && item.positionMs > 0 && (
               <ButtonLink
@@ -380,6 +402,14 @@ function Loaded({ item }: { item: ItemDetail }) {
       </div>
 
       <Facts item={item} makers={makers} />
+      <AddToList
+        open={listing}
+        onClose={() => {
+          setListing(false);
+        }}
+        itemId={item.id}
+        title={item.title}
+      />
     </article>
   );
 }
@@ -501,6 +531,9 @@ function Seasons({ item }: { item: ItemDetail }) {
       track.scrollTo({ left: card.offsetLeft - track.clientWidth * 0.06 });
   }, [episodes, focusId]);
 
+  const [listing, setListing] = useState(false);
+  const current = item.seasons.find((entry) => (entry.number ?? 1) === season);
+
   if (season === undefined) return null;
   return (
     <section className="staffeln" ref={list}>
@@ -522,7 +555,28 @@ function Seasons({ item }: { item: ItemDetail }) {
             }}
           />
         )}
+        {current && (
+          <Button
+            size="small"
+            icon="list"
+            onClick={() => {
+              setListing(true);
+            }}
+          >
+            Staffel zu Liste
+          </Button>
+        )}
       </header>
+      {current && (
+        <AddToList
+          open={listing}
+          onClose={() => {
+            setListing(false);
+          }}
+          itemId={current.id}
+          title={`${item.title}: ${current.title}`}
+        />
+      )}
       <Row>
         {(episodes ?? []).map((episode, index) => (
           <Episode key={episode.id} episode={episode} index={index} />

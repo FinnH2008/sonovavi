@@ -604,3 +604,29 @@ export type ServerEvent =
 export interface ApiErrorBody {
   error: { code: string; message: string };
 }
+
+/*
+ * Wiedergabelisten gehören je einem Konto.
+ *   GET    /api/playlists                        → PlaylistSummary[]
+ *   POST   /api/playlists { name, itemIds? }     → PlaylistSummary
+ *   GET    /api/playlists/:id                    → PlaylistDetail
+ *   PATCH  /api/playlists/:id { name?, order? }  → PlaylistDetail   (order: alle entryId in neuer Folge)
+ *   DELETE /api/playlists/:id                    → 204
+ *   POST   /api/playlists/:id/entries { itemIds } → PlaylistDetail  (Serien, Staffeln, Sammlungen werden zu ihren Titeln)
+ *   DELETE /api/playlists/:id/entries/:entryId   → PlaylistDetail
+ */
+export interface PlaylistSummary {
+  id: string;
+  name: string;
+  count: number;
+  runtimeMs: number;
+  /** Die ersten vier Titel, für das Titelbild der Liste. */
+  covers: CardItem[];
+}
+
+export interface PlaylistDetail {
+  id: string;
+  name: string;
+  runtimeMs: number;
+  entries: { entryId: string; item: CardItem }[];
+}

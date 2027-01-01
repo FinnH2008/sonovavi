@@ -8,6 +8,7 @@ import { identityOf } from './http.js';
 import { imageRoutes } from './images.js';
 import { manageRoutes } from './manage.js';
 import { playbackRoutes } from './playback.js';
+import { playlistRoutes } from './playlists.js';
 import { sessionRoutes } from './sessions.js';
 import { createPlayState } from './state.js';
 import { streamRoutes } from './streams.js';
@@ -101,7 +102,8 @@ export async function registerJellyfin(
     streamRoutes(scope, ctx, state);
     imageRoutes(scope, ctx);
     manageRoutes(scope, ctx);
-    stubRoutes(scope);
+    playlistRoutes(scope, ctx);
+    stubRoutes(scope, ctx);
 
     for (const url of [...urls]) {
       scope.options(

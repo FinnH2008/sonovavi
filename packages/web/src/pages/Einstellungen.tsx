@@ -25,11 +25,16 @@ export default function Einstellungen({ rest }: { rest: string }) {
     <Page
       title="Einstellungen"
       actions={
-        user.isAdmin && (
-          <ButtonLink to="/verwaltung" icon="settings">
-            Verwaltung
+        <>
+          <ButtonLink to="/listen" icon="list">
+            Listen
           </ButtonLink>
-        )
+          {user.isAdmin && (
+            <ButtonLink to="/verwaltung" icon="settings">
+              Verwaltung
+            </ButtonLink>
+          )}
+        </>
       }
     >
       <div className="einstellungen">

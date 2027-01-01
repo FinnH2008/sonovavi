@@ -223,11 +223,16 @@ export function Bibliothek({ type, title, one, many }: Props) {
       title={title}
       lead={total === undefined ? '\u00a0' : plural(total, one, many)}
       actions={
-        type === 'movie' && (
-          <ButtonLink to="/sammlungen" icon="strips">
-            Sammlungen
+        <>
+          {type === 'movie' && (
+            <ButtonLink to="/sammlungen" icon="strips">
+              Sammlungen
+            </ButtonLink>
+          )}
+          <ButtonLink to="/listen" icon="list">
+            Listen
           </ButtonLink>
-        )
+        </>
       }
     >
       {(total !== 0 || filtered) && (

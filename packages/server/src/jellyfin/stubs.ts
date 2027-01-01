@@ -4,7 +4,8 @@
  */
 import type { FastifyInstance } from 'fastify';
 import { AppError } from '@sonovavi/core';
-import { emptyResult } from './http.js';
+import type { AppContext } from '../context.js';
+import { emptyResult, identityOf, idParam } from './http.js';
 
 const RESULTS = [
   '/LiveTv/Channels',
@@ -26,11 +27,7 @@ const ADMIN_LISTS = [
 const LISTS = ['/SyncPlay/List', '/web/ConfigurationPages'];
 
 const UNSUPPORTED = [
-  ['POST', '/Playlists'],
-  ['POST', '/Playlists/:id/Items'],
-  ['DELETE', '/Playlists/:id/Items'],
   ['DELETE', '/Items'],
-  ['DELETE', '/Items/:id'],
   ['POST', '/Items/:id'],
   ['POST', '/Items/:id/Images/:type'],
   ['DELETE', '/Items/:id/Images/:type'],
@@ -52,7 +49,15 @@ const UNSUPPORTED = [
   ['POST', '/SyncPlay/Join'],
 ] as const;
 
-export function stubRoutes(app: FastifyInstance): void {
+function unsupported(): never {
+  throw new AppError(
+    'not_supported',
+    'Das geht nur in der Weboberfläche von Sonovavi.',
+    501,
+  );
+}
+
+export function stubRoutes(app: FastifyInstance, ctx: AppContext): void {
   const admin = { config: { access: 'admin' as const } };
 
   for (const url of RESULTS) app.get(url, emptyResult);
@@ -69,24 +74,16 @@ export function stubRoutes(app: FastifyInstance): void {
     StartDate: new Date().toISOString(),
     EndDate: new Date().toISOString(),
   }));
-  app.get('/Playlists/:id', () => ({
-    OpenAccess: false,
-    Shares: [],
-    ItemIds: [],
-  }));
-  app.get('/Playlists/:id/Items', emptyResult);
+  // Löschen dürfen Apps nur die eigenen Wiedergabelisten.
+  app.delete('/Items/:id', (request, reply) => {
+    const { user } = identityOf(ctx, request);
+    const id = idParam(request);
+    if (!ctx.store.playlists.get(id, user.id)) unsupported();
+    ctx.store.playlists.remove(id);
+    return reply.code(204).send();
+  });
 
   for (const [method, url] of UNSUPPORTED) {
-    app.route({
-      method,
-      url,
-      handler: () => {
-        throw new AppError(
-          'not_supported',
-          'Das geht nur in der Weboberfläche von Sonovavi.',
-          501,
-        );
-      },
-    });
+    app.route({ method, url, handler: unsupported });
   }
 }

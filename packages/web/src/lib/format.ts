@@ -58,7 +58,9 @@ export function years(item: CardItem): string {
   return `${String(item.year)} bis ${item.endYear ? String(item.endYear) : 'heute'}`;
 }
 
-export function episodeLabel(item: CardItem): string {
+export function episodeLabel(
+  item: Pick<CardItem, 'number' | 'numberEnd' | 'seasonNumber'>,
+): string {
   if (item.number === undefined) return '';
   const end = item.numberEnd ? `–${String(item.numberEnd)}` : '';
   return item.seasonNumber === 0

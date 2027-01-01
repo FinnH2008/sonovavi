@@ -21,6 +21,8 @@ import {
   findPlayable,
   libraryFolder,
   mapContext,
+  ownAccount,
+  PLAYLISTS_VIEW_ID,
   ROOT_ID,
   toDtos,
   trackPreferences,
@@ -45,6 +47,7 @@ import {
   personItems,
   personVisible,
 } from './people.js';
+import { playlistFolders } from './playlists.js';
 import { mappedTypes, queryItems } from './query.js';
 
 const LIST_LIMIT = 500;
@@ -77,7 +80,8 @@ export function browseRoutes(app: FastifyInstance, ctx: AppContext): void {
 
   // Ansichten ---------------------------------------------------------------
   get(['/UserViews', '/Users/:userId/Views'], (request) => {
-    const views = userViews(ctx, subject(request).viewer);
+    const who = subject(request);
+    const views = userViews(ctx, who.viewer, ownAccount(who));
     return { Items: views, TotalRecordCount: views.length, StartIndex: 0 };
   });
   get(
@@ -209,10 +213,15 @@ export function browseRoutes(app: FastifyInstance, ctx: AppContext): void {
     const library = visibleLibraries(ctx, who.viewer).find((l) => l.id === id);
     if (library) return libraryFolder(ctx, library, who.viewer);
     if (id === ROOT_ID) return rootFolder(ctx);
-    if (id === COLLECTIONS_VIEW_ID) {
-      const view = userViews(ctx, who.viewer).find((v) => v.Id === id);
+    if (id === COLLECTIONS_VIEW_ID || id === PLAYLISTS_VIEW_ID) {
+      const views = userViews(ctx, who.viewer, ownAccount(who));
+      const view = views.find((v) => v.Id === id);
       if (view) return view;
     }
+    const playlist = ownAccount(who)
+      ? ctx.store.playlists.get(id, who.user.id)
+      : undefined;
+    if (playlist) return playlistFolders(ctx, [playlist], who.viewer)[0];
     const item = findListed(ctx, id, who.viewer);
     if (item) return toDtos(ctx, who.viewer, [item], context)[0];
     const part = await findPlayable(ctx, id, who.viewer);

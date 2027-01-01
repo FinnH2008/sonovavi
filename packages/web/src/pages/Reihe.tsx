@@ -8,15 +8,18 @@ import { useEffect, useState, type SyntheticEvent } from 'react';
 import { api, sized } from '../lib/api.js';
 import { clock, duration, progress, years } from '../lib/format.js';
 import { useItem } from '../lib/queries.js';
+import { playable } from '../lib/queue.js';
 import { goBack, Link, navigate } from '../lib/router.js';
 import { useUser } from '../lib/session.js';
 import { Empty, Page } from '../shell/Shell.js';
 import { backdropOf, setStage } from '../stage/stage.js';
+import { AddToList } from '../ui/AddToList.js';
 import { Button, ButtonLink } from '../ui/Button.js';
 import { hrefOf } from '../ui/Card.js';
 import { Dialog, Field } from '../ui/controls.js';
 import { Icon } from '../ui/Icon.js';
 import { Lichtspur } from '../ui/Lichtspur.js';
+import { PlayAll } from '../ui/PlayAll.js';
 import { toast, toastError } from '../ui/toast.js';
 import { Titelsuche } from './Titelsuche.js';
 import './reihe.css';
@@ -68,7 +71,9 @@ function Loaded({
   const user = useUser();
   const client = useQueryClient();
   const own = collection.matchState === 'manual';
-  const [dialog, setDialog] = useState<'name' | 'titel' | 'loeschen'>();
+  const [dialog, setDialog] = useState<
+    'name' | 'titel' | 'loeschen' | 'liste'
+  >();
   const [name, setName] = useState(collection.title);
 
   useEffect(() => {
@@ -191,6 +196,20 @@ function Loaded({
                     : 'Ersten Film ansehen'}
               </ButtonLink>
             )}
+            <PlayAll
+              name={collection.title}
+              size="large"
+              load={() => playable(films)}
+            />
+            <Button
+              size="large"
+              icon="list"
+              onClick={() => {
+                setDialog('liste');
+              }}
+            >
+              Zu Liste hinzufügen
+            </Button>
             <p>
               <strong>
                 {seen} von {films.length} gesehen
@@ -261,6 +280,12 @@ function Loaded({
         </>
       )}
 
+      <AddToList
+        open={dialog === 'liste'}
+        onClose={close}
+        itemId={collection.id}
+        title={collection.title}
+      />
       <Dialog open={dialog === 'name'} onClose={close} title="Umbenennen">
         <form
           className="sammlung-form"

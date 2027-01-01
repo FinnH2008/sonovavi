@@ -42,6 +42,8 @@ const ROUTES: [
   ['/videos', page(() => import('./pages/Videos.js'))],
   ['/sammlungen', page(() => import('./pages/Sammlungen.js'))],
   ['/reihe/:id', page(() => import('./pages/Reihe.js'))],
+  ['/listen', page(() => import('./pages/Listen.js'))],
+  ['/listen/:id', page(() => import('./pages/Liste.js'))],
   ['/archiv', page(() => import('./pages/Archiv.js'))],
   ['/abend', page(() => import('./pages/Abend.js'))],
   ['/suche', page(() => import('./pages/Suche.js'))],

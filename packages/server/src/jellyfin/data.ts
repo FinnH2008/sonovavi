@@ -22,11 +22,19 @@ import {
   type TrackPreferences,
 } from '@sonovavi/jellyfin';
 import type { AppContext } from '../context.js';
+import type { Subject } from './http.js';
 import { INTRO_ID, introFile, introItem } from './intro.js';
 
 /** Virtuelle Ansicht „Sammlungen“, sobald es welche gibt. */
 export const COLLECTIONS_VIEW_ID = stableId('sonovavi', 'collections');
+/** Virtuelle Ansicht „Wiedergabelisten“, sobald man eigene hat. */
+export const PLAYLISTS_VIEW_ID = stableId('sonovavi', 'playlists');
 export const ROOT_ID = stableId('sonovavi', 'root');
+
+/** Wiedergabelisten zeigt auch ein Administrator nur dem Konto selbst. */
+export function ownAccount(who: Subject): boolean {
+  return who.identity.user.id === who.user.id;
+}
 
 export function trackPreferences(user: UserRow): TrackPreferences {
   return {
@@ -283,7 +291,12 @@ export function libraryFolder(
   });
 }
 
-export function userViews(ctx: AppContext, viewer: Viewer): BaseItemDto[] {
+export function userViews(
+  ctx: AppContext,
+  viewer: Viewer,
+  /** Ob die Anfrage vom Konto selbst kommt; nur dann zählen seine Listen. */
+  own: boolean,
+): BaseItemDto[] {
   const views = visibleLibraries(ctx, viewer).map((library) =>
     libraryFolder(ctx, library, viewer),
   );
@@ -297,6 +310,19 @@ export function userViews(ctx: AppContext, viewer: Viewer): BaseItemDto[] {
         kind: 'CollectionFolder',
         collectionType: 'boxsets',
         childCount: collections,
+      }),
+    );
+  }
+  const playlists = own ? ctx.store.playlists.count(viewer.userId) : 0;
+  if (playlists > 0) {
+    views.push(
+      toFolderItem({
+        id: PLAYLISTS_VIEW_ID,
+        name: 'Wiedergabelisten',
+        serverId: ctx.serverId,
+        kind: 'CollectionFolder',
+        collectionType: 'playlists',
+        childCount: playlists,
       }),
     );
   }

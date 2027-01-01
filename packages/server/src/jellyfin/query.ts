@@ -9,6 +9,8 @@ import {
   findListed,
   libraryFolder,
   mapContext,
+  ownAccount,
+  PLAYLISTS_VIEW_ID,
   ROOT_ID,
   toDtos,
   userViews,
@@ -16,6 +18,8 @@ import {
 } from './data.js';
 import { page, type Query, type Subject } from './http.js';
 import { matchingPeople, personItems } from './people.js';
+import { entryDtos, playlistFolders } from './playlists.js';
+import { playlistEntries } from '../playlists.js';
 
 const TYPES: Record<string, ItemType> = {
   movie: 'movie',
@@ -215,10 +219,13 @@ export function queryItems(
   const start = Math.max(0, query.int('startindex') ?? 0);
   const limit = query.int('limit');
 
+  const own = ownAccount(subject);
   const ids = query.ids('ids');
   if (ids.length) {
     const libraries = visibleLibraries(ctx, viewer);
     const items = ids.flatMap((id) => {
+      const playlist = own ? ctx.store.playlists.get(id, user.id) : undefined;
+      if (playlist) return playlistFolders(ctx, [playlist], viewer);
       const library = libraries.find((l) => l.id === id);
       if (library) return [libraryFolder(ctx, library, viewer)];
       const item = findListed(ctx, id, viewer);
@@ -247,6 +254,38 @@ export function queryItems(
       .map((tag) => toNamedItem({ ...tag, serverId: ctx.serverId, kind }));
     return page(tags, query);
   }
+  // Wiedergabelisten stehen nicht in der Titeltabelle.
+  if (
+    parentId === PLAYLISTS_VIEW_ID ||
+    (wanted.length === 1 && wanted[0] === 'playlist')
+  ) {
+    const filtered =
+      query.bool('isfavorite') === true ||
+      query.list('filters').some((f) => /isfavorite/i.test(f)) ||
+      (wanted.length > 0 && !wanted.includes('playlist'));
+    const rows =
+      own && !filtered
+        ? ctx.store.playlists
+            .list(user.id)
+            .filter(
+              (row) =>
+                !search ||
+                row.name.toLowerCase().includes(search.toLowerCase()),
+            )
+        : [];
+    const result = page(rows, query);
+    return { ...result, Items: playlistFolders(ctx, result.Items, viewer) };
+  }
+  if (own && parentId && ctx.store.playlists.get(parentId, user.id)) {
+    const types = mappedTypes(wanted);
+    const result = page(
+      playlistEntries(ctx, parentId, viewer).filter(
+        ({ item }) => !wanted.length || types.includes(item.type),
+      ),
+      query,
+    );
+    return { ...result, Items: entryDtos(ctx, viewer, result.Items, context) };
+  }
   if (
     wanted.includes('collectionfolder') ||
     wanted.includes('userview') ||
@@ -258,7 +297,7 @@ export function queryItems(
       query.bool('isfavorite') === undefined &&
       !query.list('personids').length)
   ) {
-    return page(userViews(ctx, viewer), query);
+    return page(userViews(ctx, viewer, own), query);
   }
 
   const scope = scopeOf(ctx, parentId, viewer, recursive || Boolean(search));

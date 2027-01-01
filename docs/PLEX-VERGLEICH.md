@@ -1,6 +1,6 @@
 # Plex und Sonovavi im Vergleich
 
-Stand: 1. Januar 2027, Sonovavi 0.2.0.
+Stand: 1. Januar 2027, Sonovavi 0.3.0.
 
 Die Spalte Plex beruht auf Suchergebnissen; die Plex-Seiten selbst ließen sich nicht öffnen. „Pass“ heißt: bei Plex nur mit Plex Pass.
 Die Spalte Sonovavi wurde am Quelltext geprüft.
@@ -12,7 +12,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 
 ## Reihenfolge
 
-- [ ] **1. Wiedergabelisten und Warteschlange**: eigene Listen je Konto, „Alle abspielen“, Zufallswiedergabe, auch für Jellyfin-Apps.
+- [x] **1. Wiedergabelisten und Warteschlange**: eigene Listen je Konto, „Alle abspielen“, Zufallswiedergabe, auch für Jellyfin-Apps.
 - [ ] **2. Player**: Untertitel in Größe, Farbe und Lage einstellen, Versatz korrigieren, Untertitel aus dem Player suchen, Bild-in-Bild, AirPlay, „Schaust du noch?“.
 - [ ] **3. Herunterladen**: Knopf in der Web-App, Recht je Konto.
 - [ ] **4. Verwaltung**: Wiedergabeverlauf und Statistik aller Konten, laufende Wiedergabe beenden, Protokoll ansehen.
@@ -60,7 +60,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 | Fortsetzen, Gesehen, nächste Folge, Kapitel, Vorschaubilder, Tempo | ja             | ✅                              |         |
 | Vorfilme und eigener Vorspann                                      | ja             | ✅                              |         |
 | Gemeinsam schauen                                                  | ja             | ✅ (nicht in Jellyfin-Apps)     |         |
-| Warteschlange, Zufallswiedergabe                                   | ja             | ⬜                              | 1       |
+| Warteschlange, Zufallswiedergabe                                   | ja             | ✅                              | 1       |
 | Bild-in-Bild, AirPlay, Chromecast                                  | ja             | ⬜                              | 2, 12   |
 | Abbruch, wenn niemand mehr schaut                                  | ja             | ⬜                              | 2       |
 | Automatische Anpassung an die Bandbreite, Grenzen je Konto         | ja             | ⬜                              | 11      |
@@ -90,7 +90,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 | Startseite anpassen                                       | ja   | ⬜                         | 5       |
 | Filmreihen und eigene Sammlungen                          | ja   | ✅                         |         |
 | Schlaue Sammlungen                                        | ja   | ⬜                         | 6       |
-| Wiedergabelisten                                          | ja   | ⬜                         | 1       |
+| Wiedergabelisten                                          | ja   | ✅                         | 1       |
 
 ### Betrieb und Extras
 
@@ -107,3 +107,4 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 ## Protokoll
 
 - 2027-01-01: Vergleich angelegt.
+- 2027-01-01, 0.3.0: Schritt 1 fertig (Listen je Konto, „Alle abspielen“, Zufall, Warteschlange, Jellyfin-Schnittstelle). Mit echten Jellyfin-Apps noch nicht getestet.

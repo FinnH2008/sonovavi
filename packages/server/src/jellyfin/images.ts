@@ -15,6 +15,8 @@ import type { AppContext, ImageRequest } from '../context.js';
 import { findListed, libraryImages } from './data.js';
 import { identityOf, idParam, param, queryOf } from './http.js';
 import { personVisible } from './people.js';
+import { playlistImage } from './playlists.js';
+import { playlistEntries } from '../playlists.js';
 
 const EVERYONE: Viewer = { userId: '', maxAge: null, libraryIds: null };
 const TYPES: readonly ImageTypeName[] = [
@@ -101,6 +103,17 @@ export function imageRoutes(app: FastifyInstance, ctx: AppContext): void {
     return send(request, reply, source, tag);
   };
 
+  /** Bild einer Wiedergabeliste, so wie ihr Besitzer sie sieht. */
+  const coverOf = (id: string): ImageRow | undefined => {
+    const row = ctx.store.playlists.find(id);
+    const owner = row && ctx.store.users.get(row.user_id);
+    if (!owner) return undefined;
+    return playlistImage(
+      ctx,
+      playlistEntries(ctx, id, ctx.auth.viewerOf(owner)),
+    );
+  };
+
   const image = async (request: FastifyRequest, reply: FastifyReply) => {
     const id = idParam(request);
     const type = imageTypeFromName(param(request, 'type'));
@@ -116,6 +129,8 @@ export function imageRoutes(app: FastifyInstance, ctx: AppContext): void {
       const tag = queryOf(request).str('tag');
       const all = libraryImages(ctx, id, EVERYONE);
       found = all.find((entry) => entry.tag === tag) ?? all[index];
+    } else if (type === 'Primary' && ctx.store.playlists.find(id)) {
+      found = coverOf(id);
     } else if (type === 'Primary') {
       return sendPerson(request, reply, id);
     }

@@ -229,3 +229,18 @@ export interface PlayRow {
   method: string;
   note: string | null;
 }
+
+export interface PlaylistRow {
+  id: string;
+  user_id: string;
+  name: string;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface PlaylistEntryRow {
+  id: string;
+  playlist_id: string;
+  item_id: string;
+  position: number;
+}

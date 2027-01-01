@@ -13,6 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api, sized } from '../lib/api.js';
 import { clock, episodeLabel, timecode } from '../lib/format.js';
 import { keys, useMark } from '../lib/queries.js';
+import { queueAt, type QueueItem } from '../lib/queue.js';
 import { goBack, navigate, reducedMotion, useLocation } from '../lib/router.js';
 import { usePreferences, useUser } from '../lib/session.js';
 import { Intro } from '../intro/Intro.js';
@@ -84,7 +85,14 @@ export default function Player({ id }: { id: string }) {
         }}
       />
     );
-  return <Feature key={id} id={id} intro={preroll.intro} roomCode={room} />;
+  return (
+    <Feature
+      key={`${id}:${search.get('liste') ?? ''}`}
+      id={id}
+      intro={preroll.intro}
+      roomCode={room}
+    />
+  );
 }
 
 function Trailer({
@@ -400,7 +408,16 @@ function Feature({
     );
   }, [segment, preferences.autoSkipIntro, roomCode, seek]);
 
-  const next = ticket?.next;
+  // Aus einer Warteschlange kommen die Nachbarn von dort, nicht von der Serie.
+  // Im Saal gilt sie nicht, da zählt für alle dasselbe.
+  const queue = roomCode ? undefined : queueAt(search.get('liste'), id);
+  const position = queue?.index;
+  const next: QueueItem | undefined = queue
+    ? queue.items[queue.index + 1]
+    : ticket?.next;
+  const previous: QueueItem | undefined = queue
+    ? queue.items[queue.index - 1]
+    : ticket?.previous;
   const stinger = ticket?.lightTrack?.stingerMs;
   const outroStarts = ticket?.segments.find((s) => s.kind === 'outro')?.startMs;
   const nearEnd =
@@ -409,10 +426,17 @@ function Feature({
   const playNext = useCallback(() => {
     if (next)
       navigate(
-        `/abspielen/${next.id}?weiter=1${roomCode ? `&saal=${roomCode}` : ''}`,
+        `/abspielen/${next.id}?weiter=1${roomCode ? `&saal=${roomCode}` : ''}${position === undefined ? '' : `&liste=${String(position + 1)}`}`,
         { replace: true, instant: true },
       );
-  }, [next, roomCode]);
+  }, [next?.id, roomCode, position]);
+  const playPrevious = useCallback(() => {
+    if (previous)
+      navigate(
+        `/abspielen/${previous.id}?weiter=1${position === undefined ? '' : `&liste=${String(position - 1)}`}`,
+        { replace: true, instant: true },
+      );
+  }, [previous?.id, position]);
 
   // Tasten -----------------------------------------------------------------------
   useEffect(() => {
@@ -548,6 +572,14 @@ function Feature({
       ...(next
         ? [['nexttrack', playNext] satisfies [MediaSessionAction, () => void]]
         : []),
+      ...(previous
+        ? [
+            ['previoustrack', playPrevious] satisfies [
+              MediaSessionAction,
+              () => void,
+            ],
+          ]
+        : []),
     ];
     for (const [action, handler] of handlers) {
       try {
@@ -565,7 +597,16 @@ function Feature({
         }
       }
     };
-  }, [item, toggle, jump, seek, next, playNext]);
+  }, [
+    item,
+    toggle,
+    jump,
+    seek,
+    next?.id,
+    playNext,
+    previous?.id,
+    playPrevious,
+  ]);
 
   const picture = usePicture(box, video, ticket);
   const activeSubtitle = helping ? helpTrack?.index : subtitle;
@@ -723,6 +764,9 @@ function Feature({
       {next && nearEnd && !(stinger && now < stinger) && (
         <NextUp
           item={next}
+          {...(queue && {
+            from: `${queue.name}, ${String(queue.index + 2)} von ${String(queue.items.length)}`,
+          })}
           auto={preferences.autoplayNext && !paused && !roomCode}
           ended={ended}
           onPlay={playNext}
@@ -777,6 +821,12 @@ function Feature({
                   </p>
                 )}
                 <h1 className="breitwand">{item.title}</h1>
+                {queue && (
+                  <p>
+                    {queue.name} · {queue.index + 1} von {queue.items.length}
+                    {next && ` · Danach: ${queueTitle(next)}`}
+                  </p>
+                )}
               </div>
               <div className="bedienung-knoepfe" data-reihe="">
                 {helpTrack && (
@@ -881,14 +931,10 @@ function Feature({
             <div className="bedienung-fuss">
               <span>{timecode(now)}</span>
               <div className="bedienung-mitte" data-reihe="">
-                {ticket.previous && (
-                  <ButtonLink
-                    to={`/abspielen/${ticket.previous.id}?weiter=1`}
-                    kind="plain"
-                    icon="back"
-                  >
-                    Vorige
-                  </ButtonLink>
+                {previous && (
+                  <Button kind="plain" icon="back" onClick={playPrevious}>
+                    {queue ? 'Voriger' : 'Vorige'}
+                  </Button>
                 )}
                 <Button
                   kind="plain"
@@ -919,7 +965,7 @@ function Feature({
                 />
                 {next && (
                   <Button kind="plain" icon="next" onClick={playNext}>
-                    Nächste
+                    {queue ? 'Nächster' : 'Nächste'}
                   </Button>
                 )}
               </div>
@@ -1139,14 +1185,22 @@ function QualityMenu({
   );
 }
 
-/** Die nächste Folge schiebt sich herein und zählt herunter. */
+const queueTitle = (item: QueueItem): string =>
+  [item.seriesTitle, episodeLabel(item), item.title]
+    .filter(Boolean)
+    .join(' · ');
+
+/** Die nächste Folge oder der nächste Titel der Liste schiebt sich herein. */
 function NextUp({
   item,
+  from,
   auto,
   ended,
   onPlay,
 }: {
-  item: CardItem;
+  item: QueueItem;
+  /** Aus welcher Liste, und die wievielte Stelle. */
+  from?: string;
   auto: boolean;
   ended: boolean;
   onPlay: () => void;
@@ -1179,6 +1233,7 @@ function NextUp({
       <div>
         <p>Als Nächstes {episodeLabel(item)}</p>
         <strong>{item.title}</strong>
+        {from && <p>{[item.seriesTitle, from].filter(Boolean).join(' · ')}</p>}
         <div>
           <Button size="small" kind="primary" icon="play" onClick={onPlay}>
             {counting ? `In ${String(Math.max(0, left))} s` : 'Abspielen'}

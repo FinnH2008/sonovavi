@@ -531,8 +531,10 @@ export interface FolderInput {
   id: string;
   name: string;
   serverId: string;
-  kind: 'CollectionFolder' | 'UserView' | 'AggregateFolder' | 'Folder';
-  collectionType?: 'movies' | 'tvshows' | 'homevideos' | 'boxsets';
+  kind:
+    'CollectionFolder' | 'UserView' | 'AggregateFolder' | 'Folder' | 'Playlist';
+  collectionType?:
+    'movies' | 'tvshows' | 'homevideos' | 'boxsets' | 'playlists';
   childCount?: number;
   image?: ImageRow;
 }

@@ -13,6 +13,7 @@ import { exploreRoutes } from './explore.js';
 import { homeRoutes } from './home.js';
 import { itemListRoutes } from './items.js';
 import { playRoutes } from './play.js';
+import { playlistRoutes } from './playlists.js';
 import { providerRoutes } from './providers.js';
 import { roomRoutes } from './rooms.js';
 import { setupRoutes } from './setup.js';
@@ -34,6 +35,7 @@ export function registerApi(app: FastifyInstance, ctx: AppContext): void {
     connectRoutes,
     diaryRoutes,
     collectionRoutes,
+    playlistRoutes,
     adminRoutes,
     userRoutes,
     providerRoutes,
