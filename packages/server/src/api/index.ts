@@ -27,6 +27,7 @@ import { roomRoutes } from './rooms.js';
 import { setupRoutes } from './setup.js';
 import { streamRoutes } from './stream.js';
 import { taskRoutes } from './tasks.js';
+import { transferRoutes } from './transfer.js';
 import { userRoutes } from './users.js';
 
 export function registerApi(app: FastifyInstance, ctx: AppContext): void {
@@ -53,6 +54,7 @@ export function registerApi(app: FastifyInstance, ctx: AppContext): void {
     taskRoutes,
     backupRoutes,
     integrationRoutes,
+    transferRoutes,
     noticeRoutes,
     mediaRoutes,
     userRoutes,

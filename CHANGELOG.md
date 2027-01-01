@@ -6,6 +6,12 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.12.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **Übernahme** aus Jellyfin oder Plex (Verwaltung → Übernahme): Gesehen, Stand, Bewertungen, Merkliste und Wiedergabelisten, mit Vorschau. Die Zugangsschlüssel werden nicht gespeichert.
+
 ## [0.11.0] - 2027-01-01
 
 ### Hinzugefügt

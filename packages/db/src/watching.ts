@@ -79,6 +79,32 @@ export function createWatchRepo(db: Sqlite) {
         )
         .get(userId, itemId),
 
+    /** Schreibt einen übernommenen Stand; die Regeln dazu kennt der Aufrufer. */
+    putState(
+      state: Pick<
+        UserDataRow,
+        | 'user_id'
+        | 'item_id'
+        | 'position_ms'
+        | 'played'
+        | 'play_count'
+        | 'last_played_at'
+        | 'favorite'
+        | 'favorite_at'
+        | 'stars'
+      >,
+    ) {
+      ensure.run(state.user_id, state.item_id);
+      db.prepare(
+        `UPDATE user_data SET position_ms = @position_ms, played = @played,
+         play_count = @play_count, last_played_at = @last_played_at,
+         favorite = @favorite, favorite_at = @favorite_at, stars = @stars
+         WHERE user_id = @user_id AND item_id = @item_id`,
+      ).run(state);
+    },
+    /** Nach neuem Fortschritt zurück in „Weiterschauen“. */
+    unhide,
+
     setPlayed(userId: string, itemId: string, played: boolean, at?: number) {
       db.transaction(() => {
         for (const id of leaves(itemId)) {

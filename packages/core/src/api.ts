@@ -1000,3 +1000,58 @@ export interface ApiNotices {
   unread: number;
   items: ApiNotice[];
 }
+
+// Stand übernehmen aus Jellyfin oder Plex -------------------------------------
+/*
+ * Nur für die Verwaltung. Der Zugang gilt nur für den einen Aufruf.
+ *   POST /api/admin/transfer/users   TransferSource   → { users: TransferUser[] }
+ *   POST /api/admin/transfer/preview TransferRequest  → TransferReport (ändert nichts)
+ *   POST /api/admin/transfer/apply   TransferRequest  → TransferReport
+ */
+export const TRANSFER_KINDS = ['jellyfin', 'plex'] as const;
+export type TransferKind = (typeof TRANSFER_KINDS)[number];
+
+export interface TransferSource {
+  kind: TransferKind;
+  url: string;
+  /** Jellyfin: API-Schlüssel, Plex: X-Plex-Token. */
+  token: string;
+}
+
+export interface TransferUser {
+  id: string;
+  name: string;
+  /** Plex: Von anderen Konten gibt es nur den Verlauf, also „Gesehen“. */
+  historyOnly?: boolean;
+}
+
+export interface TransferRequest extends TransferSource {
+  mapping: { sourceId: string; userId: string }[];
+  playlists: boolean;
+  /** Nur Plex: Die Merkliste liegt bei plex.tv, dorthin geht dann das Token. */
+  watchlist: boolean;
+}
+
+export interface TransferCounts {
+  userId: string;
+  userName: string;
+  watched: number;
+  resume: number;
+  ratings: number;
+  favorites: number;
+  /** Titel, bei denen sich etwas ändert. */
+  changed: number;
+  /** Titel, deren Stand hier schon so oder neuer ist. */
+  unchanged: number;
+  playlists: number;
+  playlistEntries: number;
+}
+
+export interface TransferReport {
+  applied: boolean;
+  accounts: TransferCounts[];
+  unmatchedTotal: number;
+  /** Höchstens die ersten 500. */
+  unmatched: string[];
+  warnings: string[];
+}

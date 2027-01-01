@@ -1,6 +1,6 @@
 # Plex und Sonovavi im Vergleich
 
-Stand: 1. Januar 2027, Sonovavi 0.11.0.
+Stand: 1. Januar 2027, Sonovavi 0.12.0.
 
 Die Spalte Plex beruht auf Suchergebnissen; die Plex-Seiten selbst ließen sich nicht öffnen. „Pass“ heißt: bei Plex nur mit Plex Pass.
 Die Spalte Sonovavi wurde am Quelltext geprüft.
@@ -23,7 +23,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 - [x] **7. Filter und schlaue Sammlungen**: nach Gesehen, Studio, Person, Auflösung filtern, Filter speichern, Sammlungen aus Regeln.
 - [x] **8. Sicherung und Aufgaben**: Datenbank automatisch sichern und wiederherstellen, Aufgabenseite mit Zeitfenster.
 - [x] **9. Webhooks und API-Schlüssel**, dazu Hinweise bei neuen Folgen.
-- [ ] **10. Stand übernehmen**: „Gesehen“ und Fortschritt aus Plex oder Jellyfin importieren.
+- [x] **10. Stand übernehmen**: „Gesehen“ und Fortschritt aus Plex oder Jellyfin importieren.
 - [ ] **11. Kinderschutz**: Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto.
 - [ ] **12. Umwandlung**: Filme in mehreren Teilen in der Web-App, HEVC als Ausgabe, Dialoge anheben und Lautstärke angleichen, Bandbreitengrenzen.
 - [ ] **13. Chromecast** (braucht HTTPS und Googles Baustein).
@@ -123,3 +123,4 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 - 2027-01-01, 0.9.0: Schritt 7 fertig (Filter, gespeicherte Filter, schlaue Sammlungen, Metadatensprache je Bibliothek). Tempo bei großen Mediatheken und echte Jellyfin-Apps nicht geprüft; eine Sammlungsseite zeigt höchstens 500 Titel.
 - 2027-01-01, 0.10.0: Schritt 8 fertig (Sicherung mit Wiederherstellen, Seite „Aufgaben“). Wiederherstellen mit echtem Neustart geprüft.
 - 2027-01-01, 0.11.0: Schritt 9 fertig (API-Schlüssel, Webhooks, Hinweise auf neue Folgen). Wartende Webhooks gehen bei einem Neustart verloren; eine alte Sicherung bringt widerrufene Schlüssel zurück.
+- 2027-01-01, 0.12.0: Schritt 10 fertig (Stand aus Jellyfin oder Plex übernehmen). Nur gegen Sonovavi selbst und nachgestellte Antworten geprüft, nicht gegen einen echten Plex- oder Jellyfin-Server.

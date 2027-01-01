@@ -13,6 +13,7 @@ import Offen from './verwaltung/Offen.js';
 import Protokoll from './verwaltung/Protokoll.js';
 import Schnittstellen from './verwaltung/Schnittstellen.js';
 import Sicherung from './verwaltung/Sicherung.js';
+import Uebernahme from './verwaltung/Uebernahme.js';
 import Verlauf from './verwaltung/Verlauf.js';
 import './verwaltung/verwaltung.css';
 
@@ -24,6 +25,7 @@ const AREAS = [
   { id: 'betrieb', label: 'Betrieb', View: Betrieb },
   { id: 'aufgaben', label: 'Aufgaben', View: Aufgaben },
   { id: 'sicherung', label: 'Sicherung', View: Sicherung },
+  { id: 'uebernahme', label: 'Übernahme', View: Uebernahme },
   { id: 'schnittstellen', label: 'Schnittstellen', View: Schnittstellen },
   { id: 'verlauf', label: 'Verlauf', View: Verlauf },
   { id: 'protokoll', label: 'Protokoll', View: Protokoll },

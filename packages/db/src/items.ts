@@ -230,6 +230,20 @@ export function ftsQuery(input: string): string | undefined {
     .join(' ');
 }
 
+export interface CatalogItem {
+  id: string;
+  type: ItemType;
+  title: string;
+  original_title: string | null;
+  year: number | null;
+  series_id: string | null;
+  season_number: number | null;
+  number: number | null;
+  number_end: number | null;
+  duration_ms: number | null;
+  ids: Record<string, string>;
+}
+
 export function createItemRepo(db: Sqlite) {
   const get = db.prepare<[string], ItemRow>('SELECT * FROM items WHERE id = ?');
 
@@ -574,6 +588,31 @@ export function createItemRepo(db: Sqlite) {
         ).run();
         return removed;
       })();
+    },
+
+    /** Alles, dem sich ein fremder Stand zuordnen lässt, samt Kennungen. */
+    catalog(): CatalogItem[] {
+      const items = db
+        .prepare<[], Omit<CatalogItem, 'ids'>>(
+          `SELECT i.id, i.type, i.title, i.original_title, i.year, i.series_id,
+             i.season_number, i.number, i.number_end,
+             (SELECT MAX(f.duration_ms) FROM files f WHERE f.item_id = i.id) AS duration_ms
+           FROM items i WHERE i.type IN ('movie', 'video', 'series', 'episode')
+           ORDER BY i.added_at, i.id`,
+        )
+        .all();
+      const ids = new Map<string, Record<string, string>>();
+      for (const [itemId, provider, value] of db
+        .prepare<[], [string, string, string]>(
+          'SELECT item_id, provider, value FROM provider_ids',
+        )
+        .raw()
+        .all()) {
+        const entry = ids.get(itemId) ?? {};
+        entry[provider] = value;
+        ids.set(itemId, entry);
+      }
+      return items.map((item) => ({ ...item, ids: ids.get(item.id) ?? {} }));
     },
 
     // Kennungen, Wertungen, Schlagworte -----------------------------------
