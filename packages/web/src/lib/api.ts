@@ -72,7 +72,8 @@ export const api = {
     request<T>('PUT', path, body ?? {}),
   patch: <T = void>(path: string, body?: unknown) =>
     request<T>('PATCH', path, body ?? {}),
-  delete: <T = void>(path: string) => request<T>('DELETE', path),
+  delete: <T = void>(path: string, body?: unknown) =>
+    request<T>('DELETE', path, body),
 };
 
 /** Bildadresse in passender Größe; der Server rechnet das Bild klein. */

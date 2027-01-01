@@ -1,6 +1,6 @@
 # Plex und Sonovavi im Vergleich
 
-Stand: 1. Januar 2027, Sonovavi 0.4.0.
+Stand: 1. Januar 2027, Sonovavi 0.5.0.
 
 Die Spalte Plex beruht auf Suchergebnissen; die Plex-Seiten selbst ließen sich nicht öffnen. „Pass“ heißt: bei Plex nur mit Plex Pass.
 Die Spalte Sonovavi wurde am Quelltext geprüft.
@@ -14,7 +14,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 
 - [x] **1. Wiedergabelisten und Warteschlange**: eigene Listen je Konto, „Alle abspielen“, Zufallswiedergabe, auch für Jellyfin-Apps.
 - [x] **2. Player**: Untertitel in Größe, Farbe und Lage einstellen, Versatz korrigieren, Untertitel aus dem Player suchen, Bild-in-Bild, AirPlay, „Schaust du noch?“.
-- [ ] **3. Medienverwaltung**: alle Dateien mit Größe, Auflösung und Codec auf einer Seite, mehrere Titel auf einmal bearbeiten, Doppelte, fehlende
+- [x] **3. Medienverwaltung**: alle Dateien mit Größe, Auflösung und Codec auf einer Seite, mehrere Titel auf einmal bearbeiten, Doppelte, fehlende
       und nicht zugeordnete Dateien finden, Fassungen zusammenlegen und trennen, Dateien hochladen, umbenennen, einsortieren und löschen (nur, wenn
       die Ordner dafür beschreibbar eingehängt sind; mit Vorschau und Papierkorb).
 - [ ] **4. Herunterladen**: Knopf in der Web-App, Recht je Konto.
@@ -101,7 +101,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 | Funktion                                               | Plex                | Sonovavi                     | Schritt |
 | ------------------------------------------------------ | ------------------- | ---------------------------- | ------- |
 | Aktive Wiedergaben sehen                               | ja                  | ✅                           |         |
-| Medien verwalten: Doppelte, Massenbearbeitung, Löschen | ja                  | ⬜                           | 3       |
+| Medien verwalten: Doppelte, Massenbearbeitung, Löschen | ja                  | ✅                           | 3       |
 | Verlauf, Statistik, Wiedergabe beenden                 | Pass                | 🟡 nur persönliches Tagebuch | 5       |
 | Automatische Sicherung, Aufgabenplanung                | ja                  | ⬜                           | 8       |
 | Webhooks, API-Zugriff für Werkzeuge                    | ja (Webhooks: Pass) | ⬜                           | 9       |
@@ -115,3 +115,4 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 - 2027-01-01, 0.3.0: Schritt 1 fertig (Listen je Konto, „Alle abspielen“, Zufall, Warteschlange, Jellyfin-Schnittstelle). Mit echten Jellyfin-Apps noch nicht getestet.
 - 2027-01-01: Auf Wunsch Medienverwaltung als Schritt 3 ergänzt und die bisher offenen Punkte als Schritt 18.
 - 2027-01-01, 0.4.0: Schritt 2 fertig. Safari und iPhone samt AirPlay sowie eine echte Untertitelsuche sind noch ungetestet.
+- 2027-01-01, 0.5.0: Schritt 3 fertig (Seite „Medien“ in der Verwaltung). Nur lesend eingehängte Ordner sind bisher nur nachgestellt getestet.

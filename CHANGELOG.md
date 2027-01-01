@@ -6,6 +6,12 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.5.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **Medienverwaltung** (Verwaltung → Medien): alle Dateien, Doppelte, Fehlende und Unerkannte, Massenbearbeitung, Fassungen zusammenlegen und trennen, Umbenennen mit Vorschau, Papierkorb und Hochladen. Für Dateiänderungen muss der Ordner beschreibbar eingehängt sein (`:ro` entfernen, Schreibrechte für Kennung 1000).
+
 ## [0.4.0] - 2027-01-01
 
 ### Hinzugefügt

@@ -135,6 +135,10 @@ export interface MediaFile {
   analysisError: string | null;
   missingSince: number | null;
   addedAt: number;
+  /** Gesetzt, solange die Datei im Papierkorb liegt. */
+  trashedAt?: number | null;
+  /** Von Hand zugeordnet. */
+  pinned?: boolean;
 }
 
 export interface TrickplayInfo {

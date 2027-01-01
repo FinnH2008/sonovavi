@@ -33,11 +33,14 @@ interface FileRow {
   analysis_error: string | null;
   missing_since: number | null;
   added_at: number;
+  trashed_at: number | null;
+  pinned: number;
 }
 
 const COLUMNS = `f.id, f.item_id, f.path, f.size, f.mtime_ms, f.position, f.part, f.edition,
   f.quality, f.container, f.duration_ms, f.bitrate, f.width, f.height, f.dynamic_range,
-  f.streams, f.chapters, f.probed_at, f.analyzed_at, f.analysis_error, f.missing_since, f.added_at`;
+  f.streams, f.chapters, f.probed_at, f.analyzed_at, f.analysis_error, f.missing_since, f.added_at,
+  f.trashed_at, f.pinned`;
 
 const map = (row: FileRow): MediaFile => ({
   id: row.id,
@@ -62,6 +65,8 @@ const map = (row: FileRow): MediaFile => ({
   analysisError: row.analysis_error,
   missingSince: row.missing_since,
   addedAt: row.added_at,
+  trashedAt: row.trashed_at,
+  pinned: row.pinned === 1,
 });
 
 export interface QuoteHit {
@@ -79,14 +84,19 @@ export function createFileRepo(db: Sqlite) {
     return row && map(row);
   };
   return {
+    /** Dateien im Papierkorb gibt es für alle anderen nicht. */
     get: (id: string) =>
-      one(`SELECT ${COLUMNS} FROM files f WHERE f.id = ?`, id),
+      one(
+        `SELECT ${COLUMNS} FROM files f WHERE f.id = ? AND f.trashed_at IS NULL`,
+        id,
+      ),
     getByPath: (file: string) =>
       one(`SELECT ${COLUMNS} FROM files f WHERE f.path = ?`, file),
     /** Gleich große, verschwundene Datei: vermutlich nur umbenannt. */
     findMoved: (size: number, mtimeMs: number) =>
       one(
-        `SELECT ${COLUMNS} FROM files f WHERE f.size = ? AND f.mtime_ms = ? AND f.missing_since IS NOT NULL`,
+        `SELECT ${COLUMNS} FROM files f WHERE f.size = ? AND f.mtime_ms = ? AND f.missing_since IS NOT NULL
+         AND f.trashed_at IS NULL`,
         size,
         mtimeMs,
       ),
@@ -137,7 +147,7 @@ export function createFileRepo(db: Sqlite) {
           }
         >(
           `SELECT f.id, f.path, f.size, f.mtime_ms, f.probed_at, f.missing_since FROM files f
-           JOIN items i ON i.id = f.item_id WHERE i.library_id = ?`,
+           JOIN items i ON i.id = f.item_id WHERE i.library_id = ? AND f.trashed_at IS NULL`,
         )
         .all(libraryId),
     create(input: {

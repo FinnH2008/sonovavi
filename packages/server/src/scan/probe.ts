@@ -61,7 +61,7 @@ export async function pool<T>(
 }
 
 /** Nach dem Messen steht fest, welche Fassung die beste ist. */
-function rankVersions(store: Store, itemId: string): void {
+export function rankVersions(store: Store, itemId: string): void {
   const files = store.files.ofItem(itemId);
   const versions = new Map<string, typeof files>();
   for (const file of files) {

@@ -223,11 +223,12 @@ export function createSync(store: Store, log: FastifyBaseLogger) {
       file.size,
       file.mtimeMs,
     );
-    const itemId = ensureItem(
-      library,
-      planned.target,
-      moved && store.items.get(moved.itemId),
-    );
+    const previous = moved && store.items.get(moved.itemId);
+    // Was von Hand zugeordnet wurde, bleibt auch nach dem Verschieben dort.
+    const itemId =
+      moved?.pinned && previous?.library_id === library.id
+        ? previous.id
+        : ensureItem(library, planned.target, previous);
     if (!itemId) return;
     if (moved) store.files.relocate(moved.id, itemId, file.path);
     else {

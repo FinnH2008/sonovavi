@@ -2,6 +2,7 @@ import { watch, type FSWatcher } from 'node:fs';
 import { NotFoundError, ValidationError, type AppConfig } from '@sonovavi/core';
 import type { ItemRow, Library } from '@sonovavi/db';
 import type { LibraryService } from '../context.js';
+import { mediaLock } from '../media/lock.js';
 import { createAnalyzer, type AnalyzerDeps } from './analyzer.js';
 import { createEnricher, type EnrichDeps } from './enricher.js';
 import { planFiles } from './plan.js';
@@ -74,16 +75,20 @@ export function createLibrary(deps: LibraryDeps): LibraryService {
   async function scanLibrary(library: Library): Promise<void> {
     const { signal } = abort;
     report(library, 0, 0);
-    const walks: Walk[] = [];
-    for (const root of library.paths) walks.push(await walk(root, signal));
-    const planned = planFiles(
-      library.kind,
-      walks.flatMap((entry) => entry.files),
-    );
     const progress = (done: number, total: number) =>
       report(library, done, total);
-    const result = await sync(library, walks, planned, signal, progress);
-    store.items.pruneEmpty();
+    // Während Dateien verwaltet werden, darf der Ordner nicht gelesen werden.
+    const { planned, result } = await mediaLock(store, async () => {
+      const walks: Walk[] = [];
+      for (const root of library.paths) walks.push(await walk(root, signal));
+      const planned = planFiles(
+        library.kind,
+        walks.flatMap((entry) => entry.files),
+      );
+      const result = await sync(library, walks, planned, signal, progress);
+      store.items.pruneEmpty();
+      return { planned, result };
+    });
     announce(result.changed, result.removed);
     const probed = await probeLibrary(deps, library, planned, signal, progress);
     // Extras und neue Folgen bekommen ihre Szenenbilder gleich.

@@ -48,7 +48,7 @@ const metadataSchema = z.object({
   studios: z.array(z.string().trim().min(1).max(100)).max(20),
 });
 
-const editSchema = metadataSchema
+export const editSchema = metadataSchema
   .partial()
   .extend({ locked: z.array(z.string().max(40)).max(60).optional() });
 
@@ -69,7 +69,11 @@ const COLUMNS = {
   seasonNumber: 'season_number',
 } as const;
 
-function edit(ctx: AppContext, id: string, input: z.output<typeof editSchema>) {
+export function edit(
+  ctx: AppContext,
+  id: string,
+  input: z.output<typeof editSchema>,
+) {
   const patch: Record<string, unknown> = {};
   for (const [field, column] of Object.entries(COLUMNS)) {
     const value = input[field as keyof typeof COLUMNS];

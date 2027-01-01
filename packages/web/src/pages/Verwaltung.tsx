@@ -7,11 +7,13 @@ import Betrieb from './verwaltung/Betrieb.js';
 import Dienste from './verwaltung/Dienste.js';
 import Konten from './verwaltung/Konten.js';
 import Mediathek from './verwaltung/Mediathek.js';
+import Medien from './verwaltung/Medien.js';
 import Offen from './verwaltung/Offen.js';
 import './verwaltung/verwaltung.css';
 
 const AREAS = [
   { id: 'mediathek', label: 'Mediathek', View: Mediathek },
+  { id: 'medien', label: 'Medien', View: Medien },
   { id: 'dienste', label: 'Dienste', View: Dienste },
   { id: 'konten', label: 'Konten', View: Konten },
   { id: 'betrieb', label: 'Betrieb', View: Betrieb },

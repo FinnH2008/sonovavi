@@ -647,3 +647,71 @@ export interface PlaylistDetail {
   runtimeMs: number;
   entries: { entryId: string; item: CardItem }[];
 }
+
+/*
+ * Medienverwaltung, nur für die Verwaltung.
+ *   GET  /api/admin/media?view=all|duplicates|missing|unmatched&q=&library=&sort=&offset=&limit= → MediaPage
+ *   POST /api/admin/media/bulk  { itemIds, patch: MediaBulkPatch }                  → { changed }
+ *   POST /api/admin/media/merge { itemIds, into }     (Fassungen zusammenlegen)     → 204
+ *   POST /api/admin/media/split { fileId }            (Fassung abtrennen)           → { itemId }
+ *   POST /api/admin/media/rename/preview { fileIds }                                → RenamePlan[]
+ *   POST /api/admin/media/rename { plans: RenamePlan[] }                            → FileResult[]
+ *   POST /api/admin/media/trash  { fileIds }                                        → FileResult[]
+ *   GET  /api/admin/media/trash                                                     → TrashEntry[]
+ *   POST /api/admin/media/trash/restore { ids }  /  DELETE /api/admin/media/trash { ids? } (endgültig)
+ *   PUT  /api/admin/media/upload?library=&root=&path=   (Rohdaten, gestreamt)       → { path }
+ */
+export interface MediaFileRow {
+  fileId: string;
+  itemId: string;
+  title: string;
+  kind: 'movie' | 'episode' | 'video';
+  libraryId: string;
+  path: string;
+  size: number;
+  width?: number;
+  height?: number;
+  videoCodec?: string;
+  hdr?: string;
+  durationMs?: number;
+  missing: boolean;
+  /** false, wenn der Ordner nur lesend eingehängt ist. */
+  writable: boolean;
+}
+
+export interface MediaPage {
+  rows: MediaFileRow[];
+  total: number;
+  totalSize: number;
+  /** Ordner je Bibliothek, mit der Angabe, ob hochgeladen werden kann. */
+  roots: { libraryId: string; path: string; writable: boolean }[];
+}
+
+export interface MediaBulkPatch {
+  addGenres?: string[];
+  removeGenres?: string[];
+  ratingLabel?: string;
+  studios?: string[];
+  watched?: boolean;
+}
+
+export interface RenamePlan {
+  fileId: string;
+  from: string;
+  to: string;
+  /** Warum diese Datei nicht umbenannt werden kann. */
+  problem?: string;
+}
+
+export interface FileResult {
+  fileId: string;
+  ok: boolean;
+  message?: string;
+}
+
+export interface TrashEntry {
+  id: string;
+  originalPath: string;
+  size: number;
+  deletedAt: string;
+}

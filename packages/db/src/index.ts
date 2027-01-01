@@ -1,6 +1,7 @@
 import { createFileRepo } from './files.js';
 import { openDatabase, type Sqlite } from './connection.js';
 import { createItemRepo, createLibraryRepo } from './items.js';
+import { createMediaRepo } from './media.js';
 import { createPlaylistRepo } from './playlists.js';
 import { createSettingsRepo, createUserRepo } from './users.js';
 import { createWatchRepo } from './watching.js';
@@ -8,6 +9,7 @@ import { createWatchRepo } from './watching.js';
 export * from './connection.js';
 export * from './files.js';
 export * from './items.js';
+export * from './media.js';
 export * from './playlists.js';
 export * from './rows.js';
 export * from './users.js';
@@ -23,6 +25,7 @@ function buildStore(file: string) {
     files: createFileRepo(db),
     watching: createWatchRepo(db),
     playlists: createPlaylistRepo(db),
+    media: createMediaRepo(db),
     transaction: <T>(run: () => T): T => db.transaction(run)(),
     close: () => {
       if (db.open) db.close();

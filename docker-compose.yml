@@ -47,6 +47,8 @@ services:
       # Deine Filme, Serien und Videos: die Ordner als vollständigen Pfad auf dem Server in der .env setzen,
       # z. B. /mnt/media/Filme, /volume1/video (Synology), /mnt/user/filme (Unraid) oder D:/Filme (Windows).
       # Eingehängt wird nur lesend; Sonovavi ändert deine Dateien nicht.
+      # Willst du in der Verwaltung unter „Medien“ hochladen, umbenennen oder löschen, entferne „:ro“.
+      # Der Benutzer im Container (Kennung 1000) braucht dann Schreibrechte in den Ordnern.
       - '${FILME_HOST_PATH:-./filme}:/filme:ro'
       - '${SERIEN_HOST_PATH:-./serien}:/serien:ro'
       - '${VIDEOS_HOST_PATH:-./videos}:/videos:ro'

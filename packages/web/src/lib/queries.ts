@@ -147,4 +147,5 @@ export const adminKeys = {
   providers: ['admin', 'providers'] as const,
   users: ['admin', 'users'] as const,
   unmatched: ['admin', 'unmatched'] as const,
+  media: ['admin', 'media'] as const,
 };
