@@ -245,7 +245,9 @@ export function buildHome(ctx: AppContext, viewer: Viewer): HomeData {
   add('new', 'Neu in deiner Mediathek', fresh);
   const visible = libraries
     .list()
-    .filter((l) => viewer.libraryIds?.includes(l.id) ?? true);
+    .filter(
+      (l) => l.kind !== 'photos' && (viewer.libraryIds?.includes(l.id) ?? true),
+    );
   if (visible.length > 1) {
     for (const library of visible) {
       const type =

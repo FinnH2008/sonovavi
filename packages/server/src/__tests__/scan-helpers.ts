@@ -123,6 +123,7 @@ export async function harness(
     database: path.join(data, 'db.sqlite'),
     images: path.join(data, 'images'),
     imageCache: path.join(data, 'cache'),
+    photos: path.join(data, 'photos'),
     trickplay: path.join(data, 'trickplay'),
     transcodes: path.join(data, 'transcodes'),
     versions: path.join(data, 'versions'),

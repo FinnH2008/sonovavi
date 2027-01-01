@@ -20,6 +20,7 @@ export const KIND_LABEL: Record<LibraryKind, string> = {
   movies: 'Filme',
   shows: 'Serien',
   videos: 'Eigene Videos',
+  photos: 'Fotos',
 };
 
 /** „gerade eben“, „vor 5 Min.“, sonst das Datum. */

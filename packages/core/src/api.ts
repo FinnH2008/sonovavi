@@ -670,6 +670,7 @@ export interface FolderListing {
   folders: { name: string; path: string }[];
   /** Zahl der Videodateien direkt in diesem Ordner und eine Ebene tiefer. */
   videoCount: number;
+  photoCount?: number;
   suggestedKind: LibraryKind;
 }
 
@@ -1241,4 +1242,40 @@ export interface ApiRecordings {
 
 export interface ApiLiveTicket {
   url: string;
+}
+
+// Fotos --------------------------------------------------------------------------
+export interface ApiPhoto {
+  id: string;
+  name: string;
+  /** Ordner unterhalb der Bibliothek, leer für die Wurzel. */
+  album: string;
+  /** Uhrzeit der Aufnahme, gerechnet wie UTC: immer in UTC anzeigen. */
+  takenAt: number;
+  width: number;
+  height: number;
+  thumb: string;
+  preview: string;
+  camera?: string;
+  /** Nur für Verwaltende, wie auch `location`. */
+  original?: string;
+  location?: { latitude: number; longitude: number };
+}
+
+export interface ApiPhotoPage {
+  total: number;
+  items: ApiPhoto[];
+}
+
+export interface ApiPhotoAlbum {
+  name: string;
+  folder: string;
+  /** Samt Unteralben. */
+  count: number;
+  cover: string;
+}
+
+export interface ApiPhotoAlbums extends ApiPhotoPage {
+  folder: string;
+  albums: ApiPhotoAlbum[];
 }

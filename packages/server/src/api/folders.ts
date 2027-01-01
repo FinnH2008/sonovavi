@@ -7,8 +7,8 @@ import {
   ForbiddenError,
   NotFoundError,
   VIDEO_EXTENSIONS,
+  PHOTO_EXTENSIONS,
   type FolderListing,
-  type LibraryKind,
 } from '@sonovavi/core';
 
 const MAX_SUBFOLDERS = 100;
@@ -62,7 +62,7 @@ const isVideo = (name: string) =>
 
 async function inspect(
   folder: string,
-): Promise<{ videoCount: number; suggestedKind: LibraryKind }> {
+): Promise<Pick<FolderListing, 'videoCount' | 'photoCount' | 'suggestedKind'>> {
   const entries = await entriesOf(folder);
   const videos = entries
     .filter((e) => e.isFile() && isVideo(e.name))
@@ -70,8 +70,12 @@ async function inspect(
   const inner = entries
     .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
     .slice(0, MAX_SUBFOLDERS);
+  const isPhoto = (name: string) =>
+    PHOTO_EXTENSIONS.has(path.extname(name).toLowerCase());
+  let photoCount = entries.filter((e) => e.isFile() && isPhoto(e.name)).length;
   for (const directory of inner) {
     const children = await entriesOf(path.join(folder, directory.name));
+    photoCount += children.filter((e) => e.isFile() && isPhoto(e.name)).length;
     videos.push(
       ...children
         .filter((e) => e.isFile() && isVideo(e.name))
@@ -82,9 +86,17 @@ async function inspect(
   const home = /video|clip|aufnahme|privat/i.test(path.basename(folder));
   return {
     videoCount: videos.length,
-    suggestedKind:
-      episodes > videos.length / 2 ||
-      /serie|show|anime/i.test(path.basename(folder))
+    photoCount,
+    // Neben Filmen liegen oft Plakate: Erst viele Bilder ohne Video zählen.
+    suggestedKind: (
+      videos.length === 0
+        ? photoCount > 0
+        : /foto|photo|bilder/i.test(path.basename(folder)) &&
+          photoCount > videos.length
+    )
+      ? 'photos'
+      : episodes > videos.length / 2 ||
+          /serie|show|anime/i.test(path.basename(folder))
         ? 'shows'
         : home
           ? 'videos'

@@ -193,6 +193,7 @@ async function addRecordingLibrary(
       !path.relative(root, folder).startsWith('..');
     const known = ctx.store.libraries
       .list()
+      .filter((library) => library.kind !== 'photos')
       .find((library) => library.paths.some(within));
     const library =
       known ??

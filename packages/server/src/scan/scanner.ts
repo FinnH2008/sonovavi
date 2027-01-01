@@ -4,6 +4,7 @@ import type { ItemRow, Library } from '@sonovavi/db';
 import type { LibraryService } from '../context.js';
 import { mediaLock } from '../media/lock.js';
 import { createAnalyzer, type AnalyzerDeps } from './analyzer.js';
+import { scanPhotos } from '../photos/scan.js';
 import { createEnricher, type EnrichDeps } from './enricher.js';
 import { planFiles } from './plan.js';
 import { probeLibrary } from './probe.js';
@@ -96,6 +97,12 @@ export function createLibrary(deps: LibraryDeps): LibraryService {
     report(library, 0, 0);
     const progress = (done: number, total: number) =>
       report(library, done, total);
+    if (library.kind === 'photos') {
+      await scanPhotos(deps, library, signal, progress);
+      store.libraries.markScanned(library.id);
+      events.emit({ type: 'library', itemIds: [], removedIds: [] });
+      return;
+    }
     // Während Dateien verwaltet werden, darf der Ordner nicht gelesen werden.
     const { planned, result } = await mediaLock(store, async () => {
       const walks: Walk[] = [];

@@ -101,6 +101,7 @@ export function useLiveUpdates(active: boolean): void {
         void client.invalidateQueries({ queryKey: ['home'] });
         void client.invalidateQueries({ queryKey: ['items'] });
         void client.invalidateQueries({ queryKey: ['wall'] });
+        void client.invalidateQueries({ queryKey: ['photos'] });
       }, 4000);
     };
     source.onmessage = (message: MessageEvent<string>) => {

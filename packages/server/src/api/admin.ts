@@ -13,6 +13,7 @@ import {
 import type { Library, Viewer } from '@sonovavi/db';
 import { run } from '@sonovavi/media';
 import type { AppContext } from '../context.js';
+import { dropPreviews } from '../photos/scan.js';
 import { toCards } from './cards.js';
 import { allowedFolder, listFolder } from './folders.js';
 import { idParam, idSchema, parse } from './http.js';
@@ -66,10 +67,13 @@ async function toApiLibrary(
     kind: library.kind,
     paths: library.paths,
     metadataLanguage: library.metadataLanguage,
-    itemCount: ctx.store.items.count(
-      { libraryId: library.id, types: ['movie', 'series', 'video'] },
-      EVERYTHING,
-    ),
+    itemCount:
+      library.kind === 'photos'
+        ? ctx.store.photos.count(library.id)
+        : ctx.store.items.count(
+            { libraryId: library.id, types: ['movie', 'series', 'video'] },
+            EVERYTHING,
+          ),
     scannedAt: library.scannedAt,
     unreachable: library.paths.filter((_, index) => !reachable[index]),
   };
@@ -146,13 +150,15 @@ function createStatus(ctx: AppContext): () => Promise<AdminStatus> {
     );
     const count = (type: 'movie' | 'series' | 'episode' | 'video') =>
       ctx.store.items.count({ types: [type] }, EVERYTHING);
-    const [database, images, cache, trickplay, transcodes] = await Promise.all([
-      databaseSize(ctx.paths.database),
-      sizeOf(ctx.paths.images),
-      sizeOf(ctx.paths.imageCache),
-      sizeOf(ctx.paths.trickplay),
-      sizeOf(ctx.paths.transcodes),
-    ]);
+    const [database, images, cache, photos, trickplay, transcodes] =
+      await Promise.all([
+        databaseSize(ctx.paths.database),
+        sizeOf(ctx.paths.images),
+        sizeOf(ctx.paths.imageCache),
+        sizeOf(ctx.paths.photos),
+        sizeOf(ctx.paths.trickplay),
+        sizeOf(ctx.paths.transcodes),
+      ]);
     return {
       ...ctx.library.status(),
       quotes: ctx.store.files.quoteCount(),
@@ -164,7 +170,7 @@ function createStatus(ctx: AppContext): () => Promise<AdminStatus> {
       },
       storage: {
         database,
-        images: images + cache,
+        images: images + cache + photos,
         trickplay,
         transcodes,
       },
@@ -245,16 +251,18 @@ export function adminRoutes(app: FastifyInstance, ctx: AppContext): void {
     return toApiLibrary(ctx, known(id));
   });
 
-  app.delete('/api/admin/libraries/:id', (request) => {
+  app.delete('/api/admin/libraries/:id', async (request) => {
     ctx.auth.requireAdmin(request);
     const { id } = known(idParam(request));
     const removedIds = ctx.store.items
       .list({ libraryId: id, includeEmpty: true }, EVERYTHING)
       .map((item) => item.id);
+    const photoIds = ctx.store.photos.ofLibrary(id).map((photo) => photo.id);
     ctx.store.transaction(() => {
       libraries.remove(id);
       ctx.store.items.pruneEmpty();
     });
+    await dropPreviews(ctx.paths, photoIds);
     ctx.events.emit({ type: 'library', itemIds: [], removedIds });
     return { ok: true };
   });

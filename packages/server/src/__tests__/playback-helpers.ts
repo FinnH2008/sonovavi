@@ -38,6 +38,7 @@ export async function setup(
       database: '',
       images: '',
       imageCache: '',
+      photos: '',
       trickplay: '',
       transcodes,
       versions: path.join(dir, 'versions'),

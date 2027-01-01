@@ -112,7 +112,10 @@ export default function Mediathek() {
                 <h3>{library.name}</h3>
                 <p>
                   {KIND_LABEL[library.kind]} ·{' '}
-                  {plural(library.itemCount, 'Titel', 'Titel')} ·{' '}
+                  {library.kind === 'photos'
+                    ? plural(library.itemCount, 'Foto', 'Fotos')
+                    : plural(library.itemCount, 'Titel', 'Titel')}{' '}
+                  ·{' '}
                   {scanning && status?.scan.libraryName === library.name
                     ? 'wird gerade eingelesen'
                     : library.scannedAt

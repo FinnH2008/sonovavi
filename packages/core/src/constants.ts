@@ -1,6 +1,6 @@
 /** Der Name steht nur hier. `APP_NAME` in der Umgebung überschreibt ihn. */
 export const DEFAULT_APP_NAME = 'Sonovavi';
-export const APP_VERSION = '0.18.0';
+export const APP_VERSION = '0.19.0';
 
 /**
  * Fassung der Jellyfin-API, die der Server nach außen meldet. Swiftfin
@@ -33,6 +33,16 @@ export const VIDEO_EXTENSIONS: ReadonlySet<string> = new Set([
   '.divx',
   '.asf',
 ]);
+
+/** HEIC fehlt: Das ffmpeg im Image (5.1) kann solche Bilder nicht lesen. */
+export const PHOTO_EXTENSIONS: ReadonlySet<string> = new Set([
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+  '.gif',
+]);
+export const HEIC_EXTENSIONS: ReadonlySet<string> = new Set(['.heic', '.heif']);
 
 export const SUBTITLE_EXTENSIONS: ReadonlySet<string> = new Set([
   '.srt',

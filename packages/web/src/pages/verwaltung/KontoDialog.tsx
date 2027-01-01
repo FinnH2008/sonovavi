@@ -444,6 +444,12 @@ function Form({
           {libraries.length > 0 && (
             <div className="verwaltung-feldgruppe">
               <strong>Sichtbare Bibliotheken</strong>
+              {libraries.some((library) => library.kind === 'photos') && (
+                <p className="verwaltung-leise">
+                  Mit Altersgrenze zeigt ein Konto Fotos nur aus einzeln
+                  gewählten Fotobibliotheken, nicht über „Alle“.
+                </p>
+              )}
               <Switch
                 label="Alle, auch künftige"
                 checked={libraryIds === null}

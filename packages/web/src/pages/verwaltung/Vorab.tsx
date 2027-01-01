@@ -39,7 +39,9 @@ export default function Vorab() {
         ? 2000
         : 15_000,
   });
-  const { data: libraries } = useLibraries();
+  const libraries = useLibraries().data?.filter(
+    (entry) => entry.kind !== 'photos',
+  );
   const start = usePreTranscode();
   const [library, setLibrary] = useState<string>();
   const [profile, setProfile] = useState<VersionProfileId>('720p');

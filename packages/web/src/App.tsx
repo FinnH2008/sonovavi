@@ -50,6 +50,7 @@ const ROUTES: [
   ['/filme', page(() => import('./pages/Filme.js'))],
   ['/serien', page(() => import('./pages/Serien.js'))],
   ['/videos', page(() => import('./pages/Videos.js'))],
+  ['/fotos', page(() => import('./pages/Fotos.js'))],
   ['/sammlungen', page(() => import('./pages/Sammlungen.js'))],
   ['/reihe/:id', page(() => import('./pages/Reihe.js'))],
   ['/neues', page(() => import('./pages/Neues.js'))],

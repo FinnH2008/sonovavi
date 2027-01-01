@@ -7,7 +7,7 @@ import {
   ForbiddenError,
   type AppState,
 } from '@sonovavi/core';
-import { mayWatchLive } from '@sonovavi/db';
+import { mayWatchLive, mayViewLibrary } from '@sonovavi/db';
 import type { Identity, AppContext } from '../context.js';
 import { newPassword, startSession, toApiUser } from './account.js';
 import { checkedPaths, libraryInput, startScan } from './admin.js';
@@ -57,7 +57,7 @@ export function setupRoutes(app: FastifyInstance, ctx: AppContext): void {
       libraries: viewer
         ? libraries
             .list()
-            .filter((l) => viewer.libraryIds?.includes(l.id) ?? true)
+            .filter((l) => mayViewLibrary(viewer, l))
             .map(({ id, name, kind }) => ({ id, name, kind }))
         : [],
       liveTv: Boolean(

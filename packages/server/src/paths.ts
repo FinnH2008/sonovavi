@@ -16,6 +16,7 @@ export function resolvePaths(config: AppConfig): DataPaths {
     database: data('sonovavi.db'),
     images: data('images'),
     imageCache: data('cache'),
+    photos: data('photos'),
     trickplay: data('trickplay'),
     transcodes: data('transcodes'),
     versions: data('versions'),

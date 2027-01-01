@@ -239,16 +239,17 @@ export function sourceFile(
 }
 
 const COLLECTION_TYPES: Record<
-  LibraryKind,
+  Exclude<LibraryKind, 'photos'>,
   'movies' | 'tvshows' | 'homevideos'
 > = { movies: 'movies', shows: 'tvshows', videos: 'homevideos' };
 
 export function visibleLibraries(ctx: AppContext, viewer: Viewer): Library[] {
-  return ctx.store.libraries
-    .list()
-    .filter(
-      (library) => !viewer.libraryIds || viewer.libraryIds.includes(library.id),
-    );
+  return ctx.store.libraries.list().filter(
+    (library) =>
+      // Fotos kennt die Jellyfin-Schnittstelle hier nicht.
+      library.kind !== 'photos' &&
+      (!viewer.libraryIds || viewer.libraryIds.includes(library.id)),
+  );
 }
 
 /** Neueste Titel einer Bibliothek, aus deren Hintergründen ihr Bild stammt. */
@@ -284,7 +285,8 @@ export function libraryFolder(
     name: library.name,
     serverId: ctx.serverId,
     kind: 'CollectionFolder',
-    collectionType: COLLECTION_TYPES[library.kind],
+    collectionType:
+      COLLECTION_TYPES[library.kind as Exclude<LibraryKind, 'photos'>],
     childCount: ctx.store.items.count(
       { libraryId: library.id, types: ['movie', 'series', 'video'] },
       viewer,

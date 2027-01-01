@@ -168,11 +168,13 @@ export default function Medien() {
                   }}
                 >
                   <option value="">Alle</option>
-                  {libraries.data?.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.name}
-                    </option>
-                  ))}
+                  {libraries.data
+                    ?.filter((l) => l.kind !== 'photos')
+                    .map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.name}
+                      </option>
+                    ))}
                 </select>
               </Field>
               <Field label="Sortieren nach">

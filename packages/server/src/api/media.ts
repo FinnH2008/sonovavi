@@ -109,13 +109,16 @@ async function page(
     }),
   );
   const roots = await Promise.all(
-    ctx.store.libraries.list().flatMap((library) =>
-      library.paths.map(async (folder) => ({
-        libraryId: library.id,
-        path: folder,
-        writable: await writable(folder),
-      })),
-    ),
+    ctx.store.libraries
+      .list()
+      .filter((library) => library.kind !== 'photos')
+      .flatMap((library) =>
+        library.paths.map(async (folder) => ({
+          libraryId: library.id,
+          path: folder,
+          writable: await writable(folder),
+        })),
+      ),
   );
   return { rows, total: found.total, totalSize: found.totalSize, roots };
 }
@@ -332,7 +335,7 @@ export function mediaRoutes(app: FastifyInstance, ctx: AppContext): void {
         );
         const library = ctx.store.libraries.get(query.library);
         const root = library?.paths.find((folder) => folder === query.root);
-        if (!library || !root) {
+        if (!library || !root || library.kind === 'photos') {
           throw new NotFoundError('Diesen Bibliotheksordner gibt es nicht.');
         }
         const length = request.headers['content-length'];

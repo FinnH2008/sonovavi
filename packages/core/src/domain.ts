@@ -9,7 +9,7 @@ export const ITEM_TYPES = [
 ] as const;
 export type ItemType = (typeof ITEM_TYPES)[number];
 
-export const LIBRARY_KINDS = ['movies', 'shows', 'videos'] as const;
+export const LIBRARY_KINDS = ['movies', 'shows', 'videos', 'photos'] as const;
 export type LibraryKind = (typeof LIBRARY_KINDS)[number];
 
 export const IMAGE_KINDS = [

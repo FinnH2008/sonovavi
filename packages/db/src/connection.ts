@@ -40,8 +40,13 @@ export function migrate(db: Sqlite, files = migrationNames()): void {
   const done = new Set(
     db.prepare('SELECT name FROM schema_migrations').pluck().all() as string[],
   );
-  for (const name of files) {
-    if (done.has(name)) continue;
+  const pending = files.filter((name) => !done.has(name));
+  if (!pending.length) return;
+  // Beim Neuaufbau einer Tabelle löschte SQLite sonst alles, was an ihr hängt.
+  // Innerhalb einer Transaktion ließe sich das nicht mehr umschalten.
+  const checked = db.pragma('foreign_keys', { simple: true }) as number;
+  db.pragma('foreign_keys = OFF');
+  for (const name of pending) {
     const sql = fs.readFileSync(path.join(MIGRATIONS_DIR, name), 'utf8');
     try {
       db.transaction(() => {
@@ -52,9 +57,11 @@ export function migrate(db: Sqlite, files = migrationNames()): void {
         );
       })();
     } catch (cause) {
+      db.pragma(`foreign_keys = ${checked}`);
       throw new AppError('database', `Migration ${name} schlug fehl.`, 500, {
         cause,
       });
     }
   }
+  db.pragma(`foreign_keys = ${checked}`);
 }

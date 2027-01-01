@@ -22,6 +22,7 @@ import { liveTvRoutes } from './livetv.js';
 import { logRoutes } from './log.js';
 import { mediaRoutes } from './media.js';
 import { noticeRoutes } from './notices.js';
+import { photoRoutes } from './photos.js';
 import { playRoutes } from './play.js';
 import { playlistRoutes } from './playlists.js';
 import { providerRoutes } from './providers.js';
@@ -65,6 +66,7 @@ export function registerApi(app: FastifyInstance, ctx: AppContext): void {
     providerRoutes,
     versionRoutes,
     liveTvRoutes,
+    photoRoutes,
   ]) {
     register(app, ctx);
   }

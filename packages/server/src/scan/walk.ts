@@ -92,7 +92,12 @@ function subtitlesFor(
   return found;
 }
 
-export async function walk(root: string, signal: AbortSignal): Promise<Walk> {
+export async function walk(
+  root: string,
+  signal: AbortSignal,
+  /** Welche Dateien zählen; Beispielclips gibt es nur unter Videos. */
+  extensions: ReadonlySet<string> = VIDEO_EXTENSIONS,
+): Promise<Walk> {
   const result: Walk = { root, files: [], available: false, unreadable: [] };
   const real = await fs.realpath(root).catch(() => undefined);
   if (!real) return result;
@@ -127,12 +132,13 @@ export async function walk(root: string, signal: AbortSignal): Promise<Walk> {
     }
     for (const file of listing.files) {
       const extension = path.extname(file.name);
-      if (!VIDEO_EXTENSIONS.has(extension.toLowerCase())) continue;
+      if (!extensions.has(extension.toLowerCase())) continue;
       const stat = await fs.stat(file.path).catch(() => undefined);
       if (!stat) continue;
       const stem = file.name.slice(0, -extension.length);
       const sample =
-        SAMPLE.test(stem) || segments.at(-1)?.toLowerCase() === 'sample';
+        extensions === VIDEO_EXTENSIONS &&
+        (SAMPLE.test(stem) || segments.at(-1)?.toLowerCase() === 'sample');
       if (sample && stat.size < SAMPLE_LIMIT) continue;
       result.files.push({
         path: file.path,

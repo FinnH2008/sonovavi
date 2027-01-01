@@ -17,6 +17,7 @@ const KINDS: { value: LibraryKind; label: string }[] = [
   { value: 'movies', label: 'Filme' },
   { value: 'shows', label: 'Serien' },
   { value: 'videos', label: 'Videos' },
+  { value: 'photos', label: 'Fotos' },
 ];
 
 /** Ordner-Browser der ersten Einrichtung; jeder Ordner wird eine Bibliothek. */
@@ -106,9 +107,11 @@ export function Ordnerwahl({
         {here && data && (
           <div className="ordnerwahl-fund">
             <strong>
-              {data.videoCount
-                ? `${plural(data.videoCount, 'Video', 'Videos')} gefunden`
-                : 'Hier sind keine Videos'}
+              {kind === 'photos' && data.photoCount
+                ? `${plural(data.photoCount, 'Foto', 'Fotos')} gefunden`
+                : data.videoCount
+                  ? `${plural(data.videoCount, 'Video', 'Videos')} gefunden`
+                  : 'Hier sind keine Videos'}
             </strong>
             <Choice
               label="Art des Ordners"
@@ -120,7 +123,9 @@ export function Ordnerwahl({
             />
             <Button
               kind={
-                data.videoCount && libraries.length === 0 ? 'primary' : 'quiet'
+                (data.videoCount || data.photoCount) && libraries.length === 0
+                  ? 'primary'
+                  : 'quiet'
               }
               icon={added ? 'check' : 'plus'}
               disabled={added || listing.isPlaceholderData}

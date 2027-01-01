@@ -6,3 +6,4 @@ export * from './process.js';
 export * from './transcode.js';
 export * from './raster.js';
 export * from './version.js';
+export * from './photo.js';

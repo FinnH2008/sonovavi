@@ -176,24 +176,32 @@ function Form({
         />
       </Field>
 
-      <Field
-        label="Sprache der Angaben"
-        hint="Titel, Beschreibung und Bilder aus dem Netz. Ein Wechsel holt die Angaben neu."
-      >
-        <select
-          value={language}
-          onChange={(event) => {
-            setLanguage(event.target.value);
-          }}
+      {kind === 'photos' ? (
+        <p className="verwaltung-leise">
+          Ordner werden zu Alben. Gelesen werden JPEG, PNG, WebP und GIF; HEIC
+          (iPhone) geht noch nicht. Konten mit Altersgrenze sehen die Fotos nur,
+          wenn ihnen die Bibliothek einzeln zugewiesen ist.
+        </p>
+      ) : (
+        <Field
+          label="Sprache der Angaben"
+          hint="Titel, Beschreibung und Bilder aus dem Netz. Ein Wechsel holt die Angaben neu."
         >
-          <option value="">Wie am Server</option>
-          {METADATA_LANGUAGES.map((code) => (
-            <option key={code} value={code}>
-              {languageName(code)}
-            </option>
-          ))}
-        </select>
-      </Field>
+          <select
+            value={language}
+            onChange={(event) => {
+              setLanguage(event.target.value);
+            }}
+          >
+            <option value="">Wie am Server</option>
+            {METADATA_LANGUAGES.map((code) => (
+              <option key={code} value={code}>
+                {languageName(code)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
 
       <div className="dialog-knoepfe">
         {library && (
@@ -233,8 +241,9 @@ function Form({
             onClose();
           }}
         >
-          Die Titel verschwinden aus der Mediathek, samt Merkliste, Bewertungen
-          und Sehstand. Deine Videodateien bleiben unberührt.
+          {library.kind === 'photos'
+            ? 'Die Fotos verschwinden aus der Mediathek. Deine Bilddateien bleiben unberührt.'
+            : 'Die Titel verschwinden aus der Mediathek, samt Merkliste, Bewertungen und Sehstand. Deine Videodateien bleiben unberührt.'}
         </Bestaetigen>
       )}
     </form>
@@ -295,11 +304,13 @@ function Ordner({ onPick }: { onPick: (listing: FolderListing) => void }) {
             <div className="verwaltung-ordner-fuss">
               <p>
                 <strong>
-                  {data.videoCount === 0
-                    ? data.folders.length > 0
-                      ? 'Videos liegen erst tiefer, sie werden mit eingelesen'
-                      : 'Keine Videos gefunden'
-                    : `${plural(data.videoCount, 'Video', 'Videos')} gefunden`}
+                  {data.videoCount === 0 && data.suggestedKind === 'photos'
+                    ? `${plural(data.photoCount ?? 0, 'Foto', 'Fotos')} gefunden`
+                    : data.videoCount === 0
+                      ? data.folders.length > 0
+                        ? 'Videos liegen erst tiefer, sie werden mit eingelesen'
+                        : 'Keine Videos gefunden'
+                      : `${plural(data.videoCount, 'Video', 'Videos')} gefunden`}
                 </strong>
                 {data.videoCount > 0 &&
                   ` · sieht nach „${KIND_LABEL[data.suggestedKind]}“ aus`}

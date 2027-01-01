@@ -44,6 +44,9 @@ export function Shell({ children }: { children: ReactNode }) {
           } as const,
         ]
       : []),
+    ...(kinds.has('photos')
+      ? [{ to: '/fotos', label: 'Fotos', icon: 'photo' } as const]
+      : []),
     ...(state?.liveTv
       ? [{ to: '/livetv', label: 'Live-TV', icon: 'cast' } as const]
       : []),

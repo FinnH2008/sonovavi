@@ -128,6 +128,8 @@ export interface DataPaths {
   database: string;
   images: string;
   imageCache: string;
+  /** Vorschauen der Fotos. */
+  photos: string;
   trickplay: string;
   transcodes: string;
   /** Vorab umgewandelte Fassungen. */

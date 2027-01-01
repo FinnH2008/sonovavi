@@ -3,6 +3,7 @@ import type { VirtualFolderInfo } from '@jellyfin/sdk/lib/generated-client/model
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { NotFoundError, ValidationError } from '@sonovavi/core';
 import type { AppContext } from '../context.js';
+import { EVERYTHING } from '../scan/sync.js';
 import { libraryFolder, visibleLibraries } from './data.js';
 import { identityOf, idParam, queryOf } from './http.js';
 
@@ -23,10 +24,10 @@ export function manageRoutes(app: FastifyInstance, ctx: AppContext): void {
     return { Items: items, TotalRecordCount: items.length, StartIndex: 0 };
   });
   app.get('/Library/VirtualFolders', admin, (): VirtualFolderInfo[] =>
-    ctx.store.libraries.list().map((library) => ({
+    visibleLibraries(ctx, EVERYTHING).map((library) => ({
       Name: library.name,
       Locations: library.paths,
-      CollectionType: VIRTUAL_TYPES[library.kind],
+      CollectionType: VIRTUAL_TYPES[library.kind as keyof typeof VIRTUAL_TYPES],
       ItemId: library.id,
     })),
   );

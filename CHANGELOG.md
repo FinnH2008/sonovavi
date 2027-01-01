@@ -6,6 +6,12 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.19.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **Fotobibliotheken**: Alben nach Ordnern, Zeitleiste, Vollbild und Diaschau. GPS-Daten und Originale sehen nur Konten der Verwaltung; HEIC wird noch übersprungen.
+
 ## [0.18.0] - 2027-01-01
 
 ### Hinzugefügt
