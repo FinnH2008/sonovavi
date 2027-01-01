@@ -43,6 +43,62 @@ export interface Viewer {
   userId: string;
   maxAge: number | null;
   libraryIds: string[] | null;
+  /** Genres und Schlagworte, deren Titel verborgen bleiben. */
+  blockedTagIds?: readonly string[];
+  /** Titel ohne Altersfreigabe verbergen; mit Altersgrenze immer. */
+  hideUnrated?: boolean;
+}
+
+/** Ob für diese Person irgendetwas ausgeblendet wird. */
+export const isRestricted = (viewer: Viewer): boolean =>
+  viewer.maxAge !== null ||
+  viewer.libraryIds !== null ||
+  Boolean(viewer.blockedTagIds?.length) ||
+  Boolean(viewer.hideUnrated);
+
+type Bind = (value: unknown) => string;
+
+/** Freigabe von Folgen und Staffeln erbt von der Serie. */
+const ratingOf = (i: string, s: string) =>
+  `(CASE WHEN ${i}.type IN ('season', 'episode') AND ${i}.rating_age IS NULL THEN ${s}.rating_age ELSE ${i}.rating_age END)`;
+
+/**
+ * Sperren nach Schlagwort und fehlender Freigabe. Extras und Folgen erben vom
+ * Film oder der Serie dahinter.
+ */
+function blockRules(viewer: Viewer, bind: Bind, i: string, s: string) {
+  const rules: string[] = [];
+  if (viewer.hideUnrated && viewer.maxAge === null) {
+    rules.push(`(CASE WHEN ${i}.type = 'extra'
+      THEN (SELECT COALESCE(hp.rating_age, hs.rating_age) FROM items hp
+        LEFT JOIN items hs ON hs.id = hp.series_id WHERE hp.id = ${i}.parent_id)
+      ELSE ${ratingOf(i, s)} END) IS NOT NULL`);
+  }
+  if (viewer.blockedTagIds?.length) {
+    rules.push(`NOT EXISTS (SELECT 1 FROM item_tags bt
+      WHERE bt.item_id IN (${i}.id, ${i}.series_id, ${i}.parent_id,
+          (SELECT bp.series_id FROM items bp WHERE bp.id = ${i}.parent_id))
+        AND bt.tag_id IN (SELECT value FROM json_each(${bind(JSON.stringify(viewer.blockedTagIds))})))`);
+  }
+  return rules;
+}
+
+/**
+ * Was diese Person an einem einzelnen Titel sehen darf (ohne Bibliothek).
+ * Ohne Freigabe bleibt er für Konten mit Altersgrenze unsichtbar.
+ */
+export function ratingRules(
+  viewer: Viewer,
+  bind: Bind,
+  i = 'i',
+  s = 's',
+): string[] {
+  return [
+    ...(viewer.maxAge === null
+      ? []
+      : [`${ratingOf(i, s)} <= ${bind(viewer.maxAge)}`]),
+    ...blockRules(viewer, bind, i, s),
+  ];
 }
 
 export interface ItemQuery {
@@ -297,11 +353,24 @@ export function createItemRepo(db: Sqlite) {
         SELECT 1 FROM collection_items vc JOIN items vi ON vi.id = vc.item_id
         WHERE vc.collection_id = i.id AND vi.library_id IN ${allowed})))`);
     }
+    // Ohne Freigabe bleibt ein Titel für Kinderkonten unsichtbar.
     if (viewer.maxAge !== null) {
-      // Ohne Freigabe bleibt ein Titel für Kinderkonten unsichtbar.
-      access.push(
-        `(CASE WHEN i.type IN ('season', 'episode') AND i.rating_age IS NULL THEN s.rating_age ELSE i.rating_age END) <= ${bind(viewer.maxAge)}`,
-      );
+      access.push(`${ratingOf('i', 's')} <= ${bind(viewer.maxAge)}`);
+    }
+    const blocked = blockRules(viewer, bind, 'i', 's');
+    if (blocked.length) {
+      // Eine Sammlung braucht mindestens einen Titel, der übrig bleibt.
+      const member = [
+        ...ratingRules(viewer, bind, 'm', 'ms'),
+        ...(viewer.libraryIds
+          ? [`m.library_id IN ${inList(viewer.libraryIds)}`]
+          : []),
+      ];
+      access.push(`(CASE WHEN i.type = 'collection' THEN i.rules IS NULL AND EXISTS (
+        SELECT 1 FROM collection_items rc JOIN items m ON m.id = rc.item_id
+        LEFT JOIN items ms ON ms.id = m.series_id
+        WHERE rc.collection_id = i.id AND ${member.join(' AND ')})
+        ELSE ${blocked.join(' AND ')} END)`);
     }
     if (query.libraryId) {
       const library = bind(query.libraryId);
@@ -468,7 +537,8 @@ export function createItemRepo(db: Sqlite) {
           offset: query.offset ?? 0,
         });
       for (const row of rows) {
-        if (row.type === 'collection' && row.rules) {
+        // Auch die Anzahl darf nichts Verborgenes mitzählen.
+        if (row.type === 'collection' && (row.rules || isRestricted(viewer))) {
           row.child_count = this.count({ collectionId: row.id }, viewer);
         }
       }

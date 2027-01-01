@@ -24,6 +24,14 @@ const COLORS = [
   '#6b6558',
 ];
 
+/** Minuten seit Mitternacht ↔ „19:30“. */
+const timeText = (minutes: number | undefined) =>
+  minutes === undefined
+    ? ''
+    : `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+const toMinutes = (text: string) =>
+  Number(text.slice(0, 2)) * 60 + Number(text.slice(3, 5));
+
 export default function KontoDialog({
   target,
   libraries,
@@ -75,10 +83,23 @@ function Form({
   const [maxAge, setMaxAge] = useState<number | null>(user?.maxAge ?? null);
   const [libraryIds, setLibraryIds] = useState(user?.libraryIds ?? null);
   const [canDownload, setCanDownload] = useState(user?.canDownload ?? true);
+  const [blocked, setBlocked] = useState(user?.blockedTags.join(', ') ?? '');
+  const [hideUnrated, setHideUnrated] = useState(user?.hideUnrated ?? false);
+  const [minutes, setMinutes] = useState(String(user?.dailyMinutes ?? ''));
+  const [from, setFrom] = useState(timeText(user?.watchWindow?.from));
+  const [to, setTo] = useState(timeText(user?.watchWindow?.to));
+  const [canWatchTogether, setWatchTogether] = useState(
+    user?.canWatchTogether ?? true,
+  );
+  const [canEditPlaylists, setEditPlaylists] = useState(
+    user?.canEditPlaylists ?? true,
+  );
   const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState(false);
   const pinWrong = pin !== '' && !/^\d{4,8}$/.test(pin);
   const colors = COLORS.includes(color) ? COLORS : [color, ...COLORS];
+  const windowWrong =
+    !isAdmin && ((from === '') !== (to === '') || (from !== '' && from === to));
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
@@ -87,7 +108,19 @@ function Form({
       name,
       color,
       isAdmin,
-      ...(!isAdmin && { canDownload }),
+      ...(!isAdmin && {
+        canDownload,
+        canWatchTogether,
+        canEditPlaylists,
+        hideUnrated,
+        blockedTags: blocked
+          .split(',')
+          .map((entry) => entry.trim())
+          .filter(Boolean),
+        dailyMinutes: minutes ? Number(minutes) : null,
+        watchWindow:
+          from && to ? { from: toMinutes(from), to: toMinutes(to) } : null,
+      }),
       maxAge: isAdmin ? null : maxAge,
       libraryIds: isAdmin ? null : libraryIds,
       ...(password
@@ -223,6 +256,18 @@ function Form({
             checked={canDownload}
             onChange={setCanDownload}
           />
+          <Switch
+            label="Darf gemeinsam schauen"
+            hint="Säle eröffnen und betreten."
+            checked={canWatchTogether}
+            onChange={setWatchTogether}
+          />
+          <Switch
+            label="Darf Wiedergabelisten ändern"
+            hint="Eigene Listen anlegen, umsortieren und löschen."
+            checked={canEditPlaylists}
+            onChange={setEditPlaylists}
+          />
           <div className="verwaltung-feldgruppe">
             <strong>Altersgrenze</strong>
             <div
@@ -252,6 +297,67 @@ function Form({
               ))}
             </div>
           </div>
+          <Switch
+            label="Titel ohne Altersfreigabe verbergen"
+            hint={
+              maxAge === null
+                ? 'Was keine Freigabe trägt, bleibt unsichtbar.'
+                : 'Mit Altersgrenze sind sie immer verborgen.'
+            }
+            checked={maxAge !== null || hideUnrated}
+            onChange={setHideUnrated}
+          />
+          <Field
+            label="Gesperrte Genres und Schlagworte"
+            hint="Mit Komma getrennt, etwa: Horror, Krieg."
+          >
+            <input
+              value={blocked}
+              autoComplete="off"
+              onChange={(event) => {
+                setBlocked(event.target.value);
+              }}
+            />
+          </Field>
+          <Field
+            label="Minuten am Tag"
+            hint="Leer heißt ohne Grenze. Gezählt wird nach der Uhr des Servers."
+          >
+            <input
+              type="number"
+              min={1}
+              max={1440}
+              value={minutes}
+              onChange={(event) => {
+                setMinutes(event.target.value);
+              }}
+            />
+          </Field>
+          <Field label="Fernsehzeit von" hint="Leer heißt rund um die Uhr.">
+            <input
+              type="time"
+              value={from}
+              onChange={(event) => {
+                setFrom(event.target.value);
+              }}
+            />
+          </Field>
+          <Field
+            label="Fernsehzeit bis"
+            error={
+              windowWrong
+                ? 'Anfang und Ende angeben, und verschiedene.'
+                : undefined
+            }
+          >
+            <input
+              type="time"
+              value={to}
+              onChange={(event) => {
+                setTo(event.target.value);
+              }}
+            />
+          </Field>
           {libraries.length > 0 && (
             <div className="verwaltung-feldgruppe">
               <strong>Sichtbare Bibliotheken</strong>
@@ -299,7 +405,7 @@ function Form({
         <Button
           kind="primary"
           type="submit"
-          disabled={busy || !name.trim() || pinWrong}
+          disabled={busy || !name.trim() || pinWrong || windowWrong}
         >
           {user ? 'Speichern' : 'Anlegen'}
         </Button>

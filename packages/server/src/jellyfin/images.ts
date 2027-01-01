@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import type { ImageInfo } from '@jellyfin/sdk/lib/generated-client/models';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { NotFoundError } from '@sonovavi/core';
-import type { ImageRow, Viewer } from '@sonovavi/db';
+import { isRestricted, type ImageRow, type Viewer } from '@sonovavi/db';
 import {
   imagesOfType,
   imageTypeFromName,
@@ -13,7 +13,7 @@ import {
 } from '@sonovavi/jellyfin';
 import type { AppContext, ImageRequest } from '../context.js';
 import { findListed, libraryImages } from './data.js';
-import { identityOf, idParam, param, queryOf } from './http.js';
+import { clientInfo, identityOf, idParam, param, queryOf } from './http.js';
 import { personVisible } from './people.js';
 import { playlistImage } from './playlists.js';
 import { playlistEntries } from '../playlists.js';
@@ -62,6 +62,25 @@ function sizeOf(request: FastifyRequest): ImageRequest {
 export function imageRoutes(app: FastifyInstance, ctx: AppContext): void {
   const open = { config: { access: 'anonymous' as const } };
 
+  /**
+   * Bilder brauchen keine Anmeldung. Schickt eine App trotzdem eine mit, gilt,
+   * was dieses Konto sehen darf.
+   */
+  const viewerOfToken = (request: FastifyRequest): Viewer | undefined => {
+    const { token } = clientInfo(request);
+    return token ? ctx.auth.resolve(token, request.ip)?.viewer : undefined;
+  };
+  /** Ohne Anmeldung zählt nur, was jedes eingeschränkte Konto sehen darf. */
+  const harmless = (images: readonly ImageRow[]) => {
+    const limited = ctx.store.users
+      .list()
+      .map((user) => ctx.auth.viewerOf(user))
+      .filter(isRestricted);
+    return images.filter((image) =>
+      limited.every((viewer) => findListed(ctx, image.item_id, viewer)),
+    );
+  };
+
   const send = async (
     request: FastifyRequest,
     reply: FastifyReply,
@@ -96,6 +115,10 @@ export function imageRoutes(app: FastifyInstance, ctx: AppContext): void {
     reply: FastifyReply,
     personId: string,
   ) => {
+    const viewer = viewerOfToken(request);
+    if (viewer && !personVisible(ctx, personId, viewer)) {
+      throw new NotFoundError();
+    }
     const person = ctx.store.items.getPerson(personId);
     const tag = person && personImageTag(person);
     const source = tag ? await ctx.images.personImage(personId) : undefined;
@@ -121,15 +144,25 @@ export function imageRoutes(app: FastifyInstance, ctx: AppContext): void {
     const index =
       Number(param(request, 'index') || queryOf(request).int('imageindex')) ||
       0;
+    const viewer = viewerOfToken(request);
     const item = ctx.store.items.get(id);
     let found: ImageRow | undefined;
     if (item) {
+      if (viewer && !findListed(ctx, id, viewer)) throw new NotFoundError();
       found = imagesOfType(ctx.store.items.images(id), type, item.type)[index];
     } else if (ctx.store.libraries.get(id)) {
+      if (viewer?.libraryIds && !viewer.libraryIds.includes(id)) {
+        throw new NotFoundError();
+      }
       const tag = queryOf(request).str('tag');
-      const all = libraryImages(ctx, id, EVERYONE);
-      found = all.find((entry) => entry.tag === tag) ?? all[index];
+      const all = libraryImages(ctx, id, viewer ?? EVERYONE);
+      found =
+        all.find((entry) => entry.tag === tag) ??
+        (viewer ? all : harmless(all))[index];
     } else if (type === 'Primary' && ctx.store.playlists.find(id)) {
+      if (viewer && ctx.store.playlists.find(id)?.user_id !== viewer.userId) {
+        throw new NotFoundError();
+      }
       found = coverOf(id);
     } else if (type === 'Primary') {
       return sendPerson(request, reply, id);

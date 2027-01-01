@@ -1,7 +1,7 @@
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { normalizeId, NotFoundError, ValidationError } from '@sonovavi/core';
-import type { ListedItem, Viewer } from '@sonovavi/db';
+import { isRestricted, type ListedItem, type Viewer } from '@sonovavi/db';
 import type { AppContext } from '../context.js';
 
 export function parse<T extends z.ZodType>(
@@ -60,7 +60,7 @@ export function personVisible(
   personId: string,
   viewer: Viewer,
 ): boolean {
-  if (viewer.maxAge === null && viewer.libraryIds === null) return true;
+  if (!isRestricted(viewer)) return true;
   const types = ['movie', 'series', 'video', 'episode', 'extra'] as const;
   return ctx.store.items.count({ personIds: [personId], types }, viewer) > 0;
 }

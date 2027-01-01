@@ -10,6 +10,7 @@ import {
   AuthError,
   ForbiddenError,
   RateLimitError,
+  stableId,
   type AppConfig,
 } from '@sonovavi/core';
 import type { Store, UserRow, Viewer } from '@sonovavi/db';
@@ -185,6 +186,14 @@ function libraryList(raw: string | null): string[] | null {
   return raw === null ? null : (JSON.parse(raw) as string[]);
 }
 
+/** Ein gesperrtes Wort meint das Genre wie das Schlagwort dieses Namens. */
+function blockedTagIds(raw: string | null): string[] {
+  const names = raw === null ? [] : (JSON.parse(raw) as string[]);
+  return names.flatMap((name) =>
+    ['genre', 'keyword'].map((kind) => stableId(kind, name.toLowerCase())),
+  );
+}
+
 export function createAuthService(deps: {
   store: Store;
   config: Pick<AppConfig, 'SESSION_TTL_DAYS'>;
@@ -199,6 +208,11 @@ export function createAuthService(deps: {
     userId: user.id,
     maxAge: user.max_age,
     libraryIds: libraryList(user.library_ids),
+    // Verwaltende sehen alles.
+    ...(!user.is_admin && {
+      blockedTagIds: blockedTagIds(user.blocked_tags),
+      hideUnrated: user.hide_unrated === 1,
+    }),
   });
 
   function resolveKey(token: string): Identity | undefined {

@@ -3,11 +3,13 @@ import { randomInt } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
+  ForbiddenError,
   NotFoundError,
   RateLimitError,
   type CardItem,
   type Room,
 } from '@sonovavi/core';
+import { mayWatchTogether } from '@sonovavi/db';
 import type { Identity, AppContext } from '../context.js';
 import { toCards } from './cards.js';
 import { idSchema, intSchema, param, parse, visibleItem } from './http.js';
@@ -77,9 +79,16 @@ export function roomRoutes(app: FastifyInstance, ctx: AppContext): Rooms {
       room: state.room,
       by,
     });
+  const allowed = (request: FastifyRequest) => {
+    const identity = ctx.auth.requireUser(request);
+    if (!mayWatchTogether(identity.user)) {
+      throw new ForbiddenError('Gemeinsam schauen ist nicht erlaubt.');
+    }
+    return identity;
+  };
   /** Nur wer den Titel sehen darf, bekommt den Raum zu sehen. */
   const access = (request: FastifyRequest) => {
-    const identity = ctx.auth.requireUser(request);
+    const identity = allowed(request);
     const state = registry.get(param(request, 'code'));
     visibleItem(ctx, state.itemId, identity.viewer);
     return { identity, state };
@@ -105,7 +114,7 @@ export function roomRoutes(app: FastifyInstance, ctx: AppContext): Rooms {
   };
 
   app.post('/api/rooms', (request) => {
-    const identity = ctx.auth.requireUser(request);
+    const identity = allowed(request);
     const { itemId } = parse(z.object({ itemId: idSchema }), request.body);
     registry.sweep();
     if (registry.rooms.size >= MAX_ROOMS) throw new RateLimitError();

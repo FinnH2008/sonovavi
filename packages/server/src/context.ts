@@ -31,6 +31,7 @@ import type {
   WebhookRow,
 } from '@sonovavi/db';
 import type { Tools } from '@sonovavi/media';
+import type { Limits } from './limits.js';
 
 /** Alles, was Routen und Dienste gemeinsam brauchen. */
 export interface AppContext {
@@ -42,6 +43,7 @@ export interface AppContext {
   paths: DataPaths;
   events: EventHub;
   auth: AuthService;
+  limits: Limits;
   images: ImageService;
   library: LibraryService;
   playback: PlaybackService;

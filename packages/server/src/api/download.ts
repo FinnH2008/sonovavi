@@ -84,6 +84,8 @@ export function downloadRoutes(app: FastifyInstance, ctx: AppContext): void {
     if (!mayDownload(user)) {
       throw new ForbiddenError('Herunterladen ist nicht erlaubt.');
     }
+    // Sonst wäre Herunterladen der Weg an der Zeitgrenze vorbei.
+    ctx.limits.check(user);
     return viewer;
   };
 

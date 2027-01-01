@@ -6,6 +6,13 @@ import type { SessionRow, UserRow } from './rows.js';
 export const mayDownload = (user: UserRow): boolean =>
   user.is_admin === 1 || user.can_download === 1;
 
+export const mayWatchTogether = (user: UserRow): boolean =>
+  user.is_admin === 1 || user.can_watch_together === 1;
+
+/** Eigene Wiedergabelisten anlegen und ändern. */
+export const mayEditPlaylists = (user: UserRow): boolean =>
+  user.is_admin === 1 || user.can_playlists === 1;
+
 export function createUserRepo(db: Sqlite) {
   const byId = db.prepare<[string], UserRow>(
     'SELECT * FROM users WHERE id = ?',
@@ -51,6 +58,19 @@ export function createUserRepo(db: Sqlite) {
       db.prepare(
         `UPDATE users SET ${keys.map((key) => `${key} = @${key}`).join(', ')} WHERE id = @id`,
       ).run({ ...patch, id });
+    },
+    watchedMs: (userId: string, day: string): number =>
+      db
+        .prepare<[string, string], number>(
+          'SELECT ms FROM watch_time WHERE user_id = ? AND day = ?',
+        )
+        .pluck()
+        .get(userId, day) ?? 0,
+    addWatchedMs(userId: string, day: string, ms: number) {
+      db.prepare(
+        `INSERT INTO watch_time VALUES (?, ?, ?)
+         ON CONFLICT (user_id, day) DO UPDATE SET ms = ms + excluded.ms`,
+      ).run(userId, day, ms);
     },
     remove: (id: string) =>
       db.prepare('DELETE FROM users WHERE id = ?').run(id).changes > 0,

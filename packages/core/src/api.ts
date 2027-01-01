@@ -80,6 +80,16 @@ export interface ApiUser extends ApiProfile {
   canDownload: boolean;
   maxAge: number | null;
   libraryIds: string[] | null;
+  /** Genres und Schlagworte, deren Titel verborgen bleiben. */
+  blockedTags: string[];
+  /** Titel ohne Altersfreigabe verbergen; mit Altersgrenze immer. */
+  hideUnrated: boolean;
+  /** Minuten am Tag; null heißt ohne Grenze. */
+  dailyMinutes: number | null;
+  /** Erlaubte Zeit in Minuten seit Mitternacht, nach der Uhr des Servers. */
+  watchWindow: { from: number; to: number } | null;
+  canWatchTogether: boolean;
+  canEditPlaylists: boolean;
   audioLanguage: string | null;
   subtitleLanguage: string | null;
   /** smart: Untertitel nur, wenn der Ton in einer fremden Sprache läuft. */

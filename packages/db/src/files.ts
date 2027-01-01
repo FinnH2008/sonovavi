@@ -7,7 +7,7 @@ import {
   type SegmentSource,
 } from '@sonovavi/core';
 import type { Sqlite } from './connection.js';
-import { ftsQuery, type Viewer } from './items.js';
+import { ftsQuery, type Viewer, ratingRules } from './items.js';
 import type { LightRow, MediaFile, SegmentRow, TrickplayInfo } from './rows.js';
 
 interface FileRow {
@@ -401,23 +401,27 @@ export function createFileRepo(db: Sqlite) {
     searchQuotes(search: string, viewer: Viewer, limit = 30): QuoteHit[] {
       const query = ftsQuery(search);
       if (!query) return [];
+      const params: Record<string, unknown> = {
+        query,
+        limit,
+        libraries: viewer.libraryIds ? JSON.stringify(viewer.libraryIds) : null,
+      };
+      let counter = 0;
+      const rules = ratingRules(viewer, (value) => {
+        const name = `r${(counter += 1)}`;
+        params[name] = value;
+        return `@${name}`;
+      });
       return db
         .prepare<[Record<string, unknown>], QuoteHit>(
           `SELECT c.text, c.item_id, c.file_id, c.language, c.start_ms, c.end_ms
            FROM cues c JOIN items i ON i.id = c.item_id LEFT JOIN items s ON s.id = i.series_id
            WHERE cues MATCH @query
              AND (@libraries IS NULL OR i.library_id IN (SELECT value FROM json_each(@libraries)))
-             AND (@maxAge IS NULL OR COALESCE(i.rating_age, s.rating_age) <= @maxAge)
+             ${rules.map((rule) => `AND ${rule}`).join(' ')}
            ORDER BY rank LIMIT @limit`,
         )
-        .all({
-          query,
-          limit,
-          libraries: viewer.libraryIds
-            ? JSON.stringify(viewer.libraryIds)
-            : null,
-          maxAge: viewer.maxAge,
-        });
+        .all(params);
     },
   };
 }

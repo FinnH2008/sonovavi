@@ -2,17 +2,10 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models';
 import type { PersonRow, Viewer } from '@sonovavi/db';
 import { isoDay, personImageTag, toNamedItem } from '@sonovavi/jellyfin';
+import { personVisible } from '../api/http.js';
 import type { AppContext } from '../context.js';
 
-/** Kinderkonten sehen nur Menschen aus Titeln, die sie sehen dürfen. */
-export function personVisible(
-  ctx: AppContext,
-  personId: string,
-  viewer: Viewer,
-): boolean {
-  if (viewer.maxAge === null && viewer.libraryIds === null) return true;
-  return ctx.store.items.count({ personIds: [personId] }, viewer) > 0;
-}
+export { personVisible };
 
 export function matchingPeople(
   ctx: AppContext,

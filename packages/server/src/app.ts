@@ -23,6 +23,7 @@ import { applyPendingRestore, createBackups } from './backup/service.js';
 import type { AppContext, LiveSessions } from './context.js';
 import { createEventHub } from './events.js';
 import { createImages } from './images/service.js';
+import { createLimits } from './limits.js';
 import {
   attachSocket,
   registerJellyfin,
@@ -272,6 +273,7 @@ export async function buildApp(
     images,
     library,
     auth: overrides.auth ?? createAuthService({ store, config }),
+    limits: overrides.limits ?? createLimits(store),
     playback:
       overrides.playback ??
       createPlayback(base, {

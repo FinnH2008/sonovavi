@@ -6,6 +6,7 @@ import type { AppContext } from '../context.js';
 import {
   addToPlaylist,
   createPlaylist,
+  editablePlaylist,
   entriesOf,
   ownPlaylist,
   PLAYLIST_LIMITS,
@@ -78,7 +79,7 @@ export function playlistRoutes(app: FastifyInstance, ctx: AppContext): void {
   app.patch('/api/playlists/:id', (request) => {
     const viewer = who(request);
     const id = idParam(request);
-    ownPlaylist(ctx, id, viewer);
+    editablePlaylist(ctx, id, viewer);
     const input = parse(
       z.object({
         name: name.optional(),
@@ -95,7 +96,7 @@ export function playlistRoutes(app: FastifyInstance, ctx: AppContext): void {
 
   app.delete('/api/playlists/:id', (request, reply) => {
     const id = idParam(request);
-    ownPlaylist(ctx, id, who(request));
+    editablePlaylist(ctx, id, who(request));
     ctx.store.playlists.remove(id);
     return reply.code(204).send();
   });

@@ -26,6 +26,13 @@ export interface UserRow {
   jellyfin_config: string;
   preferences: string;
   can_download: number;
+  blocked_tags: string | null;
+  hide_unrated: number;
+  daily_minutes: number | null;
+  window_from: number | null;
+  window_to: number | null;
+  can_watch_together: number;
+  can_playlists: number;
   created_at: number;
   last_login_at: number | null;
   last_seen_at: number | null;

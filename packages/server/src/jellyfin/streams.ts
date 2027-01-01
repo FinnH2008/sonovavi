@@ -19,6 +19,7 @@ import {
   mayDownload,
   type MediaFile,
   type TrickplayInfo,
+  type UserRow,
   type Viewer,
 } from '@sonovavi/db';
 import {
@@ -36,7 +37,6 @@ import { clientInfo, identityOf, idParam, param, queryOf } from './http.js';
 import type { PlaySource, PlayState } from './state.js';
 import { subtitleFile } from './subtitles.js';
 
-const EVERYONE: Viewer = { userId: '', maxAge: null, libraryIds: null };
 const M3U8 = 'application/vnd.apple.mpegurl';
 const SEGMENT_TYPES: Record<string, string> = {
   '.ts': 'video/mp2t',
@@ -74,17 +74,33 @@ export function streamRoutes(
     return { playable, file };
   };
 
+  /**
+   * Ohne Anmeldung gilt, wer den Titel von dieser Adresse aus angefragt hat;
+   * von mehreren das Konto mit Zeitgrenzen.
+   */
+  const streamUser = (request: FastifyRequest, itemId: string): UserRow => {
+    if (clientInfo(request).token) return identityOf(ctx, request).user;
+    const users = state
+      .granted(request.ip, itemId)
+      .flatMap((id) => ctx.store.users.get(id) ?? []);
+    const user =
+      users.find((u) => u.daily_minutes !== null || u.window_from !== null) ??
+      users[0];
+    return user ?? identityOf(ctx, request).user;
+  };
+
   // Datei ----------------------------------------------------------------------
   const stream = async (request: FastifyRequest, reply: FastifyReply) => {
     const id = idParam(request);
-    const anonymous =
-      !clientInfo(request).token && state.granted(request.ip, id);
+    const user = streamUser(request, id);
     const query = queryOf(request);
     const { file } = await locate(
       request,
       query.str('mediasourceid'),
-      anonymous ? EVERYONE : identityOf(ctx, request).viewer,
+      ctx.auth.viewerOf(user),
     );
+    if (request.method === 'HEAD') ctx.limits.check(user);
+    else ctx.limits.watch(user);
     const wanted = param(request, 'container');
     if (
       query.bool('static') !== true &&
@@ -123,10 +139,12 @@ export function streamRoutes(
         // über /File ab. Ohne Recht geht /File deshalb nur nach PlaybackInfo.
         if (
           !mayDownload(user) &&
-          (attachment || !state.granted(request.ip, playable.item.id))
+          (attachment || !state.granted(request.ip, playable.item.id).length)
         ) {
           throw new ForbiddenError('Herunterladen ist nicht erlaubt.');
         }
+        if (attachment || request.method === 'HEAD') ctx.limits.check(user);
+        else ctx.limits.watch(user);
         if (attachment) {
           reply.header(
             'content-disposition',
@@ -164,6 +182,7 @@ export function streamRoutes(
     if (!(await findPlayable(ctx, source.itemId, identity.viewer))) {
       throw new NotFoundError();
     }
+    ctx.limits.watch(identity.user);
     const known = source.hlsId ? ctx.playback.getHls(source.hlsId) : undefined;
     const session =
       known ??

@@ -726,7 +726,8 @@ describe('Bilder', () => {
     for (const other of [
       `/Items/${film.id}/Images/Backdrop/0`,
       `/Items/${film.id}/Images/Logo?maxWidth=50`,
-      `/Items/${movies.id}/Images/Primary`,
+      // Mit Kinderkonten gibt es Bibliotheksbilder ohne Anmeldung nur mit Kennung.
+      `/Items/${movies.id}/Images/Primary?tag=film-backdrop`,
     ]) {
       expect(
         (await call('GET', other, { token: null })).statusCode,

@@ -6,6 +6,17 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.13.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **Kinderschutz** je Konto: Sperren nach Schlagwort oder Genre, Titel ohne Altersangabe ausblenden, tägliche Zeit und Uhrzeitfenster, Rechte für gemeinsames Schauen und Wiedergabelisten.
+
+### Bekannte Grenzen
+
+- Jellyfin-Apps laden Bilder ohne Anmeldung, und nach einer Anmeldung sind Datenströme dieser IP 12 Stunden ohne Anmeldung abrufbar. Wer im selben Netz eine Kennung kennt, umgeht darüber die Sperre.
+- Damit die Sperre greift, braucht jedes Konto ohne Einschränkungen ein eigenes Passwort oder eine PIN.
+
 ## [0.12.0] - 2027-01-01
 
 ### Hinzugefügt

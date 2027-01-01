@@ -19,7 +19,12 @@ import {
   type SubtitleMode,
   ValidationError,
 } from '@sonovavi/core';
-import { mayDownload, type UserRow } from '@sonovavi/db';
+import {
+  mayDownload,
+  mayEditPlaylists,
+  mayWatchTogether,
+  type UserRow,
+} from '@sonovavi/db';
 import { createAttemptLimiter } from '../auth.js';
 import type { AppContext } from '../context.js';
 import { idParam, idSchema, intSchema, parse } from './http.js';
@@ -81,6 +86,18 @@ export function toApiUser(user: UserRow): ApiUser {
     isAdmin: user.is_admin === 1,
     canDownload: mayDownload(user),
     maxAge: user.max_age,
+    blockedTags:
+      user.blocked_tags === null
+        ? []
+        : (JSON.parse(user.blocked_tags) as string[]),
+    hideUnrated: user.hide_unrated === 1,
+    dailyMinutes: user.daily_minutes,
+    watchWindow:
+      user.window_from === null || user.window_to === null
+        ? null
+        : { from: user.window_from, to: user.window_to },
+    canWatchTogether: mayWatchTogether(user),
+    canEditPlaylists: mayEditPlaylists(user),
     libraryIds:
       user.library_ids === null
         ? null

@@ -31,6 +31,21 @@ const fields = z.object({
   canDownload: z.boolean(),
   color,
   maxAge: intSchema.min(0).max(18).nullable(),
+  blockedTags: z.array(z.string().trim().min(1).max(60)).max(100),
+  hideUnrated: z.boolean(),
+  dailyMinutes: intSchema.min(1).max(1440).nullable(),
+  watchWindow: z
+    .object({
+      from: intSchema.min(0).max(1439),
+      to: intSchema.min(0).max(1439),
+    })
+    .refine((window) => window.from !== window.to, {
+      message: 'Anfang und Ende der Fernsehzeit dürfen nicht gleich sein.',
+      params: { shown: true },
+    })
+    .nullable(),
+  canWatchTogether: z.boolean(),
+  canEditPlaylists: z.boolean(),
   libraryIds: z.array(idSchema).max(100).nullable(),
   audioLanguage: language,
   subtitleLanguage: language,
@@ -58,6 +73,27 @@ async function toPatch(
     }),
     ...(input.color && { color: input.color }),
     ...(input.maxAge !== undefined && { max_age: input.maxAge }),
+    ...(input.blockedTags !== undefined && {
+      blocked_tags: input.blockedTags.length
+        ? JSON.stringify(input.blockedTags)
+        : null,
+    }),
+    ...(input.hideUnrated !== undefined && {
+      hide_unrated: input.hideUnrated ? 1 : 0,
+    }),
+    ...(input.dailyMinutes !== undefined && {
+      daily_minutes: input.dailyMinutes,
+    }),
+    ...(input.watchWindow !== undefined && {
+      window_from: input.watchWindow?.from ?? null,
+      window_to: input.watchWindow?.to ?? null,
+    }),
+    ...(input.canWatchTogether !== undefined && {
+      can_watch_together: input.canWatchTogether ? 1 : 0,
+    }),
+    ...(input.canEditPlaylists !== undefined && {
+      can_playlists: input.canEditPlaylists ? 1 : 0,
+    }),
     ...(input.libraryIds !== undefined && {
       library_ids: input.libraryIds && JSON.stringify(input.libraryIds),
     }),

@@ -198,6 +198,7 @@ export function playRoutes(app: FastifyInstance, ctx: AppContext): void {
   app.post('/api/play/:itemId', async (request): Promise<PlayTicket> => {
     const identity = ctx.auth.requireUser(request);
     const item = playable(ctx, idParam(request, 'itemId'), identity);
+    ctx.limits.check(identity.user);
     const input = parse(playSchema, request.body);
     const { capabilities, ...rest } = input;
     const { maxHeight, ...caps } = capabilities;
@@ -293,6 +294,15 @@ export function playRoutes(app: FastifyInstance, ctx: AppContext): void {
       }),
     });
     ticket.started = true;
+    // Pausieren zählt nicht.
+    if (!input.paused) ctx.limits.count(identity.user);
+    if (event === 'progress') {
+      const refusal = ctx.limits.refusal(identity.user);
+      if (refusal) {
+        ctx.playback.terminate(identity.user.id, id, refusal);
+        return { ok: true, stopped: { message: refusal } };
+      }
+    }
     if (event === 'stop') {
       tickets.delete(id);
       // Nach einem Neuladen teilen sich alte und neue Vorstellung die Umwandlung.

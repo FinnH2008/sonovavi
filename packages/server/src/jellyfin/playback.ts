@@ -116,6 +116,7 @@ export function playbackRoutes(
     );
     const playable = await findPlayable(ctx, idParam(request), who.viewer);
     if (!playable) throw new NotFoundError();
+    ctx.limits.check(who.identity.user);
     const { item, files } = playable;
     const wishes = wishesOf(request);
     const candidates = wishes.sourceId
@@ -223,7 +224,7 @@ export function playbackRoutes(
     const sources = candidates.map((file, index) =>
       toSource(file, index === 0),
     );
-    state.grant(request.ip, item.id);
+    state.grant(request.ip, item.id, who.identity.user.id);
     return {
       MediaSources: sources,
       PlaySessionId: playSessionId,

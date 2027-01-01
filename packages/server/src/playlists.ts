@@ -3,8 +3,18 @@
  * Funktion prüft, dass die Liste dem Betrachter gehört; gezeigt und geändert
  * wird nur, was er auch sehen darf.
  */
-import { NotFoundError, ValidationError, type ItemType } from '@sonovavi/core';
-import type { ListedItem, PlaylistRow, Viewer } from '@sonovavi/db';
+import {
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+  type ItemType,
+} from '@sonovavi/core';
+import {
+  mayEditPlaylists,
+  type ListedItem,
+  type PlaylistRow,
+  type Viewer,
+} from '@sonovavi/db';
 import type { AppContext } from './context.js';
 
 export const PLAYLIST_LIMITS = {
@@ -29,6 +39,24 @@ export function ownPlaylist(
 ): PlaylistRow {
   const row = ctx.store.playlists.get(id, viewer.userId);
   if (!row) throw new NotFoundError('Diese Wiedergabeliste gibt es nicht.');
+  return row;
+}
+
+export function requirePlaylistRight(ctx: AppContext, userId: string): void {
+  const user = ctx.store.users.get(userId);
+  if (!user || !mayEditPlaylists(user)) {
+    throw new ForbiddenError('Wiedergabelisten ändern ist nicht erlaubt.');
+  }
+}
+
+/** Die eigene Liste, sofern man Listen ändern darf. */
+export function editablePlaylist(
+  ctx: AppContext,
+  id: string,
+  viewer: Viewer,
+): PlaylistRow {
+  const row = ownPlaylist(ctx, id, viewer);
+  requirePlaylistRight(ctx, viewer.userId);
   return row;
 }
 
@@ -154,6 +182,7 @@ export function createPlaylist(
   viewer: Viewer,
   input: { name: string; itemIds: readonly string[]; strict: boolean },
 ): PlaylistRow {
+  requirePlaylistRight(ctx, viewer.userId);
   const name = cleanName(input.name);
   const { playlists } = ctx.store;
   return ctx.store.transaction(() => {
@@ -182,7 +211,7 @@ export function addToPlaylist(
   itemIds: readonly string[],
   strict: boolean,
 ): void {
-  ownPlaylist(ctx, id, viewer);
+  editablePlaylist(ctx, id, viewer);
   const { playlists } = ctx.store;
   const room = PLAYLIST_LIMITS.entries - playlists.entries(id).length;
   playlists.add(id, expand(ctx, itemIds, viewer, strict, room));
@@ -194,6 +223,7 @@ export function removeFromPlaylist(
   viewer: Viewer,
   entryIds: readonly string[],
 ): void {
+  requirePlaylistRight(ctx, viewer.userId);
   // Verborgene Einträge bleiben unangetastet.
   const visible = new Set(
     playlistEntries(ctx, id, viewer).map((entry) => entry.entryId),
@@ -214,6 +244,7 @@ export function reorderPlaylist(
   viewer: Viewer,
   order: readonly string[],
 ): void {
+  requirePlaylistRight(ctx, viewer.userId);
   const visible = new Set(
     playlistEntries(ctx, id, viewer).map((entry) => entry.entryId),
   );

@@ -1,6 +1,6 @@
 # Plex und Sonovavi im Vergleich
 
-Stand: 1. Januar 2027, Sonovavi 0.12.0.
+Stand: 1. Januar 2027, Sonovavi 0.13.0.
 
 Die Spalte Plex beruht auf Suchergebnissen; die Plex-Seiten selbst ließen sich nicht öffnen. „Pass“ heißt: bei Plex nur mit Plex Pass.
 Die Spalte Sonovavi wurde am Quelltext geprüft.
@@ -24,7 +24,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 - [x] **8. Sicherung und Aufgaben**: Datenbank automatisch sichern und wiederherstellen, Aufgabenseite mit Zeitfenster.
 - [x] **9. Webhooks und API-Schlüssel**, dazu Hinweise bei neuen Folgen.
 - [x] **10. Stand übernehmen**: „Gesehen“ und Fortschritt aus Plex oder Jellyfin importieren.
-- [ ] **11. Kinderschutz**: Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto.
+- [x] **11. Kinderschutz**: Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto.
 - [ ] **12. Umwandlung**: Filme in mehreren Teilen in der Web-App, HEVC als Ausgabe, Dialoge anheben und Lautstärke angleichen, Bandbreitengrenzen.
 - [ ] **13. Chromecast** (braucht HTTPS und Googles Baustein).
 - [ ] **14. Zugriff von außen**: Hilfe für HTTPS, Unterscheidung Heimnetz und unterwegs.
@@ -80,7 +80,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 | Funktion                                                                         | Plex       | Sonovavi                      | Schritt |
 | -------------------------------------------------------------------------------- | ---------- | ----------------------------- | ------- |
 | Profile, PIN, Altersgrenze, Rechte je Bibliothek, Geräteliste, Anmelden per Code | ja         | ✅                            |         |
-| Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto                            | teils Pass | ⬜                            | 11      |
+| Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto                            | teils Pass | ✅                            | 11      |
 | Zwei-Faktor-Anmeldung, Einladungen                                               | ja         | ⬜                            | 18      |
 | Zugriff von außen ohne eigene Einrichtung                                        | Pass       | ⬜ nur VPN oder Reverse Proxy | 14      |
 
@@ -124,3 +124,4 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 - 2027-01-01, 0.10.0: Schritt 8 fertig (Sicherung mit Wiederherstellen, Seite „Aufgaben“). Wiederherstellen mit echtem Neustart geprüft.
 - 2027-01-01, 0.11.0: Schritt 9 fertig (API-Schlüssel, Webhooks, Hinweise auf neue Folgen). Wartende Webhooks gehen bei einem Neustart verloren; eine alte Sicherung bringt widerrufene Schlüssel zurück.
 - 2027-01-01, 0.12.0: Schritt 10 fertig (Stand aus Jellyfin oder Plex übernehmen). Nur gegen Sonovavi selbst und nachgestellte Antworten geprüft, nicht gegen einen echten Plex- oder Jellyfin-Server.
+- 2027-01-01, 0.13.0: Schritt 11 fertig (Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto). Offene Lücken: Jellyfin-Bilder und, für 12 Stunden je IP, Jellyfin-Datenströme ohne Anmeldung; laufende Dateiübertragungen werden nicht abgebrochen.

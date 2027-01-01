@@ -310,6 +310,24 @@ export function sessionRoutes(
       ...(audioIndex !== undefined && { audioIndex }),
       ...(subtitleIndex !== undefined && { subtitleIndex }),
     });
+    // Pausieren zählt nicht.
+    if (input.ispaused !== true) ctx.limits.count(identity.user);
+    const refusal =
+      event === 'stop' ? undefined : ctx.limits.refusal(identity.user);
+    if (refusal) {
+      ctx.playback.terminate(identity.user.id, playSessionId, refusal);
+      ctx.live.send(identity.session.id, {
+        MessageType: 'GeneralCommand',
+        Data: {
+          Name: 'DisplayMessage',
+          Arguments: { Header: ctx.config.APP_NAME, Text: refusal },
+        },
+      });
+      ctx.live.send(identity.session.id, {
+        MessageType: 'Playstate',
+        Data: { Command: 'Stop' },
+      });
+    }
     if (event === 'stop') await closeStreams(playSessionId);
   };
 

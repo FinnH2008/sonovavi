@@ -93,18 +93,21 @@ export function streamRoutes(app: FastifyInstance, ctx: AppContext): void {
     url: '/api/stream/:fileId',
     exposeHeadRoute: false,
     handler: (request, reply) => {
-      const { viewer } = ctx.auth.requireUser(request);
+      const { user, viewer } = ctx.auth.requireUser(request);
       const { file } = visibleFile(ctx, idParam(request, 'fileId'), viewer);
+      if (request.method === 'HEAD') ctx.limits.check(user);
+      else ctx.limits.watch(user);
       return sendRanged(request, reply, file.path, videoMime(file.container));
     },
   });
 
   const hls = (request: FastifyRequest) => {
-    const { viewer } = ctx.auth.requireUser(request);
+    const { user, viewer } = ctx.auth.requireUser(request);
     const session = ctx.playback.getHls(param(request, 'sid'));
     if (!session)
       throw new NotFoundError('Diese Umwandlung gibt es nicht mehr.');
     visibleFile(ctx, session.plan.file.id, viewer);
+    ctx.limits.watch(user);
     session.touch();
     return session;
   };

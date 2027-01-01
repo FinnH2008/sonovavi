@@ -5,6 +5,7 @@
 import type { FastifyInstance } from 'fastify';
 import { AppError } from '@sonovavi/core';
 import type { AppContext } from '../context.js';
+import { requirePlaylistRight } from '../playlists.js';
 import { emptyResult, identityOf, idParam } from './http.js';
 
 const RESULTS = [
@@ -79,6 +80,7 @@ export function stubRoutes(app: FastifyInstance, ctx: AppContext): void {
     const { user } = identityOf(ctx, request);
     const id = idParam(request);
     if (!ctx.store.playlists.get(id, user.id)) unsupported();
+    requirePlaylistRight(ctx, user.id);
     ctx.store.playlists.remove(id);
     return reply.code(204).send();
   });

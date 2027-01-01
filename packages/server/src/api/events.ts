@@ -2,6 +2,7 @@
 import type { ServerResponse } from 'node:http';
 import type { FastifyInstance } from 'fastify';
 import type { ServerEvent } from '@sonovavi/core';
+import { isRestricted } from '@sonovavi/db';
 import type { AppContext, Identity } from '../context.js';
 import type { Rooms } from './rooms.js';
 
@@ -22,6 +23,22 @@ function concerns(event: ServerEvent, identity: Identity, rooms: Rooms) {
     case 'library':
       return true;
   }
+}
+
+/** Neue Titel, die jemand nicht sehen darf, werden auch nicht genannt. */
+export function censor(
+  ctx: AppContext,
+  event: ServerEvent,
+  userId: string,
+): ServerEvent {
+  if (event.type !== 'library') return event;
+  // Frisch gelesen: die Grenzen können sich seit dem Verbinden geändert haben.
+  const user = ctx.store.users.get(userId);
+  if (!user) return { ...event, itemIds: [] };
+  const viewer = ctx.auth.viewerOf(user);
+  if (!isRestricted(viewer)) return event;
+  const seen = ctx.store.items.getMany(event.itemIds, viewer);
+  return { ...event, itemIds: seen.map((item) => item.id) };
 }
 
 export function eventRoutes(
@@ -53,7 +70,8 @@ export function eventRoutes(
     open.add(response);
     const off = ctx.events.on((event) => {
       if (concerns(event, identity, rooms)) {
-        response.write(`data: ${JSON.stringify(event)}\n\n`);
+        const shown = censor(ctx, event, identity.user.id);
+        response.write(`data: ${JSON.stringify(shown)}\n\n`);
       }
     });
     const beat = setInterval(() => {

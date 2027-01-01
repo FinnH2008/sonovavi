@@ -18,10 +18,13 @@ const GRANT_MS = 12 * 60 * 60_000;
 
 export function createPlayState() {
   const sessions = new Map<string, Map<string, PlaySource>>();
-  const grants = new Map<string, number>();
+  const grants = new Map<string, Map<string, number>>();
   const prune = () => {
-    for (const [key, until] of grants) {
-      if (until < Date.now()) grants.delete(key);
+    for (const [key, users] of grants) {
+      for (const [userId, until] of users) {
+        if (until < Date.now()) users.delete(userId);
+      }
+      if (!users.size) grants.delete(key);
     }
   };
   return {
@@ -50,12 +53,17 @@ export function createPlayState() {
      * es der Jellyfin-Server zulässt. Bei uns geht das nur für einen Titel,
      * den dieselbe Adresse gerade angemeldet angefragt hat.
      */
-    grant(ip: string, itemId: string) {
+    grant(ip: string, itemId: string, userId: string) {
       prune();
-      grants.set(`${ip}|${itemId}`, Date.now() + GRANT_MS);
+      const key = `${ip}|${itemId}`;
+      const users = grants.get(key) ?? new Map<string, number>();
+      grants.set(key, users.set(userId, Date.now() + GRANT_MS));
     },
-    granted: (ip: string, itemId: string) =>
-      (grants.get(`${ip}|${itemId}`) ?? 0) > Date.now(),
+    /** Wer von dieser Adresse aus angefragt hat; seine Grenzen gelten weiter. */
+    granted: (ip: string, itemId: string): string[] =>
+      [...(grants.get(`${ip}|${itemId}`) ?? [])]
+        .filter(([, until]) => until > Date.now())
+        .map(([userId]) => userId),
   };
 }
 

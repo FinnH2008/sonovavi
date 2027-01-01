@@ -22,6 +22,7 @@ import {
   playlistEntries,
   removeFromPlaylist,
   reorderPlaylist,
+  requirePlaylistRight,
   runtimeOf,
   type PlaylistEntry,
 } from '../playlists.js';
@@ -147,6 +148,7 @@ export function playlistRoutes(app: FastifyInstance, ctx: AppContext): void {
 
   app.post('/Playlists/:id', (request, reply) => {
     const { who, id } = playlist(request);
+    requirePlaylistRight(ctx, who.user.id);
     const body = bodyOf(request);
     ctx.store.transaction(() => {
       if (typeof body.name === 'string' && body.name.trim()) {
