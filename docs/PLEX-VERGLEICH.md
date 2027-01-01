@@ -14,20 +14,24 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 
 - [x] **1. Wiedergabelisten und Warteschlange**: eigene Listen je Konto, „Alle abspielen“, Zufallswiedergabe, auch für Jellyfin-Apps.
 - [ ] **2. Player**: Untertitel in Größe, Farbe und Lage einstellen, Versatz korrigieren, Untertitel aus dem Player suchen, Bild-in-Bild, AirPlay, „Schaust du noch?“.
-- [ ] **3. Herunterladen**: Knopf in der Web-App, Recht je Konto.
-- [ ] **4. Verwaltung**: Wiedergabeverlauf und Statistik aller Konten, laufende Wiedergabe beenden, Protokoll ansehen.
-- [ ] **5. Startseite**: Reihen ordnen und ausblenden, Titel aus „Weiterschauen“ entfernen.
-- [ ] **6. Filter und schlaue Sammlungen**: nach Gesehen, Studio, Person, Auflösung filtern, Filter speichern, Sammlungen aus Regeln.
-- [ ] **7. Sicherung und Aufgaben**: Datenbank automatisch sichern und wiederherstellen, Aufgabenseite mit Zeitfenster.
-- [ ] **8. Webhooks und API-Schlüssel**, dazu Hinweise bei neuen Folgen.
-- [ ] **9. Stand übernehmen**: „Gesehen“ und Fortschritt aus Plex oder Jellyfin importieren.
-- [ ] **10. Kinderschutz**: Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto.
-- [ ] **11. Umwandlung**: Filme in mehreren Teilen in der Web-App, HEVC als Ausgabe, Dialoge anheben und Lautstärke angleichen, Bandbreitengrenzen.
-- [ ] **12. Chromecast** (braucht HTTPS und Googles Baustein).
-- [ ] **13. Zugriff von außen**: Hilfe für HTTPS, Unterscheidung Heimnetz und unterwegs.
-- [ ] **14. Offline** in der Web-App und vorab umgewandelte Fassungen.
-- [ ] **15. Live-TV und Aufnahmen** (braucht Tuner-Hardware zum Testen).
-- [ ] **16. Fotos**.
+- [ ] **3. Medienverwaltung**: alle Dateien mit Größe, Auflösung und Codec auf einer Seite, mehrere Titel auf einmal bearbeiten, Doppelte, fehlende
+      und nicht zugeordnete Dateien finden, Fassungen zusammenlegen und trennen, Dateien hochladen, umbenennen, einsortieren und löschen (nur, wenn
+      die Ordner dafür beschreibbar eingehängt sind; mit Vorschau und Papierkorb).
+- [ ] **4. Herunterladen**: Knopf in der Web-App, Recht je Konto.
+- [ ] **5. Verwaltung**: Wiedergabeverlauf und Statistik aller Konten, laufende Wiedergabe beenden, Protokoll ansehen.
+- [ ] **6. Startseite**: Reihen ordnen und ausblenden, Titel aus „Weiterschauen“ entfernen.
+- [ ] **7. Filter und schlaue Sammlungen**: nach Gesehen, Studio, Person, Auflösung filtern, Filter speichern, Sammlungen aus Regeln.
+- [ ] **8. Sicherung und Aufgaben**: Datenbank automatisch sichern und wiederherstellen, Aufgabenseite mit Zeitfenster.
+- [ ] **9. Webhooks und API-Schlüssel**, dazu Hinweise bei neuen Folgen.
+- [ ] **10. Stand übernehmen**: „Gesehen“ und Fortschritt aus Plex oder Jellyfin importieren.
+- [ ] **11. Kinderschutz**: Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto.
+- [ ] **12. Umwandlung**: Filme in mehreren Teilen in der Web-App, HEVC als Ausgabe, Dialoge anheben und Lautstärke angleichen, Bandbreitengrenzen.
+- [ ] **13. Chromecast** (braucht HTTPS und Googles Baustein).
+- [ ] **14. Zugriff von außen**: Hilfe für HTTPS, Unterscheidung Heimnetz und unterwegs.
+- [ ] **15. Offline** in der Web-App und vorab umgewandelte Fassungen.
+- [ ] **16. Live-TV und Aufnahmen** (braucht Tuner-Hardware zum Testen).
+- [ ] **17. Fotos**.
+- [ ] **18. Rest**: Nutzerrezensionen, Trailer aus dem Netz und Serienmelodien, Zwei-Faktor-Anmeldung, Einladungen.
 
 ## Nicht geplant
 
@@ -44,41 +48,41 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 | Funktion                                                              | Plex                 | Sonovavi                           | Schritt |
 | --------------------------------------------------------------------- | -------------------- | ---------------------------------- | ------- |
 | Bibliotheken, mehrere Ordner, Ordnerüberwachung, Fassungen, Editionen | ja (Editionen: Pass) | ✅                                 |         |
-| Filme in mehreren Teilen (cd1, cd2)                                   | ja                   | 🟡 nur in Jellyfin-Apps            | 11      |
+| Filme in mehreren Teilen (cd1, cd2)                                   | ja                   | 🟡 nur in Jellyfin-Apps            | 12      |
 | Metadaten, Zuordnen, Bearbeiten, Feldsperren, Bildauswahl, NFO        | ja                   | ✅                                 |         |
 | Wertungen aus Kritik und Publikum                                     | ja                   | ✅ mehr Quellen als Plex           |         |
-| Sprache der Metadaten je Bibliothek                                   | ja                   | 🟡 eine für den Server             | 6       |
-| Nutzerrezensionen auf der Titelseite                                  | ja                   | ⬜                                 | offen   |
-| Trailer aus dem Netz, Serienmelodien                                  | ja (Trailer: Pass)   | 🟡 Trailer-Link und lokale Trailer | offen   |
+| Sprache der Metadaten je Bibliothek                                   | ja                   | 🟡 eine für den Server             | 7       |
+| Nutzerrezensionen auf der Titelseite                                  | ja                   | ⬜                                 | 18      |
+| Trailer aus dem Netz, Serienmelodien                                  | ja (Trailer: Pass)   | 🟡 Trailer-Link und lokale Trailer | 18      |
 
 ### Wiedergabe, Ton und Untertitel
 
 | Funktion                                                           | Plex           | Sonovavi                        | Schritt |
 | ------------------------------------------------------------------ | -------------- | ------------------------------- | ------- |
 | Direkt abspielen, umpacken, umwandeln, HDR nach SDR                | ja (HDR: Pass) | ✅                              |         |
-| Hardware-Umwandlung                                                | Pass           | 🟡 nur H.264, ungetestet        | 11      |
+| Hardware-Umwandlung                                                | Pass           | 🟡 nur H.264, ungetestet        | 12      |
 | Fortsetzen, Gesehen, nächste Folge, Kapitel, Vorschaubilder, Tempo | ja             | ✅                              |         |
 | Vorfilme und eigener Vorspann                                      | ja             | ✅                              |         |
 | Gemeinsam schauen                                                  | ja             | ✅ (nicht in Jellyfin-Apps)     |         |
 | Warteschlange, Zufallswiedergabe                                   | ja             | ✅                              | 1       |
-| Bild-in-Bild, AirPlay, Chromecast                                  | ja             | ⬜                              | 2, 12   |
+| Bild-in-Bild, AirPlay, Chromecast                                  | ja             | ⬜                              | 2, 13   |
 | Abbruch, wenn niemand mehr schaut                                  | ja             | ⬜                              | 2       |
-| Automatische Anpassung an die Bandbreite, Grenzen je Konto         | ja             | ⬜                              | 11      |
+| Automatische Anpassung an die Bandbreite, Grenzen je Konto         | ja             | ⬜                              | 12      |
 | Sprache je Konto, externe und Bild-Untertitel                      | ja             | ✅                              |         |
 | Untertitel gestalten und versetzen                                 | ja             | ⬜                              | 2       |
 | Untertitel aus dem Player suchen                                   | ja             | 🟡 nur auf der Bearbeiten-Seite | 2       |
-| Dialoge anheben, Lautstärke angleichen                             | Pass           | ⬜                              | 11      |
+| Dialoge anheben, Lautstärke angleichen                             | Pass           | ⬜                              | 12      |
 | Intro und Abspann überspringen                                     | Pass           | ✅                              |         |
-| Werbung in Aufnahmen erkennen                                      | ja             | ⬜                              | 15      |
+| Werbung in Aufnahmen erkennen                                      | ja             | ⬜                              | 16      |
 
 ### Konten, Zugriff und Freigabe
 
 | Funktion                                                                         | Plex       | Sonovavi                      | Schritt |
 | -------------------------------------------------------------------------------- | ---------- | ----------------------------- | ------- |
 | Profile, PIN, Altersgrenze, Rechte je Bibliothek, Geräteliste, Anmelden per Code | ja         | ✅                            |         |
-| Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto                            | teils Pass | ⬜                            | 10      |
-| Zwei-Faktor-Anmeldung, Einladungen                                               | ja         | ⬜                            | offen   |
-| Zugriff von außen ohne eigene Einrichtung                                        | Pass       | ⬜ nur VPN oder Reverse Proxy | 13      |
+| Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto                            | teils Pass | ⬜                            | 11      |
+| Zwei-Faktor-Anmeldung, Einladungen                                               | ja         | ⬜                            | 18      |
+| Zugriff von außen ohne eigene Einrichtung                                        | Pass       | ⬜ nur VPN oder Reverse Proxy | 14      |
 
 ### Entdecken, Startseite und Sammlungen
 
@@ -86,25 +90,27 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 | --------------------------------------------------------- | ---- | -------------------------- | ------- |
 | Suche, Merkliste, Empfehlungen                            | ja   | ✅ (Merkliste = Favoriten) |         |
 | Suche nach Filmzitaten, Archiv nach Farben, Abendprogramm | nein | ✅                         |         |
-| Filter                                                    | ja   | 🟡 Genre und Jahrzehnt     | 6       |
-| Startseite anpassen                                       | ja   | ⬜                         | 5       |
+| Filter                                                    | ja   | 🟡 Genre und Jahrzehnt     | 7       |
+| Startseite anpassen                                       | ja   | ⬜                         | 6       |
 | Filmreihen und eigene Sammlungen                          | ja   | ✅                         |         |
-| Schlaue Sammlungen                                        | ja   | ⬜                         | 6       |
+| Schlaue Sammlungen                                        | ja   | ⬜                         | 7       |
 | Wiedergabelisten                                          | ja   | ✅                         | 1       |
 
 ### Betrieb und Extras
 
-| Funktion                                | Plex                | Sonovavi                     | Schritt |
-| --------------------------------------- | ------------------- | ---------------------------- | ------- |
-| Aktive Wiedergaben sehen                | ja                  | ✅                           |         |
-| Verlauf, Statistik, Wiedergabe beenden  | Pass                | 🟡 nur persönliches Tagebuch | 4       |
-| Automatische Sicherung, Aufgabenplanung | ja                  | ⬜                           | 7       |
-| Webhooks, API-Zugriff für Werkzeuge     | ja (Webhooks: Pass) | ⬜                           | 8       |
-| Downloads                               | Pass                | 🟡 nur über Jellyfin-Apps    | 3, 14   |
-| Live-TV und Aufnahmen                   | Pass                | ⬜                           | 15      |
-| Fotos                                   | ja                  | ⬜                           | 16      |
+| Funktion                                               | Plex                | Sonovavi                     | Schritt |
+| ------------------------------------------------------ | ------------------- | ---------------------------- | ------- |
+| Aktive Wiedergaben sehen                               | ja                  | ✅                           |         |
+| Medien verwalten: Doppelte, Massenbearbeitung, Löschen | ja                  | ⬜                           | 3       |
+| Verlauf, Statistik, Wiedergabe beenden                 | Pass                | 🟡 nur persönliches Tagebuch | 5       |
+| Automatische Sicherung, Aufgabenplanung                | ja                  | ⬜                           | 8       |
+| Webhooks, API-Zugriff für Werkzeuge                    | ja (Webhooks: Pass) | ⬜                           | 9       |
+| Downloads                                              | Pass                | 🟡 nur über Jellyfin-Apps    | 4, 15   |
+| Live-TV und Aufnahmen                                  | Pass                | ⬜                           | 16      |
+| Fotos                                                  | ja                  | ⬜                           | 17      |
 
 ## Protokoll
 
 - 2027-01-01: Vergleich angelegt.
 - 2027-01-01, 0.3.0: Schritt 1 fertig (Listen je Konto, „Alle abspielen“, Zufall, Warteschlange, Jellyfin-Schnittstelle). Mit echten Jellyfin-Apps noch nicht getestet.
+- 2027-01-01: Auf Wunsch Medienverwaltung als Schritt 3 ergänzt und die bisher offenen Punkte als Schritt 18.
