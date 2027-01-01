@@ -212,6 +212,25 @@
   transform: scale(1.08);
 }
 
+/* Karte mit Knopf darunter; mit Maus erst beim Verweilen sichtbar. */
+.karte-halter {
+  display: grid;
+  flex: none;
+  align-content: start;
+  justify-items: start;
+  gap: 18px;
+  scroll-snap-align: start;
+}
+.karte-weg {
+  margin-left: -10px;
+  transition: opacity var(--kurz);
+}
+@media (hover: hover) {
+  .karte-halter:not(:hover, :focus-within) .karte-weg {
+    opacity: 0;
+  }
+}
+
 .reihe {
   position: relative;
 }

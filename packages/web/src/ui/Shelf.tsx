@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Link } from '../lib/router.js';
+import { Button } from './Button.js';
 import { Card } from './Card.js';
 import { Icon } from './Icon.js';
 
@@ -107,6 +108,7 @@ export function Shelf({
   href,
   stage = false,
   plays = false,
+  remove,
 }: {
   id: string;
   title: string;
@@ -115,21 +117,48 @@ export function Shelf({
   href?: string | undefined;
   stage?: boolean;
   plays?: boolean;
+  /** Gibt jeder Karte einen Knopf, der sie aus der Reihe nimmt. */
+  remove?: ((item: CardItem) => void) | undefined;
 }) {
   if (items.length === 0) return null;
   return (
     <Row title={title} href={href}>
-      {items.map((item, index) => (
-        <Card
-          key={item.id}
-          item={item}
-          shape={shape}
-          slot={id}
-          index={index}
-          stage={stage}
-          plays={plays}
-        />
-      ))}
+      {items.map((item, index) => {
+        const card = (
+          <Card
+            key={item.id}
+            item={item}
+            shape={shape}
+            slot={id}
+            index={index}
+            stage={stage}
+            plays={plays}
+          />
+        );
+        if (!remove) return card;
+        return (
+          <div key={item.id} className="karte-halter">
+            {card}
+            <Button
+              kind="plain"
+              size="small"
+              icon="close"
+              className="karte-weg"
+              aria-label={`„${item.seriesTitle ?? item.title}“ aus Weiterschauen entfernen`}
+              onClick={(event) => {
+                // Der Platz der Fernbedienung wandert zur Nachbarkarte.
+                const box = event.currentTarget.parentElement;
+                (box?.nextElementSibling ?? box?.previousElementSibling)
+                  ?.querySelector('a')
+                  ?.focus({ preventScroll: true });
+                remove(item);
+              }}
+            >
+              Entfernen
+            </Button>
+          </div>
+        );
+      })}
     </Row>
   );
 }

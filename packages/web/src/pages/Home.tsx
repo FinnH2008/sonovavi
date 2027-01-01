@@ -17,7 +17,7 @@ import {
   years,
 } from '../lib/format.js';
 import { decodeLight, lightAt, lifted, css } from '../lib/light.js';
-import { useHome, useMark } from '../lib/queries.js';
+import { useHome, useMark, useRemoveContinue } from '../lib/queries.js';
 import { reducedMotion } from '../lib/router.js';
 import { useUser } from '../lib/session.js';
 import { Empty } from '../shell/Shell.js';
@@ -27,6 +27,7 @@ import { hrefOf } from '../ui/Card.js';
 import { Icon } from '../ui/Icon.js';
 import { Lichtspur } from '../ui/Lichtspur.js';
 import { Shelf } from '../ui/Shelf.js';
+import { toast, toastError } from '../ui/toast.js';
 import './home.css';
 
 const HOLD_MS = 14_000;
@@ -58,7 +59,8 @@ export default function Home() {
       </div>
     );
   if (!data) return <div className="seite-laedt" />;
-  if (data.hero.length === 0 && data.shelves.length === 0) return <Nothing />;
+  if (data.hero.length === 0 && data.rows.every((row) => row.empty))
+    return <Nothing />;
   return <Loaded data={data} />;
 }
 
@@ -89,6 +91,20 @@ function Loaded({ data }: { data: HomeData }) {
   const [index, setIndex] = useState(0);
   const hero = data.hero[index % Math.max(1, data.hero.length)];
   const scrolled = useRef(false);
+  const { mutate } = useRemoveContinue();
+  const remove = useCallback(
+    (item: CardItem) => {
+      mutate(item.id, {
+        onSuccess: () => {
+          toast(
+            `„${item.seriesTitle ?? item.title}“ entfernt. Beim nächsten Abspielen ist der Titel wieder da.`,
+          );
+        },
+        onError: toastError,
+      });
+    },
+    [mutate],
+  );
 
   // Beim Rollen tritt die Leinwand zurück, bleibt aber als Schimmer da.
   useEffect(() => {
@@ -137,9 +153,23 @@ function Loaded({ data }: { data: HomeData }) {
             key={shelf.id}
             {...shelf}
             stage
-            plays={shelf.id === 'resume' || shelf.id === 'weiterschauen'}
+            plays={shelf.id === 'continue' || shelf.id === 'almost-done'}
+            remove={
+              shelf.id === 'continue' || shelf.id === 'almost-done'
+                ? remove
+                : undefined
+            }
           />
         ))}
+        <p className="start-anpassen">
+          <ButtonLink
+            to="/einstellungen/startseite"
+            kind="plain"
+            icon="settings"
+          >
+            Startseite anpassen
+          </ButtonLink>
+        </p>
       </div>
     </div>
   );

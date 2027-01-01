@@ -1,6 +1,6 @@
 /** Der Name steht nur hier. `APP_NAME` in der Umgebung überschreibt ihn. */
 export const DEFAULT_APP_NAME = 'Sonovavi';
-export const APP_VERSION = '0.7.0';
+export const APP_VERSION = '0.8.0';
 
 /**
  * Fassung der Jellyfin-API, die der Server nach außen meldet. Swiftfin

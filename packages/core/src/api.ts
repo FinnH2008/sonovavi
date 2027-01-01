@@ -159,10 +159,20 @@ export interface Shelf {
   href?: string;
 }
 
+/** Eine Reihe zum Ordnen und Ausblenden, auch wenn sie gerade leer ist. */
+export interface HomeRow {
+  id: string;
+  title: string;
+  hidden: boolean;
+  empty: boolean;
+}
+
 /** GET /api/home */
 export interface HomeData {
   hero: CardItem[];
+  /** Nur die sichtbaren Reihen, in der Reihenfolge des Kontos. */
   shelves: Shelf[];
+  rows: HomeRow[];
 }
 
 /** GET /api/items — alle Angaben als Suchparameter */

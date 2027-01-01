@@ -1,9 +1,16 @@
 import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
 import { lookSimilarity, type HomeData, type Shelf } from '@sonovavi/core';
-import type { ItemQuery, ListedItem, Viewer } from '@sonovavi/db';
+import type {
+  HomeRowSetting,
+  ItemQuery,
+  ListedItem,
+  Viewer,
+} from '@sonovavi/db';
 import type { AppContext } from '../context.js';
 import { toCards } from './cards.js';
+import { parse } from './http.js';
 
 const ROW = 20;
 const SHORT_MS = 25 * 60_000;
@@ -18,6 +25,34 @@ export function dailyShuffle<T extends { id: string }>(
   const rank = (id: string) =>
     createHash('md5').update(`${day}|${seed}|${id}`).digest('hex');
   return [...items].sort((a, b) => rank(a.id).localeCompare(rank(b.id)));
+}
+
+/** Gespeicherte Reihenfolge zuerst; Unbekanntes folgt in der üblichen. */
+export function orderRows<T extends { id: string }>(
+  rows: readonly T[],
+  stored: readonly HomeRowSetting[],
+): T[] {
+  const at = new Map(stored.map((row, index) => [row.id, index]));
+  const rank = (row: T) => at.get(row.id) ?? stored.length;
+  return [...rows].sort((a, b) => rank(a) - rank(b));
+}
+
+/**
+ * Reihen, die gerade nicht dabei sind (etwa ein anderes Genre), behalten ihren
+ * Platz hinter der bisherigen Vorgängerin.
+ */
+export function mergeRows(
+  stored: readonly HomeRowSetting[],
+  sent: readonly HomeRowSetting[],
+): HomeRowSetting[] {
+  const merged = [...sent];
+  let after = 0;
+  for (const row of stored) {
+    const index = merged.findIndex((entry) => entry.id === row.id);
+    if (index >= 0) after = index + 1;
+    else merged.splice(after++, 0, row);
+  }
+  return merged;
 }
 
 /** Angefangenes und nächste Folgen, nach letzter Nutzung gemischt. */
@@ -173,7 +208,9 @@ export function buildHome(ctx: AppContext, viewer: Viewer): HomeData {
     limit: 40,
   });
 
-  const shelves: Shelf[] = [];
+  const layout = ctx.store.home.rows(viewer.userId);
+  const hidden = new Set(layout.flatMap((row) => (row.hidden ? row.id : [])));
+  const rows: { id: string; title: string; shelf?: Shelf }[] = [];
   const add = (
     id: string,
     title: string,
@@ -181,20 +218,26 @@ export function buildHome(ctx: AppContext, viewer: Viewer): HomeData {
     extra: Partial<Pick<Shelf, 'shape' | 'href'>> = {},
     minimum = 3,
   ) => {
-    if (found.length < minimum) return;
-    shelves.push({
+    rows.push({
       id,
       title,
-      shape: 'poster',
-      ...extra,
-      items: toCards(ctx, found),
+      ...(found.length >= minimum && {
+        shelf: {
+          id,
+          title,
+          shape: 'poster',
+          ...extra,
+          items: hidden.has(id) ? [] : toCards(ctx, found),
+        },
+      }),
     });
   };
   // Entdeckungsreihen sollen sich nicht gegenseitig wiederholen.
   const shown = new Set<string>();
-  const unseen = (found: ListedItem[]) => {
+  const unseen = (id: string, found: ListedItem[]) => {
     const result = found.filter((item) => !shown.has(item.id)).slice(0, ROW);
-    for (const item of result) shown.add(item.id);
+    // Ausgeblendetes nimmt den anderen Reihen nichts weg.
+    if (!hidden.has(id)) for (const item of result) shown.add(item.id);
     return result;
   };
 
@@ -225,7 +268,11 @@ export function buildHome(ctx: AppContext, viewer: Viewer): HomeData {
   }
   add('watchlist', 'Deine Merkliste', watchlist);
   const because = becauseYouWatched(ctx, viewer);
-  if (because) add('because', because.title, unseen(because.items));
+  add(
+    'because',
+    because?.title ?? 'Weil du etwas gesehen hast',
+    unseen('because', because?.items ?? []),
+  );
   add(
     'almost-done',
     'Kurz vor Schluss',
@@ -243,7 +290,11 @@ export function buildHome(ctx: AppContext, viewer: Viewer): HomeData {
     played: false,
     limit: 200,
   });
-  add('short', 'Unter 90 Minuten', unseen(dailyShuffle(short, 'short')));
+  add(
+    'short',
+    'Unter 90 Minuten',
+    unseen('short', dailyShuffle(short, 'short')),
+  );
   for (const genre of tasteGenres(ctx, viewer)) {
     const found = list({
       types: ['movie', 'series'],
@@ -254,7 +305,7 @@ export function buildHome(ctx: AppContext, viewer: Viewer): HomeData {
     add(
       `genre-${genre.id}`,
       genre.name,
-      unseen(dailyShuffle(found, genre.id)),
+      unseen(`genre-${genre.id}`, dailyShuffle(found, genre.id)),
       { href: `/filme?genre=${genre.id}` },
     );
   }
@@ -269,19 +320,52 @@ export function buildHome(ctx: AppContext, viewer: Viewer): HomeData {
       (item.last_played_at ?? Date.now()) < before &&
       Math.max((item.stars ?? 0) * 2, item.score ?? 0) >= 7,
   );
-  add('long-ago', 'Lange nicht gesehen', unseen(old));
+  add('long-ago', 'Lange nicht gesehen', unseen('long-ago', old));
 
   return {
     hero: toCards(
       ctx,
       hero(ctx, viewer, resume, { fresh, watchlist, acclaimed }),
     ),
-    shelves,
+    shelves: orderRows(rows, layout).flatMap((row) =>
+      row.shelf && !hidden.has(row.id) ? row.shelf : [],
+    ),
+    rows: orderRows(rows, layout).map((row) => ({
+      id: row.id,
+      title: row.title,
+      hidden: hidden.has(row.id),
+      empty: !row.shelf,
+    })),
   };
 }
+
+const layoutSchema = z.object({
+  rows: z
+    .array(z.object({ id: z.string().min(1).max(80), hidden: z.boolean() }))
+    .max(200)
+    .refine((rows) => new Set(rows.map((r) => r.id)).size === rows.length),
+});
 
 export function homeRoutes(app: FastifyInstance, ctx: AppContext): void {
   app.get('/api/home', (request) =>
     buildHome(ctx, ctx.auth.requireUser(request).viewer),
   );
+
+  app.put('/api/home/layout', (request) => {
+    const { user } = ctx.auth.requireUser(request);
+    const { rows } = parse(layoutSchema, request.body);
+    ctx.store.home.save(
+      user.id,
+      mergeRows(ctx.store.home.rows(user.id), rows).slice(0, 200),
+    );
+    ctx.events.emit({ type: 'userdata', userId: user.id, itemIds: [] });
+    return { ok: true };
+  });
+
+  app.delete('/api/home/layout', (request) => {
+    const { user } = ctx.auth.requireUser(request);
+    ctx.store.home.save(user.id, []);
+    ctx.events.emit({ type: 'userdata', userId: user.id, itemIds: [] });
+    return { ok: true };
+  });
 }

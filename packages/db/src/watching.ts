@@ -14,6 +14,7 @@ export interface UserDataRow {
   stars: number | null;
   audio_index: number | null;
   subtitle_index: number | null;
+  continue_hidden: number;
 }
 
 export interface HistoryFilter {
@@ -63,6 +64,13 @@ export function createWatchRepo(db: Sqlite) {
       .all(itemId, itemId);
     return episodes.length ? episodes : [itemId];
   };
+  /** Wieder abgespielt: Titel und Serie gehören zurück in „Weiterschauen“. */
+  const unhide = (userId: string, itemId: string) => {
+    db.prepare(
+      `UPDATE user_data SET continue_hidden = 0 WHERE user_id = ?
+       AND item_id IN (?, (SELECT series_id FROM items WHERE id = ?))`,
+    ).run(userId, itemId, itemId);
+  };
   return {
     get: (userId: string, itemId: string) =>
       db
@@ -82,6 +90,7 @@ export function createWatchRepo(db: Sqlite) {
               : `UPDATE user_data SET played = 0, position_ms = 0, play_count = 0,
                  last_played_at = NULLIF(?, last_played_at) WHERE user_id = ? AND item_id = ?`,
           ).run(played ? (at ?? Date.now()) : null, userId, id);
+          if (played) unhide(userId, id);
         }
       })();
     },
@@ -123,6 +132,7 @@ export function createWatchRepo(db: Sqlite) {
     }): { finished: boolean } {
       const { userId, itemId, positionMs, durationMs } = input;
       ensure.run(userId, itemId);
+      if (positionMs > 0) unhide(userId, itemId);
       const doneAt = Math.min(
         input.creditsStartMs ?? Number.POSITIVE_INFINITY,
         durationMs * WATCHED_RATIO,
@@ -154,16 +164,41 @@ export function createWatchRepo(db: Sqlite) {
     },
 
     // Weiterschauen ---------------------------------------------------------
+    /**
+     * Nimmt einen Titel aus der Reihe, Stelle und Gesehen bleiben. Bei einer
+     * Folge verschwindet auch der Vorschlag der Serie.
+     */
+    hideFromContinue(userId: string, itemId: string) {
+      const seriesId = db
+        .prepare<[string], string | null>(
+          'SELECT series_id FROM items WHERE id = ?',
+        )
+        .pluck()
+        .get(itemId);
+      db.transaction(() => {
+        for (const id of [itemId, seriesId]) {
+          if (!id) continue;
+          ensure.run(userId, id);
+          db.prepare(
+            'UPDATE user_data SET continue_hidden = 1 WHERE user_id = ? AND item_id = ?',
+          ).run(userId, id);
+        }
+      })();
+    },
     resumeIds: (userId: string, limit: number): string[] =>
       db
         .prepare<[string, number], string>(
           `SELECT u.item_id FROM user_data u JOIN items i ON i.id = u.item_id
-           WHERE u.user_id = ? AND u.position_ms > 0 AND i.type IN ('movie', 'episode', 'video')
+           WHERE u.user_id = ? AND u.position_ms > 0 AND u.continue_hidden = 0 AND i.type IN ('movie', 'episode', 'video')
            ORDER BY u.last_played_at DESC LIMIT ?`,
         )
         .pluck()
         .all(userId, limit),
-    /** Je Serie die erste ungesehene Folge nach der zuletzt gesehenen. */
+    /**
+     * Je Serie die erste ungesehene Folge nach der zuletzt gesehenen. Aus
+     * „Weiterschauen“ entfernte Serien fehlen, außer man fragt nach genau einer:
+     * Auf ihrer Seite soll es weitergehen.
+     */
     nextUp(
       userId: string,
       limit: number,
@@ -187,7 +222,11 @@ export function createWatchRepo(db: Sqlite) {
                      AND n.season_number * 100000 + n.number > seen.ord AND COALESCE(nu.played, 0) = 0
                      AND EXISTS (SELECT 1 FROM files f WHERE f.item_id = n.id AND f.missing_since IS NULL)
                    ORDER BY n.season_number, n.number LIMIT 1) AS id, seen.last_played_at
-           FROM seen WHERE rn = 1 ORDER BY seen.last_played_at DESC`,
+           FROM seen WHERE rn = 1
+             AND (@seriesId IS NOT NULL OR NOT EXISTS (
+               SELECT 1 FROM user_data h WHERE h.user_id = @userId
+                 AND h.item_id = seen.series_id AND h.continue_hidden = 1))
+           ORDER BY seen.last_played_at DESC`,
         )
         .all({ userId, seriesId: seriesId ?? null })
         .filter((row) => row.id)

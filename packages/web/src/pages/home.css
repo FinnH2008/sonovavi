@@ -168,6 +168,9 @@
   margin-top: 0;
   padding-top: calc(var(--leiste) + 20px);
 }
+.start-anpassen {
+  justify-self: center;
+}
 @media (max-width: 760px) {
   .held {
     height: 88dvh;

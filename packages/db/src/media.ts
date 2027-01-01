@@ -168,9 +168,9 @@ export function createMediaRepo(db: Sqlite) {
         for (const id of files) this.assign(id, into);
         db.prepare(
           `INSERT INTO user_data (user_id, item_id, position_ms, played, play_count, last_played_at,
-             favorite, favorite_at, stars, audio_index, subtitle_index)
+             favorite, favorite_at, stars, audio_index, subtitle_index, continue_hidden)
            SELECT user_id, @into, position_ms, played, play_count, last_played_at,
-             favorite, favorite_at, stars, NULL, NULL FROM user_data WHERE item_id = @other
+             favorite, favorite_at, stars, NULL, NULL, continue_hidden FROM user_data WHERE item_id = @other
            ON CONFLICT (user_id, item_id) DO UPDATE SET
              position_ms = CASE WHEN COALESCE(excluded.last_played_at, 0) > COALESCE(user_data.last_played_at, 0)
                THEN excluded.position_ms ELSE user_data.position_ms END,
@@ -179,7 +179,8 @@ export function createMediaRepo(db: Sqlite) {
              last_played_at = NULLIF(MAX(COALESCE(user_data.last_played_at, 0), COALESCE(excluded.last_played_at, 0)), 0),
              favorite = MAX(user_data.favorite, excluded.favorite),
              favorite_at = COALESCE(user_data.favorite_at, excluded.favorite_at),
-             stars = COALESCE(user_data.stars, excluded.stars)`,
+             stars = COALESCE(user_data.stars, excluded.stars),
+             continue_hidden = MAX(user_data.continue_hidden, excluded.continue_hidden)`,
         ).run(ids);
         for (const sql of [
           'UPDATE playlist_entries SET item_id = @into WHERE item_id = @other',

@@ -6,6 +6,7 @@ import { ButtonLink } from '../ui/Button.js';
 import { Geraete } from './einstellungen/Geraete.js';
 import { Info } from './einstellungen/Info.js';
 import { Profil } from './einstellungen/Profil.js';
+import { Startseite } from './einstellungen/Startseite.js';
 import { Vorspann } from './einstellungen/Vorspann.js';
 import { Wiedergabe } from './einstellungen/Wiedergabe.js';
 import './einstellungen/einstellungen.css';
@@ -13,6 +14,7 @@ import './einstellungen/einstellungen.css';
 const AREAS = [
   { id: 'profil', label: 'Profil', View: Profil },
   { id: 'wiedergabe', label: 'Wiedergabe', View: Wiedergabe },
+  { id: 'startseite', label: 'Startseite', View: Startseite },
   { id: 'vorspann', label: 'Vorspann & Kino', View: Vorspann },
   { id: 'geraete', label: 'Geräte', View: Geraete },
   { id: 'info', label: 'Info', View: Info },

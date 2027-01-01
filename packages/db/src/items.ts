@@ -266,7 +266,8 @@ export function createItemRepo(db: Sqlite) {
     if (query.favorite !== undefined) {
       clauses.push(`COALESCE(ud.favorite, 0) = ${query.favorite ? 1 : 0}`);
     }
-    if (query.resumable) clauses.push('ud.position_ms > 0');
+    if (query.resumable)
+      clauses.push('ud.position_ms > 0 AND ud.continue_hidden = 0');
     if (query.played !== undefined) {
       const open = `EXISTS (SELECT 1 FROM items e LEFT JOIN user_data eu ON eu.item_id = e.id AND eu.user_id = @userId
         WHERE e.type = 'episode' AND (e.series_id = i.id OR e.parent_id = i.id) AND COALESCE(eu.played, 0) = 0)`;

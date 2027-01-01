@@ -6,6 +6,17 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.8.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **Startseite anpassen**: Reihen je Konto ordnen und ausblenden.
+- Titel aus **„Weiterschauen“ entfernen**, ohne den Stand zu verlieren.
+
+### Behoben
+
+- Karten unter „Weiterschauen“ starten die Wiedergabe direkt.
+
 ## [0.7.0] - 2027-01-01
 
 ### Hinzugefügt

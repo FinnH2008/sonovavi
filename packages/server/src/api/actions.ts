@@ -183,6 +183,13 @@ export function actionRoutes(app: FastifyInstance, ctx: AppContext): void {
     return { ok: true };
   });
 
+  app.delete('/api/items/:id/continue', (request) => {
+    const { item, user } = own(request);
+    ctx.store.watching.hideFromContinue(user.id, item.id);
+    changed(user.id, [item.id]);
+    return { ok: true };
+  });
+
   app.put('/api/items/:id/segments', (request) => {
     const { item } = admin(request);
     const input = parse(segmentsSchema, request.body);

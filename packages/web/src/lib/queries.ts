@@ -3,6 +3,7 @@ import type {
   CardItem,
   FilterOptions,
   HomeData,
+  HomeRow,
   ItemDetail,
   ItemsQuery,
   Page,
@@ -125,6 +126,7 @@ export function useMark() {
       client.setQueryData<HomeData>(keys.home, (home) =>
         home
           ? {
+              ...home,
               hero: home.hero.map(change),
               shelves: home.shelves.map((shelf) => ({
                 ...shelf,
@@ -139,6 +141,52 @@ export function useMark() {
       void client.invalidateQueries({ queryKey: keys.home });
       void client.invalidateQueries({ queryKey: ['items'] });
     },
+  });
+}
+
+/** Nimmt einen Titel aus „Weiterschauen“; die Stelle bleibt gemerkt. */
+export function useRemoveContinue() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/items/${id}/continue`),
+    onMutate: (id) => {
+      client.setQueryData<HomeData>(keys.home, (home) =>
+        home
+          ? {
+              ...home,
+              shelves: home.shelves.flatMap((shelf) => {
+                if (shelf.id !== 'continue' && shelf.id !== 'almost-done')
+                  return shelf;
+                const items = shelf.items.filter((item) => item.id !== id);
+                return items.length ? { ...shelf, items } : [];
+              }),
+            }
+          : home,
+      );
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: keys.home }),
+  });
+}
+
+/** Speichert Reihenfolge und Sichtbarkeit; `null` stellt den Standard her. */
+export function useSaveHomeRows() {
+  const client = useQueryClient();
+  return useMutation({
+    // Nacheinander, damit bei schnellen Klicks der letzte Stand gewinnt.
+    scope: { id: 'home-layout' },
+    mutationFn: (rows: HomeRow[] | null) =>
+      rows
+        ? api.put('/home/layout', {
+            rows: rows.map(({ id, hidden }) => ({ id, hidden })),
+          })
+        : api.delete('/home/layout'),
+    onMutate: (rows) => {
+      if (rows)
+        client.setQueryData<HomeData>(keys.home, (home) =>
+          home ? { ...home, rows } : home,
+        );
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: keys.home }),
   });
 }
 

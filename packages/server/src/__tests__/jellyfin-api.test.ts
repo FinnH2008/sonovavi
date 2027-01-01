@@ -348,6 +348,35 @@ describe('Stöbern', () => {
     await items(`/Users/${server.admin.id}/Items/Resume`);
   });
 
+  it('lässt Entferntes aus Fortsetzen und Nächstes weg', async () => {
+    const { film, series, episodes } = server.ids;
+    const [first, second] = episodes;
+    if (!first || !second) throw new Error('Folgen fehlen');
+    const { watching } = server.ctx.store;
+    watching.saveProgress({
+      userId: server.admin.id,
+      itemId: film.id,
+      positionMs: 600_000,
+      durationMs: 3_000_000,
+      final: true,
+    });
+    watching.setPlayed(server.admin.id, first.id, true);
+    expect(names(await items('/UserItems/Resume'))).toContain('Der Anfang');
+    expect(names(await items('/Shows/NextUp'))).toEqual(['Folge 2']);
+
+    watching.hideFromContinue(server.admin.id, film.id);
+    watching.hideFromContinue(server.admin.id, second.id);
+    expect(names(await items('/UserItems/Resume'))).not.toContain('Der Anfang');
+    expect(
+      names(await items('/Items?Recursive=true&Filters=IsResumable')),
+    ).not.toContain('Der Anfang');
+    expect(names(await items('/Shows/NextUp'))).toEqual([]);
+    expect(names(await items(`/Shows/NextUp?seriesId=${series.id}`))).toEqual([
+      'Folge 2',
+    ]);
+    watching.setPlayed(server.admin.id, first.id, false);
+  });
+
   it('speichert Anzeige- und Kontoeinstellungen', async () => {
     const url = '/DisplayPreferences/usersettings?client=emby';
     await typed('DisplayPreferencesDto', url);

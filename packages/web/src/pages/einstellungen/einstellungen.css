@@ -62,6 +62,23 @@
 .einstellungen-inhalt section > dl {
   justify-self: stretch;
 }
+.einstellungen-reihen li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.einstellungen-reihen .schalter {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.einstellungen-reihen .knopf {
+  flex: none;
+}
+.einstellungen-reihen .knopf[aria-disabled='true'] {
+  opacity: 0.35;
+}
+
 .einstellungen-leise {
   max-width: 60ch;
   color: var(--text-2);
