@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
+  FILTER_RESOLUTIONS,
+  FILTER_STATUS,
   NotFoundError,
   ratingAge,
   type CardItem,
@@ -8,7 +10,12 @@ import {
   type ItemType,
   type Page,
 } from '@sonovavi/core';
-import type { ItemQuery, SortKey, Viewer } from '@sonovavi/db';
+import {
+  rulesQuery,
+  type ItemQuery,
+  type SortKey,
+  type Viewer,
+} from '@sonovavi/db';
 import type { AppContext } from '../context.js';
 import { toCards } from './cards.js';
 import {
@@ -17,18 +24,29 @@ import {
   idSchema,
   intSchema,
   parse,
+  personVisible,
   visibleItem,
 } from './http.js';
+import { audioSchema, decadeSchema } from './rules.js';
 
 const TYPES = ['movie', 'series', 'video', 'collection', 'episode'] as const;
+
+const idList = z
+  .string()
+  .transform((value) => value.split(','))
+  .pipe(z.array(idSchema).max(50));
 
 const querySchema = z.object({
   type: z.enum(TYPES).optional(),
   library: idSchema.optional(),
-  genre: idSchema.optional(),
+  genre: idList.optional(),
+  studio: idList.optional(),
+  status: z.enum(FILTER_STATUS).optional(),
+  resolution: z.enum(FILTER_RESOLUTIONS).optional(),
+  audio: audioSchema.optional(),
   person: idSchema.optional(),
   collection: idSchema.optional(),
-  decade: intSchema.optional(),
+  decade: decadeSchema.optional(),
   year: intSchema.optional(),
   search: z.string().max(200).optional(),
   sort: z
@@ -64,20 +82,23 @@ function toQuery(input: z.output<typeof querySchema>): ItemQuery {
   const sort: SortKey = input.sort ?? (input.collection ? 'position' : 'title');
   return {
     types,
-    ...(input.library && { libraryId: input.library }),
-    ...(input.genre && { genreIds: [input.genre] }),
-    ...(input.person && { personIds: [input.person] }),
-    ...(input.collection && { collectionId: input.collection }),
-    ...(input.decade !== undefined && {
-      yearFrom: input.decade,
-      yearTo: input.decade + 9,
+    ...rulesQuery({
+      ...(input.library && { library: input.library }),
+      ...(input.status && { status: input.status }),
+      ...(input.favorite !== undefined && { favorite: input.favorite }),
+      ...(input.genre && { genres: input.genre }),
+      ...(input.studio && { studios: input.studio }),
+      ...(input.person && { person: input.person }),
+      ...(input.decade !== undefined && { decade: input.decade }),
+      ...(input.resolution && { resolution: input.resolution }),
+      ...(input.hdr !== undefined && { hdr: input.hdr }),
+      ...(input.audio && { audio: input.audio }),
     }),
+    ...(input.collection && { collectionId: input.collection }),
     ...(input.year !== undefined && { years: [input.year] }),
     ...(input.search && { search: input.search }),
     ...(input.played !== undefined && { played: input.played }),
-    ...(input.favorite !== undefined && { favorite: input.favorite }),
     ...(input.uhd !== undefined && { is4k: input.uhd }),
-    ...(input.hdr !== undefined && { isHdr: input.hdr }),
     sort: [{ key: sort, desc: input.desc ?? false }],
     limit: input.limit,
     offset: input.offset,
@@ -89,11 +110,31 @@ function filters(
   viewer: Viewer,
   library: string | undefined,
   type: ItemType | undefined,
+  personId: string | undefined,
 ): FilterOptions {
   const types = type ? [type] : undefined;
   const { items } = ctx.store;
   const years = items.listYears(viewer, library, types);
+  const studios = new Map<string, { ids: string[]; name: string }>();
+  for (const tag of items.listTags(
+    ['studio', 'network'],
+    viewer,
+    library,
+    types,
+  )) {
+    const key = tag.name.toLowerCase();
+    const entry = studios.get(key) ?? { ids: [], name: tag.name };
+    entry.ids.push(tag.id);
+    studios.set(key, entry);
+  }
+  const person =
+    personId && personVisible(ctx, personId, viewer)
+      ? items.getPerson(personId)
+      : undefined;
   return {
+    studios: [...studios.values()],
+    audioLanguages: items.listAudioLanguages(viewer, library, types),
+    ...(person && { person: { id: person.id, name: person.name } }),
     genres: items
       .listTags(['genre'], viewer, library, types)
       .map(({ id, name, count }) => ({ id, name, count })),
@@ -123,10 +164,11 @@ export function itemListRoutes(app: FastifyInstance, ctx: AppContext): void {
       z.object({
         library: idSchema.optional(),
         type: z.enum(TYPES).optional(),
+        person: idSchema.optional(),
       }),
       request.query,
     );
-    return filters(ctx, viewer, input.library, input.type);
+    return filters(ctx, viewer, input.library, input.type, input.person);
   });
 
   app.get('/api/items/:id/episodes', (request): Page<CardItem> => {

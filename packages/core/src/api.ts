@@ -142,6 +142,8 @@ export interface CardItem {
   addedAt: number;
   extraKind?: ExtraKind;
   matchState: string;
+  /** Sammlung, deren Inhalt aus Regeln entsteht. */
+  smart?: boolean;
 }
 
 export interface Page<T> {
@@ -175,12 +177,46 @@ export interface HomeData {
   rows: HomeRow[];
 }
 
+export const FILTER_STATUS = ['watched', 'unwatched', 'inprogress'] as const;
+export const FILTER_RESOLUTIONS = ['uhd', 'fhd', 'hd', 'sd'] as const;
+
+/**
+ * Filter der Bibliothek, gespeicherte Filter und schlaue Sammlungen.
+ * Alles gilt gemeinsam; mehrere Genres oder Studios: eines davon genügt.
+ */
+export interface FilterRules {
+  status?: (typeof FILTER_STATUS)[number];
+  favorite?: boolean;
+  genres?: string[];
+  decade?: number;
+  studios?: string[];
+  person?: string;
+  resolution?: (typeof FILTER_RESOLUTIONS)[number];
+  hdr?: boolean;
+  /** Dreistelliges Sprachkürzel, etwa „ger“. */
+  audio?: string;
+  type?: 'movie' | 'series' | 'video';
+  library?: string;
+}
+
+/** GET /api/filters/saved?page=…, POST { page, name, rules }, DELETE /:id */
+export interface SavedFilter {
+  id: string;
+  name: string;
+  rules: FilterRules;
+}
+
 /** GET /api/items — alle Angaben als Suchparameter */
 export interface ItemsQuery {
   type?: 'movie' | 'series' | 'video' | 'collection' | 'episode';
   library?: string;
+  /** Eine oder mehrere Kennungen, mit Komma getrennt; `studio` ebenso. */
   genre?: string;
+  studio?: string;
   person?: string;
+  status?: FilterRules['status'];
+  resolution?: FilterRules['resolution'];
+  audio?: string;
   collection?: string;
   decade?: number;
   year?: number;
@@ -206,11 +242,16 @@ export interface ItemsQuery {
   offset?: number;
 }
 
-/** GET /api/filters?library=…&type=… */
+/** GET /api/filters?library=…&type=…&person=… */
 export interface FilterOptions {
   genres: { id: string; name: string; count: number }[];
   decades: number[];
   ratingLabels: string[];
+  /** Studios und Sender; gleiche Namen sind zusammengefasst. */
+  studios: { ids: string[]; name: string }[];
+  audioLanguages: string[];
+  /** Die angefragte Person, sofern sichtbar. */
+  person?: { id: string; name: string };
 }
 
 export interface ApiCredit {
@@ -307,6 +348,8 @@ export interface ApiLight {
 }
 
 export interface ItemDetail extends CardItem {
+  /** Regeln einer schlauen Sammlung. */
+  rules?: FilterRules;
   /** Nur für die Verwaltung. */
   sortTitle?: string;
   originalTitle?: string;
@@ -523,6 +566,8 @@ export interface ApiLibrary {
   id: string;
   name: string;
   kind: LibraryKind;
+  /** `null`: wie am Server eingestellt. */
+  metadataLanguage: string | null;
   paths: string[];
   itemCount: number;
   scannedAt: number | null;

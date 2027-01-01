@@ -176,7 +176,8 @@ export interface LibraryService {
   /** Metadaten neu holen; `replaceImages` ersetzt auch gewählte Bilder. */
   refresh(itemId: string, options?: { replaceImages?: boolean }): Promise<void>;
   /** Holt die Angaben aller Filme und Serien im Hintergrund neu. */
-  refreshAll(): void;
+  /** Ohne Bibliothek: alles. */
+  refreshAll(libraryId?: string): void;
   searchMatches(
     itemId: string,
     query?: { title?: string; year?: number },

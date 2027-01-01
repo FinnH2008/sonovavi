@@ -73,7 +73,11 @@ export const useItems = (
     },
   });
 
-export const useFilters = (query: { library?: string; type?: string }) =>
+export const useFilters = (query: {
+  library?: string;
+  type?: string;
+  person?: string;
+}) =>
   useQuery({
     queryKey: keys.filters(query),
     queryFn: () => api.get<FilterOptions>('/filters', query),

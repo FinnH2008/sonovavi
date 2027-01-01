@@ -43,7 +43,13 @@ export default function Sammlungen() {
     },
     {
       title: 'Eigene Sammlungen',
-      stacks: stacks.filter(({ entry }) => entry.matchState === 'manual'),
+      stacks: stacks.filter(
+        ({ entry }) => entry.matchState === 'manual' && !entry.smart,
+      ),
+    },
+    {
+      title: 'Schlaue Sammlungen',
+      stacks: stacks.filter(({ entry }) => entry.smart),
     },
   ].filter((group) => group.stacks.length > 0);
   const create = user.isAdmin && (

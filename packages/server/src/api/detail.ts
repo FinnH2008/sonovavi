@@ -3,6 +3,7 @@ import {
   lookSimilarity,
   NotFoundError,
   type ApiCredit,
+  type FilterRules,
   type ItemDetail,
   type ItemFacts,
   type ItemType,
@@ -147,6 +148,7 @@ export function buildDetail(
 
   return {
     ...card,
+    ...(item.rules && { rules: JSON.parse(item.rules) as FilterRules }),
     ...(item.overview && { overview: item.overview }),
     ...(item.original_title && { originalTitle: item.original_title }),
     ...(item.premiere_date && { premiereDate: item.premiere_date }),

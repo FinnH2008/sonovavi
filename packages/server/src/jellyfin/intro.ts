@@ -103,6 +103,7 @@ export function introItem(file: MediaFile): ListedItem {
     added_at: 0,
     updated_at: file.mtimeMs,
     refreshed_at: null,
+    rules: null,
     position_ms: 0,
     played: 0,
     play_count: 0,

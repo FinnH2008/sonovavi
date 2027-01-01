@@ -61,6 +61,16 @@ export function manageRoutes(app: FastifyInstance, ctx: AppContext): void {
     }
     return found;
   };
+  /** Schlaue Sammlungen füllen sich selbst. */
+  const handmade = (request: FastifyRequest) => {
+    const found = collection(request);
+    if (found.rules) {
+      throw new ValidationError(
+        'Eine schlaue Sammlung füllt sich selbst aus ihren Regeln.',
+      );
+    }
+    return found;
+  };
   const existing = (ids: readonly string[]) =>
     ids.filter((id) => ctx.store.items.get(id));
   const changed = (id: string) =>
@@ -80,13 +90,13 @@ export function manageRoutes(app: FastifyInstance, ctx: AppContext): void {
     return { Id: created.id };
   });
   app.post('/Collections/:id/Items', admin, (request, reply) => {
-    const { id } = collection(request);
+    const { id } = handmade(request);
     ctx.store.items.addToCollection(id, existing(queryOf(request).ids('ids')));
     changed(id);
     return reply.code(204).send();
   });
   app.delete('/Collections/:id/Items', admin, (request, reply) => {
-    const { id } = collection(request);
+    const { id } = handmade(request);
     ctx.store.items.removeFromCollection(id, queryOf(request).ids('ids'));
     changed(id);
     return reply.code(204).send();

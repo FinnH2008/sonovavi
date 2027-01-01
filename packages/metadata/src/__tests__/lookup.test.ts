@@ -106,6 +106,13 @@ describe('Film mit Schlüsseln', () => {
     expect(call?.headers.get('user-agent')).toMatch(/^Sonovavi\/[\d.]+$/);
   });
 
+  it('fragt in der Sprache der Bibliothek statt in der des Servers', async () => {
+    const { metadata, calls } = setup(tmdbRoute, { keys: KEYS });
+    await metadata.search({ ...matrix, language: 'fr' });
+    const call = calls.find((c) => c.url.host === 'api.themoviedb.org');
+    expect(call?.url.searchParams.get('language')).toBe('fr');
+  });
+
   it('meldet unsichere Treffer als unmatched', async () => {
     const { metadata } = setup(tmdbRoute, { keys: KEYS });
     const found = await metadata.lookup({

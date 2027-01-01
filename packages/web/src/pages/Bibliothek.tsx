@@ -1,6 +1,7 @@
 import {
   sortTitle,
   type CardItem,
+  type FilterRules,
   type ItemsQuery,
 } from '@sonovavi/core/browser';
 import { motion } from 'motion/react';
@@ -11,6 +12,12 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import {
+  isFiltered,
+  itemsFromRules,
+  paramsFromRules,
+  rulesFromParams,
+} from '../lib/filter.js';
 import { plural } from '../lib/format.js';
 import { useFilters, useItems } from '../lib/queries.js';
 import { navigate, useLocation, useSearchState } from '../lib/router.js';
@@ -20,8 +27,8 @@ import { useQuietStage } from '../stage/stage.js';
 import { Button, ButtonLink } from '../ui/Button.js';
 import { Card } from '../ui/Card.js';
 import { Menu, type MenuEntry } from '../ui/controls.js';
-import { Icon } from '../ui/Icon.js';
 import './bibliothek.css';
+import { Filterleiste } from './Filterleiste.js';
 
 interface Props {
   type: 'movie' | 'series' | 'video';
@@ -51,13 +58,6 @@ const SORTS = [
   { value: 'farbe', label: 'Farbe', key: 'hue', desc: false },
 ] as const satisfies readonly Sort[];
 
-const TOGGLES = [
-  { param: 'ungesehen', label: 'Ungesehen' },
-  { param: 'merkliste', label: 'Merkliste' },
-  { param: '4k', label: '4K' },
-  { param: 'hdr', label: 'HDR' },
-] as const;
-
 /** Ab so vielen Plakaten kostet das Gleiten mehr, als es bringt. */
 const GLIDE_LIMIT = 80;
 const LETTERS = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
@@ -85,13 +85,10 @@ export function Bibliothek({ type, title, one, many }: Props) {
   const { path } = useLocation();
   const [sortParam, setSort] = useSearchState('sortierung');
   const [reversed, setReversed] = useSearchState('umgekehrt');
-  const [genre, setGenre] = useSearchState('genre');
-  const [decade, setDecade] = useSearchState('jahrzehnt');
-  const [unseen, setUnseen] = useSearchState('ungesehen');
-  const [listed, setListed] = useSearchState('merkliste');
-  const [uhd, setUhd] = useSearchState('4k');
-  const [hdr, setHdr] = useSearchState('hdr');
-  const [library] = useSearchState('library');
+  const [collection] = useSearchState('sammlung');
+  const { search } = useLocation();
+  const rules = rulesFromParams(search);
+  const { library, person } = rules;
   useQuietStage();
 
   const sort = SORTS.find((entry) => entry.value === sortParam) ?? SORTS[0];
@@ -100,18 +97,16 @@ export function Bibliothek({ type, title, one, many }: Props) {
     type,
     sort: sort.key,
     ...(desc && { desc }),
-    ...(library && { library }),
-    ...(genre && { genre }),
-    ...(decade && { decade: Number(decade) }),
-    ...(unseen && { played: false }),
-    ...(listed && { favorite: true }),
-    ...(uhd && { uhd: true }),
-    ...(hdr && { hdr: true }),
+    ...itemsFromRules(rules),
     // Jede Seite würde neu gemischt und Titel kämen doppelt: alles auf einmal.
     ...(sort.key === 'random' && { limit: 500 }),
   };
   const list = useItems(query, { keepPrevious: true });
-  const filters = useFilters({ type, ...(library && { library }) });
+  const filters = useFilters({
+    type,
+    ...(library && { library }),
+    ...(person && { person }),
+  });
   const items = useMemo(() => {
     const seen = new Set<string>();
     return (list.data?.pages ?? [])
@@ -187,35 +182,16 @@ export function Bibliothek({ type, title, one, many }: Props) {
           },
         ]),
   ];
-  const genres = filters.data?.genres ?? [];
-  const decades = [...(filters.data?.decades ?? [])].sort((a, b) => b - a);
-  const genreName = genres.find((entry) => entry.id === genre)?.name;
-  const toggles = {
-    ungesehen: [unseen, setUnseen],
-    merkliste: [listed, setListed],
-    '4k': [uhd, setUhd],
-    hdr: [hdr, setHdr],
-  } as const;
-  const chips = [
-    genre && {
-      label: genreName ?? 'Genre',
-      clear: () => {
-        setGenre(null);
-      },
-    },
-    decade && {
-      label: `${decade}er`,
-      clear: () => {
-        setDecade(null);
-      },
-    },
-  ].filter((chip) => typeof chip === 'object');
-  const filtered = Boolean(genre || decade || unseen || listed || uhd || hdr);
-  const reset = () => {
-    navigate(sortParam ? `${path}?sortierung=${sortParam}` : path, {
+  const filtered = isFiltered(rules);
+  const apply = (next: FilterRules) => {
+    const text = paramsFromRules(next, search).toString();
+    navigate(text ? `${path}?${text}` : path, {
       replace: true,
       instant: true,
     });
+  };
+  const reset = () => {
+    apply(library ? { library } : {});
   };
 
   return (
@@ -258,55 +234,14 @@ export function Bibliothek({ type, title, one, many }: Props) {
             </Button>
           )}
           <span className="bib-trenner" />
-          {genres.length > 1 && !genre && (
-            <Menu
-              label="Genre"
-              entries={genres.map((entry) => ({
-                label: entry.name,
-                onSelect: () => {
-                  setGenre(entry.id);
-                },
-              }))}
-              trigger={(props) => <Button {...props}>Genre</Button>}
-            />
-          )}
-          {decades.length > 1 && !decade && (
-            <Menu
-              label="Jahrzehnt"
-              entries={decades.map((value) => ({
-                label: `${String(value)}er`,
-                onSelect: () => {
-                  setDecade(String(value));
-                },
-              }))}
-              trigger={(props) => <Button {...props}>Jahrzehnt</Button>}
-            />
-          )}
-          {chips.map((chip) => (
-            <Button
-              key={chip.label}
-              aria-pressed="true"
-              aria-label={`${chip.label}: Filter entfernen`}
-              onClick={chip.clear}
-            >
-              {chip.label}
-              <Icon name="close" size={15} />
-            </Button>
-          ))}
-          {TOGGLES.map(({ param, label }) => {
-            const [value, set] = toggles[param];
-            return (
-              <Button
-                key={param}
-                aria-pressed={Boolean(value)}
-                onClick={() => {
-                  set(value ? null : '1');
-                }}
-              >
-                {label}
-              </Button>
-            );
-          })}
+          <Filterleiste
+            type={type}
+            rules={rules}
+            options={filters.data}
+            collection={collection}
+            onChange={apply}
+            onApply={apply}
+          />
           {filtered && (
             <Button kind="plain" onClick={reset}>
               Filter entfernen

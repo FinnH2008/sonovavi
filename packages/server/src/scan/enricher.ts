@@ -90,6 +90,12 @@ export function createEnricher(deps: EnrichDeps) {
 
   const fileOf = (itemId: string) => store.files.ofItem(itemId)[0];
 
+  /** Sprache der Angaben: die der Bibliothek, sonst die des Servers. */
+  const languageOf = (item: ItemRow): string =>
+    (item.library_id
+      ? store.libraries.get(item.library_id)?.metadataLanguage
+      : undefined) ?? config.METADATA_LANGUAGE;
+
   function inputFor(item: ItemRow, ids?: Record<string, string>): LookupInput {
     let file: string | undefined;
     let folder: string | undefined;
@@ -116,6 +122,7 @@ export function createEnricher(deps: EnrichDeps) {
       folder = file && path.dirname(file);
     }
     return {
+      language: languageOf(item),
       kind: item.type === 'series' ? 'series' : 'movie',
       title: item.title,
       ids: ids ?? store.items.providerIds(item.id),
@@ -126,13 +133,13 @@ export function createEnricher(deps: EnrichDeps) {
   }
 
   /** Bester Treffer zuerst: eigene Sprache, sprachlos, dann die übrigen. */
-  function ranked(found: readonly FoundImage[], kind: ImageKind) {
+  function ranked(
+    found: readonly FoundImage[],
+    kind: ImageKind,
+    wantedLanguage: string,
+  ) {
     const language = (image: FoundImage) =>
-      image.language?.startsWith(config.METADATA_LANGUAGE)
-        ? 0
-        : image.language
-          ? 2
-          : 1;
+      image.language?.startsWith(wantedLanguage) ? 0 : image.language ? 2 : 1;
     return found
       .filter((image) => image.kind === kind)
       .sort(
@@ -154,7 +161,7 @@ export function createEnricher(deps: EnrichDeps) {
     if (locked.has('images')) return;
     for (const kind of IMAGE_KINDS) {
       if (locked.has(kind)) continue;
-      const wanted = ranked(found, kind).slice(
+      const wanted = ranked(found, kind, languageOf(item)).slice(
         0,
         kind === 'backdrop' ? MAX_BACKDROPS : 1,
       );
@@ -562,15 +569,21 @@ export function createEnricher(deps: EnrichDeps) {
     refresh,
 
     /** Merkt alle Filme und Serien für den nächsten Lauf vor. */
-    queueRefresh(): void {
+    queueRefresh(libraryId?: string): void {
       const all = store.items.list(
-        { types: ['movie', 'series'], includeEmpty: true },
+        {
+          types: ['movie', 'series'],
+          includeEmpty: true,
+          ...(libraryId && { libraryId }),
+        },
         EVERYTHING,
       );
-      store.settings.set(
-        REFRESH,
-        all.map((item) => item.id),
-      );
+      store.settings.set(REFRESH, [
+        ...new Set([
+          ...store.settings.get<string[]>(REFRESH, []),
+          ...all.map((item) => item.id),
+        ]),
+      ]);
     },
 
     /** Arbeitet alles Offene ab und liefert die geänderten Titel. */

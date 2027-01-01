@@ -6,6 +6,14 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.9.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **Filter** nach Gesehen, Genre, Jahrzehnt, Studio, Person, Auflösung, HDR und Tonsprache; Filter lassen sich speichern.
+- **Schlaue Sammlungen** aus Filterregeln, auch in Jellyfin-Apps.
+- **Metadatensprache je Bibliothek.**
+
 ## [0.8.0] - 2027-01-01
 
 ### Hinzugefügt

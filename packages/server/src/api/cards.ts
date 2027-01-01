@@ -113,6 +113,7 @@ export function toCards(
       addedAt: item.added_at,
       ...(item.extra_kind && { extraKind: item.extra_kind }),
       matchState: item.match_state,
+      ...(item.rules && { smart: true }),
     };
   });
 }

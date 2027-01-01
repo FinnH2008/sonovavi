@@ -231,11 +231,11 @@ export function createLibrary(deps: LibraryDeps): LibraryService {
 
     scan,
 
-    refreshAll() {
+    refreshAll(libraryId) {
       if (!config.METADATA_ONLINE) {
         throw new ValidationError('Online-Dienste sind abgeschaltet.');
       }
-      enricher.queueRefresh();
+      enricher.queueRefresh(libraryId);
       background(scan());
     },
 

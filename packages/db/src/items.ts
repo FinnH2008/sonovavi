@@ -3,6 +3,7 @@ import {
   sortTitle,
   stableId,
   type CreditKind,
+  type FilterRules,
   type ImageKind,
   type ItemType,
   type LibraryKind,
@@ -68,6 +69,10 @@ export interface ItemQuery {
   resumable?: boolean;
   is4k?: boolean;
   isHdr?: boolean;
+  /** Anders als `played`/`resumable`: die drei Stände der Bibliotheksfilter. */
+  status?: FilterRules['status'];
+  resolution?: FilterRules['resolution'];
+  audioLanguage?: string;
   titleFrom?: string;
   titleTo?: string;
   titlePrefix?: string;
@@ -79,6 +84,58 @@ export interface ItemQuery {
   /** Leere Staffeln und Serien ausblenden (Standard: ja). */
   includeEmpty?: boolean;
 }
+
+/** Übersetzt gespeicherte Regeln in eine Abfrage. */
+export function rulesQuery(rules: FilterRules): ItemQuery {
+  return {
+    ...(rules.library && { libraryId: rules.library }),
+    ...(rules.status && { status: rules.status }),
+    ...(rules.favorite !== undefined && { favorite: rules.favorite }),
+    ...(rules.genres?.length && { genreIds: rules.genres }),
+    ...(rules.studios?.length && { tagIds: rules.studios }),
+    ...(rules.person && { personIds: [rules.person] }),
+    ...(rules.decade !== undefined && {
+      yearFrom: rules.decade,
+      yearTo: rules.decade + 9,
+    }),
+    ...(rules.resolution && { resolution: rules.resolution }),
+    ...(rules.hdr !== undefined && { isHdr: rules.hdr }),
+    ...(rules.audio && { audioLanguage: rules.audio }),
+  };
+}
+
+/** Inhalt einer schlauen Sammlung: nie andere Sammlungen. */
+const contentQuery = (rules: string): ItemQuery => {
+  const parsed = JSON.parse(rules) as FilterRules;
+  return {
+    ...rulesQuery(parsed),
+    types: parsed.type ? [parsed.type] : ['movie', 'series', 'video'],
+  };
+};
+
+/** Breite oder Höhe, damit Breitwand und 4:3 gleich zählen. */
+const UHD = '(f.width >= 3000 OR f.height >= 1700)';
+const FHD = '(f.width >= 1800 OR f.height >= 1000)';
+const HD = '(f.width >= 1200 OR f.height >= 700)';
+const RESOLUTIONS = {
+  uhd: UHD,
+  fhd: `${FHD} AND NOT ${UHD}`,
+  hd: `${HD} AND NOT ${FHD}`,
+  sd: `f.width IS NOT NULL AND NOT ${HD}`,
+} as const;
+
+/** Bei Serien und Staffeln zählen die Dateien ihrer Folgen. */
+const hasFile = (condition: string) => {
+  const usable = `f.missing_since IS NULL AND f.trashed_at IS NULL AND (${condition})`;
+  return `(CASE WHEN i.type IN ('series', 'season') THEN EXISTS (
+      SELECT 1 FROM items e JOIN files f ON f.item_id = e.id
+      WHERE e.type = 'episode' AND (e.series_id = i.id OR e.parent_id = i.id) AND ${usable})
+    ELSE EXISTS (SELECT 1 FROM files f WHERE f.item_id = i.id AND ${usable}) END)`;
+};
+
+const episodeWith = (condition: string) =>
+  `EXISTS (SELECT 1 FROM items e LEFT JOIN user_data eu ON eu.item_id = e.id AND eu.user_id = @userId
+    WHERE e.type = 'episode' AND (e.series_id = i.id OR e.parent_id = i.id) AND ${condition})`;
 
 const LIST_COLUMNS = `i.*, COALESCE(ud.position_ms, 0) AS position_ms,
   COALESCE(ud.played, 0) AS played, COALESCE(ud.play_count, 0) AS play_count,
@@ -157,6 +214,7 @@ const PATCHABLE = [
   'series_id',
   'scan_key',
   'added_at',
+  'rules',
 ] as const;
 export type ItemPatch = Partial<Pick<ItemRow, (typeof PATCHABLE)[number]>>;
 
@@ -179,6 +237,32 @@ export function createItemRepo(db: Sqlite) {
     'SELECT * FROM items WHERE library_id = ? AND type = ? AND scan_key = ?',
   );
 
+  const smartCollections = db.prepare<[], { id: string; rules: string }>(
+    `SELECT id, rules FROM items WHERE type = 'collection' AND rules IS NOT NULL`,
+  );
+  const rulesOf = db
+    .prepare<[string], string | null>('SELECT rules FROM items WHERE id = ?')
+    .pluck();
+
+  /** Schlaue Sammlungen, in denen diese Person (dort) etwas findet. */
+  function smartVisible(viewer: Viewer, libraryId?: string): string[] {
+    return smartCollections.all().flatMap(({ id, rules }) => {
+      const content = contentQuery(rules);
+      // Liegt die Regel fest auf einer anderen Bibliothek, bleibt nichts übrig.
+      if (libraryId && content.libraryId && content.libraryId !== libraryId) {
+        return [];
+      }
+      const { sql, params } = where(
+        { ...content, ...(libraryId && { libraryId }) },
+        viewer,
+      );
+      const found = db
+        .prepare<[Record<string, unknown>]>(`SELECT 1 ${FROM} ${sql} LIMIT 1`)
+        .get(params);
+      return found ? [id] : [];
+    });
+  }
+
   function where(query: ItemQuery, viewer: Viewer) {
     const clauses: string[] = [];
     const params: Record<string, unknown> = { userId: viewer.userId };
@@ -191,113 +275,154 @@ export function createItemRepo(db: Sqlite) {
     const inList = (values: readonly unknown[]) =>
       `(SELECT value FROM json_each(${bind(JSON.stringify(values))}))`;
 
-    if (query.types?.length) clauses.push(`i.type IN ${inList(query.types)}`);
-    if (query.ids) clauses.push(`i.id IN ${inList(query.ids)}`);
-    if (query.excludeIds?.length) {
-      clauses.push(`i.id NOT IN ${inList(query.excludeIds)}`);
-    }
+    /** Sichtbarkeit und gewählte Bibliothek. */
+    const access: string[] = [];
     if (viewer.libraryIds) {
       const allowed = inList(viewer.libraryIds);
-      clauses.push(`(i.library_id IN ${allowed} OR (i.library_id IS NULL AND EXISTS (
+      access.push(`(i.library_id IN ${allowed} OR (i.library_id IS NULL AND EXISTS (
         SELECT 1 FROM collection_items vc JOIN items vi ON vi.id = vc.item_id
         WHERE vc.collection_id = i.id AND vi.library_id IN ${allowed})))`);
     }
     if (viewer.maxAge !== null) {
       // Ohne Freigabe bleibt ein Titel für Kinderkonten unsichtbar.
-      clauses.push(
+      access.push(
         `(CASE WHEN i.type IN ('season', 'episode') AND i.rating_age IS NULL THEN s.rating_age ELSE i.rating_age END) <= ${bind(viewer.maxAge)}`,
       );
     }
     if (query.libraryId) {
       const library = bind(query.libraryId);
-      clauses.push(`(i.library_id = ${library} OR EXISTS (
+      access.push(`(i.library_id = ${library} OR EXISTS (
         SELECT 1 FROM collection_items lc JOIN items li ON li.id = lc.item_id
         WHERE lc.collection_id = i.id AND li.library_id = ${library}))`);
     }
-    if (query.parentId) clauses.push(`i.parent_id = ${bind(query.parentId)}`);
-    if (query.seriesId) clauses.push(`i.series_id = ${bind(query.seriesId)}`);
-    if (query.seasonNumber !== undefined) {
-      clauses.push(`i.season_number = ${bind(query.seasonNumber)}`);
-    }
-    if (query.collectionId) {
+    // Schlaue Sammlungen haben selbst weder Freigabe noch Bibliothek.
+    const smart =
+      access.length &&
+      (!query.types?.length || query.types.includes('collection'))
+        ? smartVisible(viewer, query.libraryId)
+        : [];
+    if (smart.length) {
+      clauses.push(`((${access.join(' AND ')}) OR i.id IN ${inList(smart)})`);
+    } else clauses.push(...access);
+
+    const rules = query.collectionId
+      ? rulesOf.get(query.collectionId)
+      : undefined;
+    const stored = Boolean(query.collectionId) && !rules;
+    if (stored) {
       clauses.push(`ci.collection_id = ${bind(query.collectionId)}`);
     }
-    if (query.search) {
-      const fts = ftsQuery(query.search);
-      clauses.push(
-        fts
-          ? `i.rowid IN (SELECT rowid FROM items_fts WHERE items_fts MATCH ${bind(fts)})`
-          : '0',
-      );
-    }
-    for (const ids of [query.genreIds, query.tagIds]) {
-      if (!ids?.length) continue;
-      clauses.push(
-        `EXISTS (SELECT 1 FROM item_tags t WHERE t.item_id = i.id AND t.tag_id IN ${inList(ids)})`,
-      );
-    }
-    if (query.personIds?.length) {
-      clauses.push(
-        `EXISTS (SELECT 1 FROM credits c WHERE c.item_id = i.id AND c.person_id IN ${inList(query.personIds)})`,
-      );
-    }
-    if (query.years?.length) clauses.push(`i.year IN ${inList(query.years)}`);
-    if (query.yearFrom) clauses.push(`i.year >= ${bind(query.yearFrom)}`);
-    if (query.yearTo) clauses.push(`i.year <= ${bind(query.yearTo)}`);
-    if (query.ratingLabels?.length) {
-      clauses.push(`i.rating_label IN ${inList(query.ratingLabels)}`);
-    }
-    if (query.minScore) clauses.push(`i.score >= ${bind(query.minScore)}`);
-    if (query.maxRuntimeMs) {
-      clauses.push(`i.runtime_ms <= ${bind(query.maxRuntimeMs)}`);
-    }
-    if (query.titleFrom)
-      clauses.push(`i.sort_title >= ${bind(query.titleFrom)}`);
-    if (query.titleTo) clauses.push(`i.sort_title < ${bind(query.titleTo)}`);
-    if (query.titlePrefix) {
-      clauses.push(
-        `substr(i.sort_title, 1, ${bind(query.titlePrefix.length)}) = ${bind(query.titlePrefix.toLowerCase())}`,
-      );
-    }
-    if (query.addedAfter)
-      clauses.push(`i.added_at > ${bind(query.addedAfter)}`);
-    if (query.matchState)
-      clauses.push(`i.match_state = ${bind(query.matchState)}`);
-    if (query.favorite !== undefined) {
-      clauses.push(`COALESCE(ud.favorite, 0) = ${query.favorite ? 1 : 0}`);
-    }
-    if (query.resumable)
-      clauses.push('ud.position_ms > 0 AND ud.continue_hidden = 0');
-    if (query.played !== undefined) {
-      const open = `EXISTS (SELECT 1 FROM items e LEFT JOIN user_data eu ON eu.item_id = e.id AND eu.user_id = @userId
+    /** Alles, was Titel auswählt; auch für die Regeln einer Sammlung. */
+    const match = (query: ItemQuery) => {
+      if (query !== outer && query.libraryId) {
+        clauses.push(`i.library_id = ${bind(query.libraryId)}`);
+      }
+      if (query.types?.length) clauses.push(`i.type IN ${inList(query.types)}`);
+      if (query.ids) clauses.push(`i.id IN ${inList(query.ids)}`);
+      if (query.excludeIds?.length) {
+        clauses.push(`i.id NOT IN ${inList(query.excludeIds)}`);
+      }
+      if (query.parentId) clauses.push(`i.parent_id = ${bind(query.parentId)}`);
+      if (query.seriesId) clauses.push(`i.series_id = ${bind(query.seriesId)}`);
+      if (query.seasonNumber !== undefined) {
+        clauses.push(`i.season_number = ${bind(query.seasonNumber)}`);
+      }
+      if (query.search) {
+        const fts = ftsQuery(query.search);
+        clauses.push(
+          fts
+            ? `i.rowid IN (SELECT rowid FROM items_fts WHERE items_fts MATCH ${bind(fts)})`
+            : '0',
+        );
+      }
+      if (query.status === 'watched' || query.status === 'unwatched') {
+        match({ played: query.status === 'watched', includeEmpty: true });
+      } else if (query.status === 'inprogress') {
+        clauses.push(`(CASE WHEN i.type IN ('series', 'season')
+        THEN ${episodeWith('eu.position_ms > 0')}
+          OR (${episodeWith('eu.played = 1')} AND ${episodeWith('COALESCE(eu.played, 0) = 0')})
+        ELSE COALESCE(ud.position_ms, 0) > 0 END)`);
+      }
+      if (query.resolution) {
+        clauses.push(hasFile(RESOLUTIONS[query.resolution]));
+      }
+      if (query.audioLanguage) {
+        clauses.push(
+          hasFile(
+            `f.id IN (SELECT file_id FROM file_audio WHERE language = ${bind(query.audioLanguage)})`,
+          ),
+        );
+      }
+      for (const ids of [query.genreIds, query.tagIds]) {
+        if (!ids?.length) continue;
+        clauses.push(
+          `EXISTS (SELECT 1 FROM item_tags t WHERE t.item_id = i.id AND t.tag_id IN ${inList(ids)})`,
+        );
+      }
+      if (query.personIds?.length) {
+        clauses.push(
+          `EXISTS (SELECT 1 FROM credits c WHERE c.item_id = i.id AND c.person_id IN ${inList(query.personIds)})`,
+        );
+      }
+      if (query.years?.length) clauses.push(`i.year IN ${inList(query.years)}`);
+      if (query.yearFrom) clauses.push(`i.year >= ${bind(query.yearFrom)}`);
+      if (query.yearTo) clauses.push(`i.year <= ${bind(query.yearTo)}`);
+      if (query.ratingLabels?.length) {
+        clauses.push(`i.rating_label IN ${inList(query.ratingLabels)}`);
+      }
+      if (query.minScore) clauses.push(`i.score >= ${bind(query.minScore)}`);
+      if (query.maxRuntimeMs) {
+        clauses.push(`i.runtime_ms <= ${bind(query.maxRuntimeMs)}`);
+      }
+      if (query.titleFrom)
+        clauses.push(`i.sort_title >= ${bind(query.titleFrom)}`);
+      if (query.titleTo) clauses.push(`i.sort_title < ${bind(query.titleTo)}`);
+      if (query.titlePrefix) {
+        clauses.push(
+          `substr(i.sort_title, 1, ${bind(query.titlePrefix.length)}) = ${bind(query.titlePrefix.toLowerCase())}`,
+        );
+      }
+      if (query.addedAfter)
+        clauses.push(`i.added_at > ${bind(query.addedAfter)}`);
+      if (query.matchState)
+        clauses.push(`i.match_state = ${bind(query.matchState)}`);
+      if (query.favorite !== undefined) {
+        clauses.push(`COALESCE(ud.favorite, 0) = ${query.favorite ? 1 : 0}`);
+      }
+      if (query.resumable)
+        clauses.push('ud.position_ms > 0 AND ud.continue_hidden = 0');
+      if (query.played !== undefined) {
+        const open = `EXISTS (SELECT 1 FROM items e LEFT JOIN user_data eu ON eu.item_id = e.id AND eu.user_id = @userId
         WHERE e.type = 'episode' AND (e.series_id = i.id OR e.parent_id = i.id) AND COALESCE(eu.played, 0) = 0)`;
-      clauses.push(
-        `(CASE WHEN i.type IN ('series', 'season') THEN NOT ${open} ELSE COALESCE(ud.played, 0) END) = ${query.played ? 1 : 0}`,
-      );
-    }
-    if (query.is4k !== undefined) {
-      clauses.push(
-        `${query.is4k ? '' : 'NOT '}EXISTS (SELECT 1 FROM files f WHERE f.item_id = i.id AND f.width >= 3000)`,
-      );
-    }
-    if (query.isHdr !== undefined) {
-      clauses.push(
-        `${query.isHdr ? '' : 'NOT '}EXISTS (SELECT 1 FROM files f WHERE f.item_id = i.id AND f.dynamic_range <> 'SDR')`,
-      );
-    }
-    if (!query.includeEmpty) {
-      clauses.push(`(i.type NOT IN ('movie', 'video', 'episode', 'extra') OR EXISTS (
+        clauses.push(
+          `(CASE WHEN i.type IN ('series', 'season') THEN NOT ${open} ELSE COALESCE(ud.played, 0) END) = ${query.played ? 1 : 0}`,
+        );
+      }
+      if (query.is4k !== undefined) {
+        clauses.push(
+          `${query.is4k ? '' : 'NOT '}${hasFile('f.width >= 3000')}`,
+        );
+      }
+      if (query.isHdr !== undefined) {
+        clauses.push(
+          `${query.isHdr ? '' : 'NOT '}${hasFile("f.dynamic_range <> 'SDR'")}`,
+        );
+      }
+      if (!query.includeEmpty) {
+        clauses.push(`(i.type NOT IN ('movie', 'video', 'episode', 'extra') OR EXISTS (
         SELECT 1 FROM files f WHERE f.item_id = i.id AND f.missing_since IS NULL))`);
-      clauses.push(`(i.type NOT IN ('series', 'season') OR EXISTS (
+        clauses.push(`(i.type NOT IN ('series', 'season') OR EXISTS (
         SELECT 1 FROM items e JOIN files f ON f.item_id = e.id
         WHERE e.type = 'episode' AND (e.series_id = i.id OR e.parent_id = i.id) AND f.missing_since IS NULL))`);
-    }
+      }
+    };
+    const outer = query;
+    match(query);
+    if (rules) match(contentQuery(rules));
     return {
       sql: clauses.length ? `WHERE ${clauses.join('\n AND ')}` : '',
       params,
-      join: query.collectionId
-        ? 'JOIN collection_items ci ON ci.item_id = i.id'
-        : '',
+      join: stored ? 'JOIN collection_items ci ON ci.item_id = i.id' : '',
     };
   }
 
@@ -307,7 +432,7 @@ export function createItemRepo(db: Sqlite) {
     list(query: ItemQuery, viewer: Viewer): ListedItem[] {
       const { sql, params, join } = where(query, viewer);
       const order = (query.sort ?? [{ key: 'title' as const }])
-        .filter((entry) => entry.key !== 'position' || query.collectionId)
+        .filter((entry) => entry.key !== 'position' || join)
         .flatMap((entry) =>
           entry.key === 'number'
             ? SORTS.number
@@ -318,7 +443,7 @@ export function createItemRepo(db: Sqlite) {
               ],
         );
       order.push('i.sort_title', 'i.id');
-      return db
+      const rows = db
         .prepare<[Record<string, unknown>], ListedItem>(
           `SELECT ${LIST_COLUMNS} ${FROM} ${join} ${sql}
            ORDER BY ${order.join(', ')} LIMIT @limit OFFSET @offset`,
@@ -328,6 +453,12 @@ export function createItemRepo(db: Sqlite) {
           limit: query.limit ?? -1,
           offset: query.offset ?? 0,
         });
+      for (const row of rows) {
+        if (row.type === 'collection' && row.rules) {
+          row.child_count = this.count({ collectionId: row.id }, viewer);
+        }
+      }
+      return rows;
     },
 
     count(query: ItemQuery, viewer: Viewer): number {
@@ -631,6 +762,22 @@ export function createItemRepo(db: Sqlite) {
         .pluck()
         .all(scope.params);
     },
+    listAudioLanguages(
+      viewer: Viewer,
+      libraryId?: string,
+      types: readonly ItemType[] = ['movie', 'series', 'video'],
+    ): string[] {
+      const scope = where({ types, ...(libraryId && { libraryId }) }, viewer);
+      return db
+        .prepare<[Record<string, unknown>], string>(
+          `SELECT DISTINCT a.language FROM file_audio a
+           JOIN files f ON f.id = a.file_id JOIN items x ON x.id = f.item_id
+           WHERE COALESCE(x.series_id, x.id) IN (SELECT i.id ${FROM} ${scope.sql})
+           ORDER BY a.language`,
+        )
+        .pluck()
+        .all(scope.params);
+    },
     listRatingLabels: (): string[] =>
       db
         .prepare<[], string>(
@@ -813,6 +960,7 @@ interface LibraryRow {
   kind: LibraryKind;
   paths: string;
   position: number;
+  metadata_language: string | null;
   created_at: number;
   scanned_at: number | null;
 }
@@ -824,6 +972,7 @@ export function createLibraryRepo(db: Sqlite) {
     kind: row.kind,
     paths: JSON.parse(row.paths) as string[],
     position: row.position,
+    metadataLanguage: row.metadata_language,
     createdAt: row.created_at,
     scannedAt: row.scanned_at,
   });
@@ -846,26 +995,39 @@ export function createLibraryRepo(db: Sqlite) {
       name: string;
       kind: LibraryKind;
       paths: string[];
+      metadataLanguage?: string | null;
     }): Library {
       const id = newId();
       db.prepare(
-        `INSERT INTO libraries (id, name, kind, paths, position, created_at)
-         VALUES (?, ?, ?, ?, (SELECT COUNT(*) FROM libraries), ?)`,
+        `INSERT INTO libraries (id, name, kind, paths, metadata_language, position, created_at)
+         VALUES (?, ?, ?, ?, ?, (SELECT COUNT(*) FROM libraries), ?)`,
       ).run(
         id,
         input.name,
         input.kind,
         JSON.stringify(input.paths),
+        input.metadataLanguage ?? null,
         Date.now(),
       );
       return get(id) as Library;
     },
-    update(id: string, patch: { name?: string; paths?: string[] }) {
+    update(
+      id: string,
+      patch: {
+        name?: string;
+        paths?: string[];
+        metadataLanguage?: string | null;
+      },
+    ) {
       db.prepare(
-        'UPDATE libraries SET name = COALESCE(?, name), paths = COALESCE(?, paths) WHERE id = ?',
+        `UPDATE libraries SET name = COALESCE(?, name), paths = COALESCE(?, paths),
+           metadata_language = CASE WHEN ? THEN ? ELSE metadata_language END
+         WHERE id = ?`,
       ).run(
         patch.name ?? null,
         patch.paths ? JSON.stringify(patch.paths) : null,
+        patch.metadataLanguage === undefined ? 0 : 1,
+        patch.metadataLanguage ?? null,
         id,
       );
     },

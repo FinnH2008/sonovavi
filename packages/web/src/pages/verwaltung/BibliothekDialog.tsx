@@ -1,5 +1,6 @@
 import {
   LIBRARY_KINDS,
+  METADATA_LANGUAGES,
   type ApiLibrary,
   type FolderListing,
   type LibraryKind,
@@ -7,7 +8,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api } from '../../lib/api.js';
-import { plural } from '../../lib/format.js';
+import { languageName, plural } from '../../lib/format.js';
 import { Button } from '../../ui/Button.js';
 import { Choice, Dialog, Field } from '../../ui/controls.js';
 import { Icon } from '../../ui/Icon.js';
@@ -55,6 +56,7 @@ function Form({
   const [chosenKind, setChosenKind] = useState(false);
   const [paths, setPaths] = useState<string[]>(library?.paths ?? []);
   const [browsing, setBrowsing] = useState(!library);
+  const [language, setLanguage] = useState(library?.metadataLanguage ?? '');
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(false);
 
@@ -71,9 +73,20 @@ function Form({
     event.preventDefault();
     setBusy(true);
     try {
+      const metadataLanguage = language || null;
       if (library)
-        await api.patch(`/admin/libraries/${library.id}`, { name, paths });
-      else await api.post('/admin/libraries', { name, kind, paths });
+        await api.patch(`/admin/libraries/${library.id}`, {
+          name,
+          paths,
+          metadataLanguage,
+        });
+      else
+        await api.post('/admin/libraries', {
+          name,
+          kind,
+          paths,
+          metadataLanguage,
+        });
       toast(library ? 'Gespeichert.' : `„${name}“ wird jetzt eingelesen.`);
       onChanged();
       onClose();
@@ -161,6 +174,25 @@ function Form({
             setName(event.target.value);
           }}
         />
+      </Field>
+
+      <Field
+        label="Sprache der Angaben"
+        hint="Titel, Beschreibung und Bilder aus dem Netz. Ein Wechsel holt die Angaben neu."
+      >
+        <select
+          value={language}
+          onChange={(event) => {
+            setLanguage(event.target.value);
+          }}
+        >
+          <option value="">Wie am Server</option>
+          {METADATA_LANGUAGES.map((code) => (
+            <option key={code} value={code}>
+              {languageName(code)}
+            </option>
+          ))}
+        </select>
       </Field>
 
       <div className="dialog-knoepfe">

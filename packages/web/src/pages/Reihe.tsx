@@ -1,11 +1,13 @@
 import type {
   CardItem,
+  FilterRules,
   ItemDetail,
   Page as Results,
 } from '@sonovavi/core/browser';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type SyntheticEvent } from 'react';
 import { api, sized } from '../lib/api.js';
+import { paramsFromRules } from '../lib/filter.js';
 import { clock, duration, progress, years } from '../lib/format.js';
 import { useItem } from '../lib/queries.js';
 import { playable } from '../lib/queue.js';
@@ -23,6 +25,14 @@ import { PlayAll } from '../ui/PlayAll.js';
 import { toast, toastError } from '../ui/toast.js';
 import { Titelsuche } from './Titelsuche.js';
 import './reihe.css';
+
+const PAGES = { movie: '/filme', series: '/serien', video: '/videos' } as const;
+
+/** Die Bibliothek mit den Filtern der Sammlung, bereit zum Ändern. */
+function rulesHref(rules: FilterRules, id: string): string {
+  const params = paramsFromRules(rules, new URLSearchParams({ sammlung: id }));
+  return `${PAGES[rules.type ?? 'movie']}?${params.toString()}`;
+}
 
 export default function Reihe({ id }: { id: string }) {
   const detail = useItem(id);
@@ -58,19 +68,30 @@ export default function Reihe({ id }: { id: string }) {
       </div>
     );
   if (!detail.data || !films.data) return <div className="seite-laedt" />;
-  return <Loaded collection={detail.data} films={films.data.items} />;
+  return (
+    <Loaded
+      collection={detail.data}
+      films={films.data.items}
+      count={films.data.total}
+    />
+  );
 }
 
 function Loaded({
   collection,
   films,
+  count,
 }: {
   collection: ItemDetail;
   films: CardItem[];
+  count: number;
 }) {
   const user = useUser();
   const client = useQueryClient();
   const own = collection.matchState === 'manual';
+  const { rules } = collection;
+  /** Titel lassen sich nur in Sammlungen von Hand ein- und austragen. */
+  const handmade = own && !rules;
   const [dialog, setDialog] = useState<
     'name' | 'titel' | 'loeschen' | 'liste'
   >();
@@ -137,19 +158,29 @@ function Loaded({
   return (
     <Page
       title={collection.title}
-      lead={collection.overview}
+      lead={
+        count > films.length
+          ? `Die ersten ${String(films.length)} von ${String(count)} Titeln`
+          : collection.overview
+      }
       actions={
         user.isAdmin &&
         own && (
           <>
-            <Button
-              icon="plus"
-              onClick={() => {
-                setDialog('titel');
-              }}
-            >
-              Titel hinzufügen
-            </Button>
+            {rules ? (
+              <ButtonLink to={rulesHref(rules, collection.id)} icon="edit">
+                Regeln ändern
+              </ButtonLink>
+            ) : (
+              <Button
+                icon="plus"
+                onClick={() => {
+                  setDialog('titel');
+                }}
+              >
+                Titel hinzufügen
+              </Button>
+            )}
             <Button
               icon="edit"
               onClick={() => {
@@ -174,7 +205,7 @@ function Loaded({
     >
       {films.length === 0 ? (
         <Empty icon="film" title="Noch nichts drin">
-          {own && user.isAdmin
+          {handmade && user.isAdmin
             ? 'Füge oben Titel hinzu.'
             : 'In dieser Sammlung liegt noch kein Titel.'}
         </Empty>
@@ -264,7 +295,7 @@ function Loaded({
                     />
                   </span>
                 </Link>
-                {own && user.isAdmin && (
+                {handmade && user.isAdmin && (
                   <Button
                     kind="plain"
                     icon="close"

@@ -126,8 +126,11 @@ interface Gathered {
 
 export function createMetadata(options: MetadataOptions): MetadataService {
   const disabled = new Set(options.disabled ?? []);
-  const context = (signal?: AbortSignal): ProviderContext => ({
-    language: options.language,
+  const context = (
+    signal?: AbortSignal,
+    language = options.language,
+  ): ProviderContext => ({
+    language,
     country: options.country,
     keys: options.keys,
     fetch: options.fetch ?? globalThis.fetch,
@@ -285,8 +288,12 @@ export function createMetadata(options: MetadataOptions): MetadataService {
     };
   }
 
-  function result(gathered: Gathered, ids: Record<string, string>) {
-    const details = mergeDetails(gathered.parts, {}, options.language);
+  function result(
+    gathered: Gathered,
+    ids: Record<string, string>,
+    language = options.language,
+  ) {
+    const details = mergeDetails(gathered.parts, {}, language);
     const combined = { ...ids, ...details.ids };
     return {
       state: gathered.matched ? ('matched' as const) : ('unmatched' as const),
@@ -311,11 +318,12 @@ export function createMetadata(options: MetadataOptions): MetadataService {
       })),
 
     async lookup(input, signal) {
-      return result(await gather(input, context(signal)), input.ids);
+      const gathered = await gather(input, context(signal, input.language));
+      return result(gathered, input.ids, input.language);
     },
 
     async search(input, signal) {
-      const ctx = context(signal);
+      const ctx = context(signal, input.language);
       const problems: LookupResult['problems'] = [];
       const searchable = PROVIDERS.filter(
         (p) => p.search && isActive(p) && supports(p, input.kind),
@@ -335,12 +343,14 @@ export function createMetadata(options: MetadataOptions): MetadataService {
 
     async fetchById(kind, provider, id, input, signal) {
       const chosen = { ...input, kind, ids: { [provider]: id } };
-      const gathered = await gather(chosen, context(signal), provider);
-      return result(gathered, chosen.ids);
+      const ctx = context(signal, input.language);
+      const gathered = await gather(chosen, ctx, provider);
+      return result(gathered, chosen.ids, input.language);
     },
 
     async images(input, signal) {
-      const { parts } = await gather(input, context(signal));
+      const ctx = context(signal, input.language);
+      const { parts } = await gather(input, ctx);
       const all = sortByPriority(parts).flatMap((part) =>
         (part.details.images ?? []).map((image): ArtworkCandidate => ({
           ...image,

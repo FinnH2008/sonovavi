@@ -51,6 +51,8 @@ export interface Library {
   kind: LibraryKind;
   paths: string[];
   position: number;
+  /** Sprache der Angaben; `null` heißt wie am Server. */
+  metadataLanguage: string | null;
   createdAt: number;
   scannedAt: number | null;
 }
@@ -94,6 +96,8 @@ export interface ItemRow {
   added_at: number;
   updated_at: number;
   refreshed_at: number | null;
+  /** Nur schlaue Sammlungen: die Regeln als JSON. */
+  rules: string | null;
 }
 
 export type MatchState =

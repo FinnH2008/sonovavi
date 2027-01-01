@@ -8,6 +8,8 @@ export interface LookupInput {
   year?: number;
   /** Bereits bekannte Kennungen, etwa { tmdb: '603', imdb: 'tt0133093' }. */
   ids: Record<string, string>;
+  /** Zweistellig; ohne Angabe die Sprache des Servers. */
+  language?: string;
   /** Ordner der Datei, für lokale NFO-Dateien und Bilder. */
   folder?: string;
   /** Vollständiger Pfad der Videodatei (nur Filme). */

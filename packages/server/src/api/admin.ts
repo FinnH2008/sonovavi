@@ -25,6 +25,11 @@ export const libraryInput = z.object({
   name: libraryName,
   kind: z.enum(LIBRARY_KINDS),
   paths: libraryPaths,
+  metadataLanguage: z
+    .string()
+    .regex(/^[a-z]{2}$/)
+    .nullable()
+    .optional(),
 });
 
 /** Nur freigegebene Ordner; gespeichert wird der echte Pfad. */
@@ -60,6 +65,7 @@ async function toApiLibrary(
     name: library.name,
     kind: library.kind,
     paths: library.paths,
+    metadataLanguage: library.metadataLanguage,
     itemCount: ctx.store.items.count(
       { libraryId: library.id, types: ['movie', 'series', 'video'] },
       EVERYTHING,
@@ -201,7 +207,9 @@ export function adminRoutes(app: FastifyInstance, ctx: AppContext): void {
     ctx.auth.requireAdmin(request);
     const input = parse(libraryInput, request.body);
     const library = libraries.create({
-      ...input,
+      name: input.name,
+      kind: input.kind,
+      metadataLanguage: input.metadataLanguage ?? null,
       paths: await checkedPaths(ctx, input.paths),
     });
     startScan(ctx, library.id);
@@ -210,19 +218,29 @@ export function adminRoutes(app: FastifyInstance, ctx: AppContext): void {
 
   app.patch('/api/admin/libraries/:id', async (request) => {
     ctx.auth.requireAdmin(request);
-    const { id } = known(idParam(request));
+    const { id, metadataLanguage } = known(idParam(request));
     const input = parse(
       z.object({
         name: libraryName.optional(),
         paths: libraryPaths.optional(),
+        metadataLanguage: libraryInput.shape.metadataLanguage,
       }),
       request.body,
     );
     libraries.update(id, {
       ...(input.name && { name: input.name }),
       ...(input.paths && { paths: await checkedPaths(ctx, input.paths) }),
+      ...(input.metadataLanguage !== undefined && {
+        metadataLanguage: input.metadataLanguage,
+      }),
     });
-    if (input.paths) startScan(ctx, id);
+    const relabel =
+      input.metadataLanguage !== undefined &&
+      input.metadataLanguage !== metadataLanguage &&
+      ctx.config.METADATA_ONLINE;
+    // Die Angaben in der neuen Sprache holen; das liest auch gleich ein.
+    if (relabel) ctx.library.refreshAll(id);
+    else if (input.paths) startScan(ctx, id);
     return toApiLibrary(ctx, known(id));
   });
 

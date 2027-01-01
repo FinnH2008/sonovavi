@@ -1,6 +1,6 @@
 /** Der Name steht nur hier. `APP_NAME` in der Umgebung überschreibt ihn. */
 export const DEFAULT_APP_NAME = 'Sonovavi';
-export const APP_VERSION = '0.8.0';
+export const APP_VERSION = '0.9.0';
 
 /**
  * Fassung der Jellyfin-API, die der Server nach außen meldet. Swiftfin
@@ -54,3 +54,22 @@ export const LIGHT_SAMPLES_WALL = 48;
 export const TRICKPLAY_WIDTH = 320;
 export const TRICKPLAY_COLUMNS = 10;
 export const TRICKPLAY_ROWS = 10;
+
+/** Zur Wahl als Sprache der Angaben je Bibliothek. */
+export const METADATA_LANGUAGES = [
+  'de',
+  'en',
+  'fr',
+  'es',
+  'it',
+  'nl',
+  'pl',
+  'pt',
+  'sv',
+  'da',
+  'tr',
+  'ru',
+  'ja',
+  'ko',
+  'zh',
+] as const;
