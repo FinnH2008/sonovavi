@@ -119,7 +119,12 @@ function Trailer({
   onSkipAll: () => void;
 }) {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
-  const { error, start } = usePlayback(video, item.id, { startMs: 0 });
+  const { error, stopped, start } = usePlayback(video, item.id, { startMs: 0 });
+  useEffect(() => {
+    if (!stopped) return;
+    toast(stopped.message ?? 'Die Wiedergabe wurde beendet.');
+    goBack();
+  }, [stopped]);
   useEffect(() => {
     void start();
   }, [start]);
@@ -167,10 +172,14 @@ function Feature({
   const wave = useRef<LichtwelleHandle>(null);
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const from = search.get('ab');
-  const { ticket, error, load, start, remember } = usePlayback(video, id, {
-    ...(from !== null && { startMs: Number(from) * 1000 }),
-    ...(search.get('fassung') && { fileId: search.get('fassung') ?? '' }),
-  });
+  const { ticket, error, stopped, load, start, remember } = usePlayback(
+    video,
+    id,
+    {
+      ...(from !== null && { startMs: Number(from) * 1000 }),
+      ...(search.get('fassung') && { fileId: search.get('fassung') ?? '' }),
+    },
+  );
 
   const [introRuns, setIntroRuns] = useState(intro);
   const [curtain, setCurtain] = useState(true);
@@ -770,8 +779,28 @@ function Feature({
         />
       )}
 
-      {!introRuns && waiting && !error && !ended && !needsTap && <Leader />}
-      {needsTap && !error && (
+      {!introRuns && waiting && !error && !stopped && !ended && !needsTap && (
+        <Leader />
+      )}
+      {stopped && (
+        <div className="saal-fehler" role="alert">
+          <h2>Die Wiedergabe wurde beendet</h2>
+          <p>{stopped.message ?? 'Die Verwaltung hat sie angehalten.'}</p>
+          <div>
+            <Button
+              kind="primary"
+              autoFocus
+              data-zuerst=""
+              onClick={() => {
+                goBack();
+              }}
+            >
+              Zurück
+            </Button>
+          </div>
+        </div>
+      )}
+      {needsTap && !error && !stopped && (
         <button
           type="button"
           className="film-ab"
@@ -853,18 +882,22 @@ function Feature({
           </Button>
         </div>
       )}
-      {next && nearEnd && !asking && !(stinger && now < stinger) && (
-        <NextUp
-          item={next}
-          {...(queue && {
-            from: `${queue.name}, ${String(queue.index + 2)} von ${String(queue.items.length)}`,
-          })}
-          auto={preferences.autoplayNext && !paused && !roomCode}
-          ended={ended}
-          onPlay={playNext}
-          onTimeout={advance}
-        />
-      )}
+      {next &&
+        nearEnd &&
+        !asking &&
+        !stopped &&
+        !(stinger && now < stinger) && (
+          <NextUp
+            item={next}
+            {...(queue && {
+              from: `${queue.name}, ${String(queue.index + 2)} von ${String(queue.items.length)}`,
+            })}
+            auto={preferences.autoplayNext && !paused && !roomCode}
+            ended={ended}
+            onPlay={playNext}
+            onTimeout={advance}
+          />
+        )}
       {asking && next && (
         <div className="nachfrage" role="alertdialog" data-ebene="">
           <h2>Schaust du noch?</h2>

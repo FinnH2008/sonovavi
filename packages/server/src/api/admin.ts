@@ -92,6 +92,7 @@ function playing(ctx: AppContext): NowPlaying[] {
     const { user, session } = entry.identity;
     return {
       sessionId: entry.playSessionId,
+      userId: user.id,
       userName: user.name,
       userColor: user.color,
       client: session.client,
@@ -104,6 +105,27 @@ function playing(ctx: AppContext): NowPlaying[] {
       reasons: entry.reasons,
     };
   });
+}
+
+/** Sagt Jellyfin-Apps Bescheid; die Web-App erfährt es über die Ereignisse. */
+function tellApp(
+  ctx: AppContext,
+  sessionId: string,
+  message?: string,
+): boolean {
+  const send = (MessageType: string, Data: Record<string, unknown>) =>
+    ctx.live.send(sessionId, { MessageType, Data });
+  if (message) {
+    send('GeneralCommand', {
+      Name: 'DisplayMessage',
+      Arguments: {
+        Header: ctx.config.APP_NAME,
+        Text: message,
+        TimeoutMs: '10000',
+      },
+    });
+  }
+  return send('Playstate', { Command: 'Stop' });
 }
 
 function createStatus(ctx: AppContext): () => Promise<AdminStatus> {
@@ -233,6 +255,26 @@ export function adminRoutes(app: FastifyInstance, ctx: AppContext): void {
     ctx.auth.requireAdmin(request);
     ctx.library.refreshAll();
     return { ok: true };
+  });
+
+  app.post('/api/admin/playing/stop', (request) => {
+    ctx.auth.requireAdmin(request);
+    const { userId, sessionId, message } = parse(
+      z.object({
+        userId: idSchema,
+        sessionId: z.string().min(1).max(500),
+        message: z.string().trim().max(200).optional(),
+      }),
+      request.body,
+    );
+    const entry = ctx.playback.terminate(userId, sessionId, message);
+    if (!entry) throw new NotFoundError('Diese Wiedergabe läuft nicht mehr.');
+    const { session } = entry.identity;
+    return {
+      ok: true,
+      notified:
+        session.kind !== 'jellyfin' || tellApp(ctx, session.id, message),
+    };
   });
 
   app.get('/api/admin/status', (request) => {

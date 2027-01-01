@@ -1,10 +1,15 @@
 import type { AdminStatus, NowPlaying } from '@sonovavi/core/browser';
-import { sized } from '../../lib/api.js';
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { api, sized } from '../../lib/api.js';
 import { bytes, episodeLabel, timecode } from '../../lib/format.js';
-import { useAdminStatus } from '../../lib/queries.js';
+import { keys, useAdminStatus } from '../../lib/queries.js';
 import { Link } from '../../lib/router.js';
+import { Button } from '../../ui/Button.js';
+import { Dialog, Field } from '../../ui/controls.js';
 import { Icon } from '../../ui/Icon.js';
 import { Lichtspur } from '../../ui/Lichtspur.js';
+import { toast, toastError } from '../../ui/toast.js';
 import { useLiveStatus } from './Einlesen.js';
 import { Laden } from './gemeinsam.js';
 
@@ -115,8 +120,90 @@ function Vorstellung({ entry }: { entry: NowPlaying }) {
             ))}
           </ul>
         )}
+        <Beenden entry={entry} />
       </div>
     </li>
+  );
+}
+
+function Beenden({ entry }: { entry: NowPlaying }) {
+  const client = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const stop = async () => {
+    setBusy(true);
+    try {
+      const { notified } = await api.post<{ notified: boolean }>(
+        '/admin/playing/stop',
+        {
+          userId: entry.userId,
+          sessionId: entry.sessionId,
+          ...(message.trim() && { message: message.trim() }),
+        },
+      );
+      toast(
+        notified
+          ? 'Wiedergabe beendet.'
+          : 'Die App ist nicht erreichbar. Eine Umwandlung ist beendet, eine Originaldatei spielt sie vielleicht weiter.',
+      );
+      setOpen(false);
+      await client.invalidateQueries({ queryKey: keys.adminStatus });
+    } catch (error) {
+      toastError(error);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div>
+      <Button
+        size="small"
+        onClick={() => {
+          setMessage('');
+          setOpen(true);
+        }}
+      >
+        Beenden
+      </Button>
+      <Dialog
+        open={open}
+        onClose={() => {
+          setOpen(false);
+        }}
+        title={`Wiedergabe von ${entry.userName} beenden?`}
+      >
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void stop();
+          }}
+        >
+          <Field label="Nachricht (freiwillig)">
+            <input
+              value={message}
+              maxLength={200}
+              onChange={(event) => {
+                setMessage(event.target.value);
+              }}
+            />
+          </Field>
+          <div className="dialog-knoepfe">
+            <Button
+              data-zuerst=""
+              onClick={() => {
+                setOpen(false);
+              }}
+            >
+              Abbrechen
+            </Button>
+            <Button type="submit" kind="danger" disabled={busy}>
+              Beenden
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+    </div>
   );
 }
 

@@ -692,3 +692,81 @@
     margin-bottom: 0;
   }
 }
+
+/* Verlauf und Protokoll */
+.verlauf-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.verlauf-liste li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 24px;
+  padding: 14px 0;
+  border-top: 1px solid var(--linie);
+}
+.verlauf-liste li > span {
+  color: var(--text-2);
+  text-align: right;
+}
+.verlauf-diagramm {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 160px;
+  border-bottom: 1px solid var(--linie);
+}
+.verlauf-diagramm li {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+}
+.verlauf-diagramm i {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: var(--text-2);
+}
+.verlauf-achse {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.verwaltung-laden {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.protokoll {
+  margin-top: 20px;
+}
+.protokoll li {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 4px 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--linie);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.protokoll time {
+  color: var(--text-3);
+}
+.protokoll li[data-stufe='warn'] strong {
+  color: rgb(255 179 92);
+}
+.protokoll li[data-stufe='error'] strong,
+.protokoll li[data-stufe='fatal'] strong {
+  color: var(--fehler);
+}
+.protokoll details {
+  grid-column: 1 / -1;
+  min-width: 0;
+  color: var(--text-2);
+}
+.protokoll code {
+  overflow-wrap: anywhere;
+}

@@ -67,6 +67,8 @@ interface Ticket {
   hlsId?: string;
   started: boolean;
   touchedAt: number;
+  /** Von der Verwaltung beendet, mit ihrer Nachricht. */
+  stopped?: { message?: string };
 }
 
 const MIME: Record<string, string> = {
@@ -180,6 +182,19 @@ export function playRoutes(app: FastifyInstance, ctx: AppContext): void {
     }
   };
 
+  ctx.events.on((event) => {
+    if (event.type !== 'stopped') return;
+    const ticket = tickets.get(event.sessionId);
+    if (!ticket || ticket.userId !== event.userId) return;
+    ticket.stopped = { ...(event.message && { message: event.message }) };
+    // Dieselbe Umwandlung gehört auch älteren Vorstellungen dieses Geräts.
+    if (ticket.hlsId) {
+      ctx.playback.closeHls(ticket.hlsId).catch((error: unknown) => {
+        ctx.log.warn({ err: error }, 'Umwandlung nicht beendet');
+      });
+    }
+  });
+
   app.post('/api/play/:itemId', async (request): Promise<PlayTicket> => {
     const identity = ctx.auth.requireUser(request);
     const item = playable(ctx, idParam(request, 'itemId'), identity);
@@ -254,6 +269,11 @@ export function playRoutes(app: FastifyInstance, ctx: AppContext): void {
       }
     }
     const input = parse(progressSchema, body);
+    if (ticket.stopped) {
+      // Der Stand ist schon gespeichert; hier wird nur noch Bescheid gesagt.
+      if (event === 'stop') tickets.delete(id);
+      return { ok: true, stopped: ticket.stopped };
+    }
     const found = ctx.playback.resolve(ticket.itemId, ticket.fileId);
     if (!found) throw new NotFoundError();
     ticket.touchedAt = Date.now();

@@ -16,6 +16,39 @@ export interface UserDataRow {
   subtitle_index: number | null;
 }
 
+export interface HistoryFilter {
+  userId?: string;
+  from?: number;
+  to?: number;
+}
+
+export interface HistoryRow {
+  id: string;
+  user_id: string;
+  user_name: string;
+  user_color: string;
+  item_id: string;
+  title: string;
+  series_title: string | null;
+  season_number: number | null;
+  number: number | null;
+  started_at: number;
+  ended_at: number;
+  watched_ms: number;
+  completed: number;
+  client: string;
+  device: string;
+  method: string;
+}
+
+const IN_RANGE =
+  '(@userId IS NULL OR p.user_id = @userId) AND p.ended_at BETWEEN @from AND @to';
+const bind = (filter: HistoryFilter) => ({
+  userId: filter.userId ?? null,
+  from: filter.from ?? 0,
+  to: filter.to ?? Number.MAX_SAFE_INTEGER,
+});
+
 export function createWatchRepo(db: Sqlite) {
   const ensure = db.prepare(
     'INSERT INTO user_data (user_id, item_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
@@ -198,7 +231,7 @@ export function createWatchRepo(db: Sqlite) {
         `INSERT INTO plays (id, user_id, item_id, started_at, ended_at, watched_ms, completed, client, device, method)
          VALUES (@id, @user_id, @item_id, @started_at, @ended_at, @watched_ms, @completed, @client, @device, @method)
          ON CONFLICT(id) DO UPDATE SET ended_at = excluded.ended_at, watched_ms = excluded.watched_ms,
-           completed = MAX(completed, excluded.completed)`,
+           completed = MAX(completed, excluded.completed), method = excluded.method`,
       ).run({ ...play, id });
       return id;
     },
@@ -230,6 +263,69 @@ export function createWatchRepo(db: Sqlite) {
       db
         .prepare('DELETE FROM plays WHERE id = ? AND user_id = ?')
         .run(id, userId).changes > 0,
+    // Verlauf aller Konten (nur Verwaltung) ------------------------------------
+    /** Wählt die Spalten einzeln: Notizen bleiben privat. */
+    history(filter: HistoryFilter, limit: number, offset: number) {
+      return db
+        .prepare<[Record<string, unknown>], HistoryRow>(
+          `SELECT p.id, p.user_id, u.name AS user_name, u.color AS user_color,
+             p.item_id, i.title, s.title AS series_title, i.season_number, i.number,
+             p.started_at, p.ended_at, p.watched_ms, p.completed, p.client, p.device, p.method
+           FROM plays p JOIN users u ON u.id = p.user_id JOIN items i ON i.id = p.item_id
+           LEFT JOIN items s ON s.id = i.series_id
+           WHERE ${IN_RANGE} ORDER BY p.ended_at DESC, p.id LIMIT @limit OFFSET @offset`,
+        )
+        .all({ ...bind(filter), limit, offset });
+    },
+    historyStats(filter: HistoryFilter) {
+      const values = bind(filter);
+      const sums =
+        'COUNT(*) AS plays, COALESCE(SUM(p.watched_ms), 0) AS watched_ms';
+      const totals = db
+        .prepare<
+          [Record<string, unknown>],
+          { plays: number; watched_ms: number }
+        >(`SELECT ${sums} FROM plays p WHERE ${IN_RANGE}`)
+        .get(values) ?? { plays: 0, watched_ms: 0 };
+      const accounts = db
+        .prepare<
+          [Record<string, unknown>],
+          {
+            user_id: string;
+            name: string;
+            color: string;
+            plays: number;
+            watched_ms: number;
+          }
+        >(
+          `SELECT u.id AS user_id, u.name, u.color, ${sums} FROM plays p
+           JOIN users u ON u.id = p.user_id WHERE ${IN_RANGE}
+           GROUP BY u.id ORDER BY watched_ms DESC, plays DESC`,
+        )
+        .all(values);
+      const titles = db
+        .prepare<
+          [Record<string, unknown>],
+          { id: string; title: string; plays: number; watched_ms: number }
+        >(
+          `SELECT t.id, t.title, ${sums} FROM plays p JOIN items i ON i.id = p.item_id
+           JOIN items t ON t.id = COALESCE(i.series_id, i.id)
+           WHERE ${IN_RANGE} AND i.type <> 'extra'
+           GROUP BY t.id ORDER BY plays DESC, watched_ms DESC LIMIT 10`,
+        )
+        .all(values);
+      const days = db
+        .prepare<
+          [Record<string, unknown>],
+          { day: string; plays: number; watched_ms: number }
+        >(
+          `SELECT strftime('%Y-%m-%d', p.ended_at / 1000, 'unixepoch', 'localtime') AS day, ${sums}
+           FROM plays p WHERE ${IN_RANGE} GROUP BY day ORDER BY day`,
+        )
+        .all(values);
+      return { ...totals, accounts, titles, days };
+    },
+
     stats(userId: string, from: number, to: number) {
       const range = [userId, from, to] as const;
       const totals = db

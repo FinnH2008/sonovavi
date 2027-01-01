@@ -4,6 +4,8 @@ import type {
   AppConfig,
   ArtworkCandidate,
   ImageKind,
+  LogEntry,
+  LogLevel,
   MatchCandidate,
   ServerEvent,
 } from '@sonovavi/core';
@@ -32,6 +34,15 @@ export interface AppContext {
   library: LibraryService;
   playback: PlaybackService;
   live: LiveSessions;
+  logs: LogBuffer;
+}
+
+/** Die letzten Meldungen des Servers, geschwärzt und in der Menge begrenzt. */
+export interface LogBuffer {
+  /** Ziel für pino: eine Zeile je Meldung. */
+  write(line: string): void;
+  /** Neueste zuerst. */
+  entries(minimum: LogLevel, limit?: number): LogEntry[];
 }
 
 export interface DataPaths {
@@ -266,6 +277,12 @@ export interface PlaybackService {
   closeHls(id: string): Promise<void>;
   report(input: ProgressReport): void;
   nowPlaying(): NowPlayingEntry[];
+  /** Beendet eine laufende Wiedergabe; undefined, wenn es sie nicht gibt. */
+  terminate(
+    userId: string,
+    playSessionId: string,
+    message?: string,
+  ): NowPlayingEntry | undefined;
   /** Kopieren geht nur mit bekannten Schlüsselbildern. */
   canCopyVideo(fileId: string): boolean;
   encoderName(): string;

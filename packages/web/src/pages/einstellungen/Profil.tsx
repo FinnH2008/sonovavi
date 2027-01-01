@@ -97,6 +97,16 @@ export function Profil() {
         </div>
       </section>
 
+      <section>
+        <h2>Wer sieht, was du schaust</h2>
+        <p className="einstellungen-leise">
+          Wer den Server verwaltet, sieht den Wiedergabeverlauf aller Konten:
+          was, wann, wie lange und auf welchem Gerät. Deine Notizen im
+          Filmtagebuch siehst nur du. Was du aus dem Tagebuch löschst,
+          verschwindet auch aus dem Verlauf.
+        </p>
+      </section>
+
       <section className="einstellungen-knoepfe">
         <Button
           icon="people"

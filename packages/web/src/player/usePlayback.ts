@@ -1,6 +1,11 @@
-import type { PlayRequest, PlayTicket } from '@sonovavi/core/browser';
+import type {
+  PlayRequest,
+  PlayTicket,
+  ServerEvent,
+} from '@sonovavi/core/browser';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
+import { useServerEvent } from '../lib/session.js';
 import { capabilities } from './capabilities.js';
 
 /**
@@ -19,11 +24,36 @@ export function usePlayback(
   const attached = useRef<() => void>(undefined);
   const wantsPlay = useRef(false);
   const open = useRef<PlayTicket>(undefined);
+  /** Von der Verwaltung beendet, mit ihrer Nachricht. */
+  const [stopped, setStopped] = useState<{ message?: string }>();
+
+  const halt = useCallback(
+    (reason: { message?: string }) => {
+      wantsPlay.current = false;
+      video?.pause();
+      attached.current?.();
+      setStopped(reason);
+    },
+    [video],
+  );
+  useServerEvent(
+    useCallback(
+      (event: ServerEvent) => {
+        if (
+          event.type === 'stopped' &&
+          event.sessionId === open.current?.sessionId
+        )
+          halt(event);
+      },
+      [halt],
+    ),
+  );
 
   const load = useCallback(
     async (change: Partial<PlayRequest> = {}) => {
       request.current = { ...request.current, ...change };
       setError(undefined);
+      setStopped(undefined);
       try {
         const next = await api.post<PlayTicket>(`/play/${itemId}`, {
           capabilities: capabilities(),
@@ -134,7 +164,14 @@ export function usePlayback(
     const send = () => {
       if (!begun) return;
       api
-        .post(`/play/session/${ticket.sessionId}/progress`, body())
+        .post<{ stopped?: { message?: string } }>(
+          `/play/session/${ticket.sessionId}/progress`,
+          body(),
+        )
+        // Falls das Ereignis unterwegs verloren ging.
+        .then((result) => {
+          if (result.stopped) halt(result.stopped);
+        })
         .catch(() => undefined);
     };
     const onPlay = () => {
@@ -159,7 +196,7 @@ export function usePlayback(
       window.removeEventListener('pagehide', stop);
       stop();
     };
-  }, [video, ticket]);
+  }, [video, ticket, halt]);
 
   const start = useCallback(() => {
     wantsPlay.current = true;
@@ -171,5 +208,5 @@ export function usePlayback(
     request.current = { ...request.current, ...change };
   }, []);
 
-  return { ticket, error, load, start, remember };
+  return { ticket, error, stopped, load, start, remember };
 }

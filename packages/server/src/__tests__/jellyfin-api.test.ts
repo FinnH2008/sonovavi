@@ -2,7 +2,11 @@ import { stableId } from '@sonovavi/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hashSecret } from '../auth.js';
 import { schemaErrors } from '../../../jellyfin/src/__tests__/sdk-schema.js';
-import { jellyfinServer, type JellyfinServer } from './jellyfin-helpers.js';
+import {
+  jellyfinServer,
+  PASSWORD,
+  type JellyfinServer,
+} from './jellyfin-helpers.js';
 
 let server: JellyfinServer;
 let token: string;
@@ -593,6 +597,50 @@ describe('Abspielen', () => {
     expect(data.PlaybackPositionTicks).toBeGreaterThanOrEqual(0);
     const own = await call('GET', '/Sessions', { token: kidToken });
     expect(own.json<unknown[]>()).toHaveLength(1);
+  });
+
+  it('hält die Wiedergabe für den Verlauf fest und lässt sie beenden', async () => {
+    const film = server.store.items
+      .list(
+        { types: ['movie'] },
+        { userId: '', maxAge: null, libraryIds: null },
+      )
+      .find((item) => item.title === 'Der Anfang');
+    if (!film) throw new Error('Film fehlt');
+    const report = {
+      ItemId: film.id,
+      MediaSourceId: film.id,
+      PlaySessionId: 'ps-stop',
+      PlayMethod: 'Transcode',
+      PositionTicks: 0,
+    };
+    await call('POST', '/Sessions/Playing', { body: report });
+    const [playing] = server.ctx.playback.nowPlaying();
+    if (!playing) throw new Error('läuft nicht');
+    const login = await server.app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      payload: { name: 'Chefin', password: PASSWORD },
+    });
+    const cookie = login.cookies.map((c) => `${c.name}=${c.value}`).join('; ');
+    const stopped = await server.app.inject({
+      method: 'POST',
+      url: '/api/admin/playing/stop',
+      headers: { cookie },
+      payload: {
+        userId: playing.identity.user.id,
+        sessionId: 'ps-stop',
+        message: 'Schluss',
+      },
+    });
+    // Ohne offene Verbindung lässt sich der App nichts sagen.
+    expect(stopped.json()).toEqual({ ok: true, notified: false });
+    await call('POST', '/Sessions/Playing/Progress', { body: report });
+    expect(server.ctx.playback.nowPlaying()).toEqual([]);
+    // Ein neuer Start zählt wieder.
+    await call('POST', '/Sessions/Playing', { body: report });
+    expect(server.ctx.playback.nowPlaying()).toHaveLength(1);
+    await call('POST', '/Sessions/Playing/Stopped', { body: report });
   });
 
   it('spielt den Vorspann samt Trailern und vergisst ihn wieder', async () => {

@@ -27,6 +27,7 @@ import {
   registerJellyfin,
   startDiscovery,
 } from './jellyfin/index.js';
+import { createLogBuffer } from './log.js';
 import { resolvePaths, serverIdOf } from './paths.js';
 import { createPlayback } from './playback/service.js';
 import { createLibrary } from './scan/scanner.js';
@@ -178,6 +179,19 @@ export async function buildApp(
   config: AppConfig,
   overrides: Partial<AppContext> = {},
 ) {
+  const logs =
+    overrides.logs ??
+    createLogBuffer({
+      secrets: [
+        config.TMDB_API_KEY,
+        config.OMDB_API_KEY,
+        config.MDBLIST_API_KEY,
+        config.FANART_API_KEY,
+        config.OPENSUBTITLES_API_KEY,
+        config.OPENSUBTITLES_PASSWORD,
+      ],
+      output: (line) => void process.stdout.write(line),
+    });
   const app = Fastify({
     trustProxy: config.TRUST_PROXY,
     // Sonst hält ein pausiertes Video das Beenden auf, und Stände gehen verloren.
@@ -191,6 +205,7 @@ export async function buildApp(
       ) || '/',
     logger: {
       level: config.LOG_LEVEL,
+      stream: logs,
       serializers: {
         req: (request: FastifyRequest) => ({
           method: request.method,
@@ -229,6 +244,7 @@ export async function buildApp(
     auth: overrides.auth ?? createAuthService({ store, config }),
     playback: overrides.playback ?? createPlayback(base),
     live: overrides.live ?? offline,
+    logs,
   };
 
   await app.register(fastifyCookie);

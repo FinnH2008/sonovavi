@@ -10,6 +10,7 @@ const HEARTBEAT_MS = 20_000;
 function concerns(event: ServerEvent, identity: Identity, rooms: Rooms) {
   switch (event.type) {
     case 'userdata':
+    case 'stopped':
       return event.userId === identity.user.id;
     case 'scan':
     case 'analysis':

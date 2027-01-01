@@ -11,8 +11,10 @@ import { diaryRoutes } from './diary.js';
 import { downloadRoutes } from './download.js';
 import { eventRoutes } from './events.js';
 import { exploreRoutes } from './explore.js';
+import { historyRoutes } from './history.js';
 import { homeRoutes } from './home.js';
 import { itemListRoutes } from './items.js';
+import { logRoutes } from './log.js';
 import { mediaRoutes } from './media.js';
 import { playRoutes } from './play.js';
 import { playlistRoutes } from './playlists.js';
@@ -40,6 +42,8 @@ export function registerApi(app: FastifyInstance, ctx: AppContext): void {
     collectionRoutes,
     playlistRoutes,
     adminRoutes,
+    historyRoutes,
+    logRoutes,
     mediaRoutes,
     userRoutes,
     providerRoutes,

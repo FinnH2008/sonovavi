@@ -9,6 +9,8 @@ import Konten from './verwaltung/Konten.js';
 import Mediathek from './verwaltung/Mediathek.js';
 import Medien from './verwaltung/Medien.js';
 import Offen from './verwaltung/Offen.js';
+import Protokoll from './verwaltung/Protokoll.js';
+import Verlauf from './verwaltung/Verlauf.js';
 import './verwaltung/verwaltung.css';
 
 const AREAS = [
@@ -17,6 +19,8 @@ const AREAS = [
   { id: 'dienste', label: 'Dienste', View: Dienste },
   { id: 'konten', label: 'Konten', View: Konten },
   { id: 'betrieb', label: 'Betrieb', View: Betrieb },
+  { id: 'verlauf', label: 'Verlauf', View: Verlauf },
+  { id: 'protokoll', label: 'Protokoll', View: Protokoll },
   { id: 'offen', label: 'Offen', View: Offen },
 ] as const;
 

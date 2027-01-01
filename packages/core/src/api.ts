@@ -573,6 +573,7 @@ export interface AdminStatus {
 
 export interface NowPlaying {
   sessionId: string;
+  userId: string;
   userName: string;
   userColor: string;
   client: string;
@@ -583,6 +584,62 @@ export interface NowPlaying {
   paused: boolean;
   method: 'direct' | 'remux' | 'transcode';
   reasons: string[];
+}
+
+// Verwaltung: Verlauf aller Konten und Protokoll -------------------------------
+/** Ohne die Tagebuchnotiz: Die bleibt privat. */
+export interface HistoryEntry {
+  id: string;
+  userId: string;
+  userName: string;
+  userColor: string;
+  itemId: string;
+  title: string;
+  seriesTitle?: string;
+  season?: number;
+  episode?: number;
+  startedAt: number;
+  endedAt: number;
+  watchedMs: number;
+  completed: boolean;
+  client: string;
+  device: string;
+  method: NowPlaying['method'];
+}
+
+export interface HistoryStats {
+  plays: number;
+  watchedMs: number;
+  accounts: {
+    userId: string;
+    name: string;
+    color: string;
+    plays: number;
+    watchedMs: number;
+  }[];
+  /** Serien zählen als ein Titel. */
+  titles: { id: string; title: string; plays: number; watchedMs: number }[];
+  /** Nur Tage mit Wiedergaben, `day` als JJJJ-MM-TT. */
+  days: { day: string; plays: number; watchedMs: number }[];
+}
+
+export const LOG_LEVELS = [
+  'trace',
+  'debug',
+  'info',
+  'warn',
+  'error',
+  'fatal',
+] as const;
+export type LogLevel = (typeof LOG_LEVELS)[number];
+
+export interface LogEntry {
+  id: number;
+  time: number;
+  level: LogLevel;
+  message: string;
+  /** Übrige Angaben als JSON; Geheimnisse sind geschwärzt. */
+  details?: string;
 }
 
 export interface MatchCandidate {
@@ -633,6 +690,8 @@ export type ServerEvent =
   | { type: 'analysis'; itemId: string; progress: number; finished: boolean }
   | { type: 'userdata'; userId: string; itemIds: string[] }
   | { type: 'playing' }
+  /** Die Verwaltung hat diese Wiedergabe beendet. */
+  | { type: 'stopped'; userId: string; sessionId: string; message?: string }
   | { type: 'room'; code: string; room: Room | null; by?: string }
   | { type: 'reaction'; code: string; emoji: string; by: string };
 

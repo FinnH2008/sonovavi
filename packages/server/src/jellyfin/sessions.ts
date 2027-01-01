@@ -195,6 +195,21 @@ export function sessionRoutes(
 ): void {
   const done = { status: 204 } as const;
 
+  // Beendet die Verwaltung eine Wiedergabe, endet auch ihre Umwandlung.
+  ctx.events.on((event) => {
+    if (event.type !== 'stopped') return;
+    const sources = state.sources(event.sessionId);
+    if (!sources.some((source) => source.userId === event.userId)) return;
+    for (const source of sources) {
+      if (source.hlsId) {
+        ctx.playback.closeHls(source.hlsId).catch((error: unknown) => {
+          ctx.log.warn({ err: error }, 'Umwandlung nicht beendet');
+        });
+      }
+    }
+    state.forget(event.sessionId);
+  });
+
   app.get('/Sessions', (request) => {
     const identity = identityOf(ctx, request);
     const query = queryOf(request);

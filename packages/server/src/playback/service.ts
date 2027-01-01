@@ -24,6 +24,8 @@ export interface PlaybackOptions {
 const ORPHAN_MS = 3 * 60_000;
 /** Kürzeres Reinschauen kommt nicht ins Filmtagebuch. */
 const DIARY_MIN_MS = 30_000;
+/** So lange zählen Meldungen einer beendeten Wiedergabe nicht mehr. */
+const STOPPED_MS = 60_000;
 
 interface Watching extends NowPlayingEntry {
   diaryId: string;
@@ -37,6 +39,7 @@ export function createPlayback(
   const { config, store, tools, log, paths, events } = context;
   const now = options.now ?? Date.now;
   const running = new Map<string, Watching>();
+  const stopped = new Map<string, number>();
 
   let encoder: EncoderChoice['name'] = 'libx264';
   const detected = detectEncoder(
@@ -137,6 +140,12 @@ export function createPlayback(
   function report(input: ProgressReport): void {
     const key = `${input.identity.user.id}:${input.playSessionId}`;
     const time = now();
+    const until = stopped.get(key);
+    if (until !== undefined) {
+      // Ein neuer Start ist eine neue Wahl; wer nur weitermeldet, zählt nicht.
+      if (input.event !== 'start' && time < until) return;
+      stopped.delete(key);
+    }
     let entry = running.get(key);
     if (entry && entry.file.id !== input.file.id) {
       end(key, entry);
@@ -226,6 +235,23 @@ export function createPlayback(
     getHls: hls.get,
     closeHls: hls.close,
     report,
+    terminate(userId, playSessionId, message) {
+      const key = `${userId}:${playSessionId}`;
+      const entry = running.get(key);
+      if (!entry) return undefined;
+      for (const [old, until] of stopped) {
+        if (until <= now()) stopped.delete(old);
+      }
+      stopped.set(key, now() + STOPPED_MS);
+      end(key, entry);
+      events.emit({
+        type: 'stopped',
+        userId,
+        sessionId: playSessionId,
+        ...(message && { message }),
+      });
+      return entry;
+    },
     nowPlaying: () =>
       [...running.values()].map((entry) => ({
         playSessionId: entry.playSessionId,

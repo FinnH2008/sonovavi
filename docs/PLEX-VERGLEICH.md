@@ -1,6 +1,6 @@
 # Plex und Sonovavi im Vergleich
 
-Stand: 1. Januar 2027, Sonovavi 0.6.0.
+Stand: 1. Januar 2027, Sonovavi 0.7.0.
 
 Die Spalte Plex beruht auf Suchergebnissen; die Plex-Seiten selbst ließen sich nicht öffnen. „Pass“ heißt: bei Plex nur mit Plex Pass.
 Die Spalte Sonovavi wurde am Quelltext geprüft.
@@ -18,7 +18,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
       und nicht zugeordnete Dateien finden, Fassungen zusammenlegen und trennen, Dateien hochladen, umbenennen, einsortieren und löschen (nur, wenn
       die Ordner dafür beschreibbar eingehängt sind; mit Vorschau und Papierkorb).
 - [x] **4. Herunterladen**: Knopf in der Web-App, Recht je Konto.
-- [ ] **5. Verwaltung**: Wiedergabeverlauf und Statistik aller Konten, laufende Wiedergabe beenden, Protokoll ansehen.
+- [x] **5. Verwaltung**: Wiedergabeverlauf und Statistik aller Konten, laufende Wiedergabe beenden, Protokoll ansehen.
 - [ ] **6. Startseite**: Reihen ordnen und ausblenden, Titel aus „Weiterschauen“ entfernen.
 - [ ] **7. Filter und schlaue Sammlungen**: nach Gesehen, Studio, Person, Auflösung filtern, Filter speichern, Sammlungen aus Regeln.
 - [ ] **8. Sicherung und Aufgaben**: Datenbank automatisch sichern und wiederherstellen, Aufgabenseite mit Zeitfenster.
@@ -102,7 +102,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 | ------------------------------------------------------ | ------------------- | ------------------------------------------- | ------- |
 | Aktive Wiedergaben sehen                               | ja                  | ✅                                          |         |
 | Medien verwalten: Doppelte, Massenbearbeitung, Löschen | ja                  | ✅                                          | 3       |
-| Verlauf, Statistik, Wiedergabe beenden                 | Pass                | 🟡 nur persönliches Tagebuch                | 5       |
+| Verlauf, Statistik, Wiedergabe beenden                 | Pass                | ✅                                          | 5       |
 | Automatische Sicherung, Aufgabenplanung                | ja                  | ⬜                                          | 8       |
 | Webhooks, API-Zugriff für Werkzeuge                    | ja (Webhooks: Pass) | ⬜                                          | 9       |
 | Downloads                                              | Pass                | ✅ Web-App und Jellyfin-Apps; offline folgt | 4, 15   |
@@ -117,3 +117,5 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 - 2027-01-01, 0.4.0: Schritt 2 fertig. Safari und iPhone samt AirPlay sowie eine echte Untertitelsuche sind noch ungetestet.
 - 2027-01-01, 0.5.0: Schritt 3 fertig (Seite „Medien“ in der Verwaltung). Nur lesend eingehängte Ordner sind bisher nur nachgestellt getestet.
 - 2027-01-01, 0.6.0: Schritt 4 fertig (Knopf in der Web-App, Recht je Konto). Mit echten Jellyfin-Apps nicht getestet.
+- 2027-01-01: Schritt 5 fertig (Seiten „Verlauf“ und „Protokoll“, „Beenden“ unter Betrieb). Mit echten Jellyfin-Apps nicht getestet.
+- 2027-01-01, 0.7.0: Schritt 5 fertig (Verlauf und Statistik, Wiedergabe beenden, Serverprotokoll). Mit echten Jellyfin-Apps nicht getestet.

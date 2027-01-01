@@ -6,6 +6,14 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.7.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **Verlauf und Statistik** aller Konten für die Verwaltung. Notizen aus dem Filmtagebuch bleiben privat; auf der Profilseite steht, dass die Verwaltung den Verlauf sieht.
+- **Wiedergabe beenden**, mit einer Nachricht an den Zuschauer.
+- **Serverprotokoll** in der Verwaltung, Passwörter und Schlüssel geschwärzt.
+
 ## [0.6.0] - 2027-01-01
 
 ### Hinzugefügt
