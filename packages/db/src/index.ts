@@ -2,6 +2,11 @@ import { standalone } from './backup.js';
 import { createFileRepo } from './files.js';
 import { createFilterRepo } from './filters.js';
 import { createHomeRepo } from './home.js';
+import {
+  createApiKeyRepo,
+  createNoticeRepo,
+  createWebhookRepo,
+} from './integrations.js';
 import { openDatabase, type Sqlite } from './connection.js';
 import { createItemRepo, createLibraryRepo } from './items.js';
 import { createMediaRepo } from './media.js';
@@ -14,6 +19,7 @@ export * from './connection.js';
 export * from './files.js';
 export * from './filters.js';
 export * from './home.js';
+export * from './integrations.js';
 export * from './items.js';
 export * from './media.js';
 export * from './playlists.js';
@@ -34,6 +40,9 @@ function buildStore(file: string) {
     home: createHomeRepo(db),
     filters: createFilterRepo(db),
     media: createMediaRepo(db),
+    apiKeys: createApiKeyRepo(db),
+    webhooks: createWebhookRepo(db),
+    notices: createNoticeRepo(db),
     /** Stimmige Kopie im laufenden Betrieb über die Sicherungsschnittstelle. */
     backup: async (target: string): Promise<void> => {
       await db.backup(target);

@@ -2,6 +2,9 @@ import type { FastifyBaseLogger, FastifyReply, FastifyRequest } from 'fastify';
 import type { Readable } from 'node:stream';
 import type {
   AdminStatus,
+  ApiKeyScope,
+  WebhookEvent,
+  WebhookResult,
   ApiBackup,
   ApiBackups,
   ApiTask,
@@ -25,6 +28,7 @@ import type {
   Store,
   UserRow,
   Viewer,
+  WebhookRow,
 } from '@sonovavi/db';
 import type { Tools } from '@sonovavi/media';
 
@@ -45,6 +49,17 @@ export interface AppContext {
   logs: LogBuffer;
   backups: BackupService;
   tasks: TaskService;
+  webhooks: WebhookService;
+}
+
+/** Meldungen an fremde Dienste. Nichts davon hält den Aufrufer auf. */
+export interface WebhookService {
+  emit(event: WebhookEvent, data: Record<string, unknown>): void;
+  /** Ein Versuch, dessen Ergebnis abgewartet wird. */
+  test(hook: WebhookRow): Promise<WebhookResult>;
+  /** Wartet, bis nichts mehr unterwegs ist. */
+  idle(): Promise<void>;
+  stop(): void;
 }
 
 export interface BackupService {
@@ -124,6 +139,8 @@ export interface Identity {
   user: UserRow;
   session: SessionRow;
   viewer: Viewer;
+  /** Gesetzt, wenn statt einer Anmeldung ein API-Schlüssel benutzt wird. */
+  apiKey?: { id: string; scope: ApiKeyScope };
 }
 
 export interface NewSession {
@@ -149,6 +166,10 @@ export interface AuthService {
   /** Löst ein Token auf und aktualisiert „zuletzt gesehen“ höchstens je Minute. */
   resolve(token: string, ip: string | null): Identity | undefined;
   viewerOf(user: UserRow): Viewer;
+  /** Wirft, wenn ein Schlüssel diese Anfrage nicht stellen darf. */
+  checkKey(identity: Identity, request: FastifyRequest): void;
+  /** Neuer Schlüssel; gespeichert wird nur sein Hash. */
+  newApiKey(): { token: string; hash: string; prefix: string };
   /** Web: Cookie. Wirft AuthError ohne gültige Anmeldung. */
   requireUser(request: FastifyRequest): Identity;
   requireAdmin(request: FastifyRequest): Identity;

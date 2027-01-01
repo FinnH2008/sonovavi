@@ -124,6 +124,19 @@
     transform var(--mittel) var(--feder),
     background var(--kurz);
 }
+.kopf-knopf {
+  position: relative;
+}
+.kopf-neu {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--leinwand);
+  box-shadow: 0 0 0 2px #0b0a0c;
+}
 .kopf-knopf:hover,
 .kopf-knopf[aria-current] {
   background: var(--flaeche-hoch);

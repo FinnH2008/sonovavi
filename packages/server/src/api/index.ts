@@ -15,9 +15,11 @@ import { exploreRoutes } from './explore.js';
 import { filterRoutes } from './filters.js';
 import { historyRoutes } from './history.js';
 import { homeRoutes } from './home.js';
+import { integrationRoutes } from './integrations.js';
 import { itemListRoutes } from './items.js';
 import { logRoutes } from './log.js';
 import { mediaRoutes } from './media.js';
+import { noticeRoutes } from './notices.js';
 import { playRoutes } from './play.js';
 import { playlistRoutes } from './playlists.js';
 import { providerRoutes } from './providers.js';
@@ -50,6 +52,8 @@ export function registerApi(app: FastifyInstance, ctx: AppContext): void {
     logRoutes,
     taskRoutes,
     backupRoutes,
+    integrationRoutes,
+    noticeRoutes,
     mediaRoutes,
     userRoutes,
     providerRoutes,

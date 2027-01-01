@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { lastCard } from '../lib/morph.js';
 import { Link, useLocation } from '../lib/router.js';
+import { useNotices } from '../lib/queries.js';
 import { useAppState, useUser } from '../lib/session.js';
 import { Stage } from '../stage/Stage.js';
 import { Icon, type IconName } from '../ui/Icon.js';
@@ -20,6 +21,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const { path, back } = useLocation();
   const { data: state } = useAppState();
   const user = useUser();
+  const unread = useNotices().data?.unread ?? 0;
   const [scrolled, setScrolled] = useState(false);
   const main = useRef<HTMLElement>(null);
 
@@ -111,6 +113,19 @@ export function Shell({ children }: { children: ReactNode }) {
             aria-current={path === '/suche' ? 'page' : undefined}
           >
             <Icon name="search" size={22} />
+          </Link>
+          <Link
+            to="/neues"
+            className="kopf-knopf"
+            aria-label={
+              unread
+                ? `Neue Folgen: ${String(unread)} ungelesen`
+                : 'Neue Folgen'
+            }
+            aria-current={path === '/neues' ? 'page' : undefined}
+          >
+            <Icon name="bell" size={22} />
+            {unread > 0 && <span className="kopf-neu" aria-hidden="true" />}
           </Link>
           <Link
             to="/einstellungen"

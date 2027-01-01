@@ -58,7 +58,10 @@ export function eventRoutes(
     });
     const beat = setInterval(() => {
       // Abgemeldete Geräte sollen nicht weiter mithören.
-      if (ctx.store.users.findSession(identity.session.token_hash)) {
+      const valid = identity.apiKey
+        ? ctx.store.apiKeys.findByHash(identity.session.token_hash)
+        : ctx.store.users.findSession(identity.session.token_hash);
+      if (valid) {
         response.write(': ping\n\n');
       } else response.end();
     }, HEARTBEAT_MS);

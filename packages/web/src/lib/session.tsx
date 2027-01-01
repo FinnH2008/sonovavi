@@ -110,6 +110,7 @@ export function useLiveUpdates(active: boolean): void {
       }
       if (event.type === 'userdata') {
         void client.invalidateQueries({ queryKey: ['home'] });
+        void client.invalidateQueries({ queryKey: keys.notices });
         for (const id of event.itemIds)
           void client.invalidateQueries({ queryKey: keys.item(id) });
       } else if (event.type === 'library') {

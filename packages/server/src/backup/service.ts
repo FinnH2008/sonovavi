@@ -109,8 +109,10 @@ export function applyPendingRestore(
 export function createBackups(deps: {
   store: Store;
   database: string;
+  /** `reason` ist ein Fehlerkürzel wie ENOSPC, nie eine Meldung mit Pfaden. */
+  onFailure?: (kind: BackupKind, reason?: string) => void;
 }): BackupService {
-  const { store, database } = deps;
+  const { store, database, onFailure } = deps;
   const folder = folderOf(database);
   const pending = pendingOf(database);
   const note = noteOf(database);
@@ -181,6 +183,13 @@ export function createBackups(deps: {
         } finally {
           await fs.rm(target, { force: true });
         }
+      }).catch((error: unknown) => {
+        const { code } = error as { code?: unknown };
+        onFailure?.(
+          kind,
+          typeof code === 'string' && /^[A-Z_]+$/.test(code) ? code : undefined,
+        );
+        throw error;
       });
     },
 

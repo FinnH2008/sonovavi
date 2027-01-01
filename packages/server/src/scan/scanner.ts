@@ -13,7 +13,22 @@ import { walk, type Walk } from './walk.js';
 export type LibraryDeps = Omit<AnalyzerDeps, 'enabled'> &
   Omit<EnrichDeps, 'config'> & {
     config: AppConfig;
+    notify?: ScanNotify;
   };
+
+export interface ScanNotify {
+  /**
+   * Neue Titel eines Laufs, erst nach dem Holen der Angaben. `known` sind die
+   * aus Bibliotheken, die vorher schon einmal eingelesen waren.
+   */
+  added(ids: string[], known: string[]): void;
+  finished(result: {
+    libraries: string[];
+    ok: boolean;
+    added: number;
+    durationMs: number;
+  }): void;
+}
 
 const ALL = '*';
 const WATCH_DELAY_MS = 5000;
@@ -71,7 +86,12 @@ export function createLibrary(deps: LibraryDeps): LibraryService {
     }
   }
 
-  async function scanLibrary(library: Library): Promise<void> {
+  interface Found {
+    all: string[];
+    known: string[];
+  }
+
+  async function scanLibrary(library: Library, found: Found): Promise<void> {
     const { signal } = abort;
     report(library, 0, 0);
     const progress = (done: number, total: number) =>
@@ -89,6 +109,11 @@ export function createLibrary(deps: LibraryDeps): LibraryService {
       return { planned, result };
     });
     announce(result.changed, result.removed);
+    for (const id of result.added) {
+      found.all.push(id);
+      // Beim allerersten Einlesen wäre alles „neu“.
+      if (library.scannedAt !== null) found.known.push(id);
+    }
     const probed = await probeLibrary(deps, library, planned, signal, progress);
     // Extras und neue Folgen bekommen ihre Szenenbilder gleich.
     for (const id of probed) {
@@ -104,10 +129,39 @@ export function createLibrary(deps: LibraryDeps): LibraryService {
     const libraries = store.libraries
       .list()
       .filter((library) => target === ALL || library.id === target);
-    for (const library of libraries) await scanLibrary(library);
-    announce(await enricher.run(abort.signal));
+    const found: Found = { all: [], known: [] };
+    const started = Date.now();
+    let ok = false;
+    try {
+      for (const library of libraries) await scanLibrary(library, found);
+      announce(await enricher.run(abort.signal));
+      ok = true;
+    } finally {
+      tell(libraries, found, ok, Date.now() - started);
+    }
     analyzer.wake();
     if (watching) watchLibraries();
+  }
+
+  /** Auch nach einem Abbruch: Was angelegt wurde, kommt nicht noch einmal. */
+  function tell(
+    libraries: Library[],
+    found: Found,
+    ok: boolean,
+    durationMs: number,
+  ): void {
+    try {
+      if (found.all.length) deps.notify?.added(found.all, found.known);
+      if (abort.signal.aborted) return;
+      deps.notify?.finished({
+        libraries: libraries.map((library) => library.name),
+        ok,
+        added: found.all.length,
+        durationMs,
+      });
+    } catch (error) {
+      log.warn({ err: error }, 'Neue Titel nicht gemeldet');
+    }
   }
 
   async function drain(): Promise<void> {

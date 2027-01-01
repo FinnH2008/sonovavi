@@ -164,6 +164,23 @@ function createQuickConnect(): QuickConnectService {
 const tokenHash = (token: string) =>
   createHash('sha256').update(token).digest('hex');
 
+/** Daran ist ein API-Schlüssel von einer Anmeldung zu unterscheiden. */
+export const KEY_PREFIX = 'sv_';
+
+export const isApiKey = (token: string | undefined): token is string =>
+  token?.startsWith(KEY_PREFIX) ?? false;
+
+export function bearerToken(request: FastifyRequest): string | undefined {
+  return /^Bearer\s+(\S+)\s*$/i.exec(request.headers.authorization ?? '')?.[1];
+}
+
+/** Nie mit Schlüssel: Schlüssel, Webhooks und alles rund um die Datenbank. */
+const NEVER = /^\/api\/admin\/(api-keys|webhooks|restore|backups\/)/;
+/** Nur lesen: alles, womit sich ein Schlüssel dauerhaften Zugang verschüfe. */
+const NO_WRITE =
+  /^\/(api\/(auth|me|quickconnect|devices|setup|admin\/users)|quickconnect)(\/|$)/;
+const READING = new Set(['GET', 'HEAD', 'OPTIONS']);
+
 function libraryList(raw: string | null): string[] | null {
   return raw === null ? null : (JSON.parse(raw) as string[]);
 }
@@ -184,7 +201,51 @@ export function createAuthService(deps: {
     libraryIds: libraryList(user.library_ids),
   });
 
+  function resolveKey(token: string): Identity | undefined {
+    const key = store.apiKeys.findByHash(tokenHash(token));
+    if (!key) return undefined;
+    const user = store.users.get(key.user_id);
+    // Wer die Verwaltung verliert, dessen Schlüssel ruhen.
+    if (!user?.is_admin) return undefined;
+    if (Date.now() - (key.last_used_at ?? 0) > 60_000) {
+      store.apiKeys.touch(key.id);
+    }
+    return {
+      user,
+      viewer: viewerOf(user),
+      apiKey: { id: key.id, scope: key.scope },
+      // Steht in keiner Tabelle: Abmelden und Geräteliste betrifft das nicht.
+      session: {
+        token_hash: key.token_hash,
+        id: key.id,
+        user_id: user.id,
+        kind: 'api',
+        client: 'API',
+        device_name: key.name,
+        device_id: `apikey:${key.id}`,
+        app_version: '',
+        created_at: key.created_at,
+        last_seen_at: Date.now(),
+        remote_ip: null,
+      },
+    };
+  }
+
+  function checkKey(identity: Identity, request: FastifyRequest): void {
+    if (!identity.apiKey) return;
+    // Das Routenmuster, weil der Router auch andere Schreibweisen versteht.
+    const route = (request.routeOptions.url ?? '').toLowerCase();
+    const writing = !READING.has(request.method);
+    if (writing && identity.apiKey.scope === 'read') {
+      throw new ForbiddenError('Dieser Schlüssel darf nur lesen.');
+    }
+    if (NEVER.test(route) || (writing && NO_WRITE.test(route))) {
+      throw new ForbiddenError('Das geht nicht mit einem API-Schlüssel.');
+    }
+  }
+
   function resolve(token: string, ip: string | null): Identity | undefined {
+    if (isApiKey(token)) return resolveKey(token);
     const session = store.users.findSession(tokenHash(token));
     if (!session) return undefined;
     const idle = Date.now() - session.last_seen_at;
@@ -201,9 +262,17 @@ export function createAuthService(deps: {
   function requireUser(request: FastifyRequest): Identity {
     const cached = identities.get(request);
     if (cached) return cached;
-    const token = request.cookies[SESSION_COOKIE];
+    const bearer = bearerToken(request);
+    const cookie = request.cookies[SESSION_COOKIE];
+    // Schlüssel gelten nur im Kopf, nie als Cookie.
+    const token = isApiKey(bearer)
+      ? bearer
+      : isApiKey(cookie)
+        ? undefined
+        : cookie;
     const identity = token ? resolve(token, request.ip) : undefined;
     if (!identity) throw new AuthError();
+    checkKey(identity, request);
     identities.set(request, identity);
     return identity;
   }
@@ -212,6 +281,11 @@ export function createAuthService(deps: {
     hashSecret,
     verifySecret,
     viewerOf,
+    checkKey,
+    newApiKey() {
+      const token = `${KEY_PREFIX}${randomBytes(32).toString('base64url')}`;
+      return { token, hash: tokenHash(token), prefix: token.slice(0, 9) };
+    },
     resolve,
     requireUser,
     requireAdmin(request) {

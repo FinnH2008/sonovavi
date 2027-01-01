@@ -33,6 +33,8 @@ import { resolvePaths, serverIdOf } from './paths.js';
 import { createPlayback } from './playback/service.js';
 import { createLibrary } from './scan/scanner.js';
 import { createTasks } from './tasks/scheduler.js';
+import { addedData, playbackData } from './webhooks/payloads.js';
+import { createWebhooks } from './webhooks/service.js';
 
 const SECRET_PARAMS = /([?&](?:api_?key|token|access_?token|secret)=)[^&]*/gi;
 export const redactUrl = (url: string) => url.replace(SECRET_PARAMS, '$1***');
@@ -231,6 +233,14 @@ export async function buildApp(
   const base = { config, store, tools, log, paths, events };
 
   const images = overrides.images ?? createImages(base);
+  const serverId = overrides.serverId ?? serverIdOf(store);
+  const webhooks =
+    overrides.webhooks ??
+    createWebhooks({
+      store,
+      log,
+      server: { id: serverId, name: config.APP_NAME },
+    });
   const library: AppContext['library'] =
     overrides.library ??
     createLibrary({
@@ -242,21 +252,45 @@ export async function buildApp(
         after: (ok) => ctx.tasks.analysis.after(ok),
         idle: () => ctx.tasks.analysis.idle(),
       },
+      notify: {
+        added(ids, known) {
+          webhooks.emit('item.added', addedData(store, ids));
+          for (const userId of store.notices.addEpisodes(known)) {
+            events.emit({ type: 'userdata', userId, itemIds: [] });
+          }
+        },
+        finished: (result) => webhooks.emit('scan.finished', result),
+      },
       metadata: metadataSource((online) =>
         currentMetadata(config, store, library.providerKeys(), online),
       ),
     });
   const ctx: AppContext = {
     ...base,
-    serverId: overrides.serverId ?? serverIdOf(store),
+    serverId,
+    webhooks,
     images,
     library,
     auth: overrides.auth ?? createAuthService({ store, config }),
-    playback: overrides.playback ?? createPlayback(base),
+    playback:
+      overrides.playback ??
+      createPlayback(base, {
+        onPlayback: (event, entry) =>
+          webhooks.emit(`playback.${event}`, playbackData(store, entry)),
+      }),
     live: overrides.live ?? offline,
     logs,
     backups:
-      overrides.backups ?? createBackups({ store, database: paths.database }),
+      overrides.backups ??
+      createBackups({
+        store,
+        database: paths.database,
+        onFailure: (kind, reason) =>
+          webhooks.emit('backup.failed', {
+            kind,
+            ...(reason && { reason }),
+          }),
+      }),
     tasks: overrides.tasks ?? createTasks(() => ctx),
   };
 
@@ -313,6 +347,8 @@ export async function buildApp(
         await ctx.library.stop();
         await ctx.tasks.idle();
         await ctx.playback.stop();
+        ctx.webhooks.stop();
+        await ctx.webhooks.idle();
         ctx.store.close();
       })();
       return stopping;

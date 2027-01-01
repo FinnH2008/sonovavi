@@ -914,3 +914,89 @@ export interface ApiBackups {
   pending: { name: string; requestedAt: number } | null;
   uploadLimit: number;
 }
+
+// Schnittstellen für Werkzeuge ------------------------------------------------
+/*
+ * Nur die Verwaltung, und nur mit eigener Anmeldung, nicht mit Schlüssel.
+ *   GET    /api/admin/api-keys                  → ApiKey[]
+ *   POST   /api/admin/api-keys { name, scope }  → ApiKeyCreated
+ *   DELETE /api/admin/api-keys/:id              → { ok }
+ *   GET    /api/admin/webhooks                  → ApiWebhook[]
+ *   POST   /api/admin/webhooks WebhookInput     → ApiWebhook
+ *   PATCH  /api/admin/webhooks/:id Partial      → ApiWebhook
+ *   DELETE /api/admin/webhooks/:id              → { ok }
+ *   POST   /api/admin/webhooks/:id/test         → WebhookResult
+ */
+export const API_KEY_SCOPES = ['read', 'full'] as const;
+export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];
+
+export interface ApiKey {
+  id: string;
+  name: string;
+  /** Anfang des Schlüssels zum Wiedererkennen. */
+  prefix: string;
+  scope: ApiKeyScope;
+  /** Das Konto, als das der Schlüssel handelt. */
+  userName: string;
+  createdAt: number;
+  lastUsedAt: number | null;
+}
+
+/** `token` gibt es nur in dieser einen Antwort. */
+export interface ApiKeyCreated extends ApiKey {
+  token: string;
+}
+
+export const WEBHOOK_EVENTS = [
+  'item.added',
+  'playback.start',
+  'playback.stop',
+  'scan.finished',
+  'backup.failed',
+] as const;
+export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
+
+export interface WebhookInput {
+  name: string;
+  url: string;
+  events: WebhookEvent[];
+  enabled: boolean;
+  /** Zum Signieren; `null` entfernt es, weggelassen bleibt es. */
+  secret?: string | null;
+}
+
+export interface ApiWebhook {
+  id: string;
+  name: string;
+  url: string;
+  events: WebhookEvent[];
+  enabled: boolean;
+  hasSecret: boolean;
+  last: { at: number; ok: boolean; message: string } | null;
+}
+
+export interface WebhookResult {
+  ok: boolean;
+  message: string;
+}
+
+// Hinweise auf neue Folgen ----------------------------------------------------
+/*
+ *   GET    /api/notices            → ApiNotices
+ *   POST   /api/notices/read       → { ok }
+ *   DELETE /api/notices            → { ok }
+ *   DELETE /api/notices/:seriesId  → { ok }
+ */
+export interface ApiNotice {
+  series: CardItem;
+  /** Ungesehene neue Folgen, in Reihenfolge der Serie. */
+  episodes: CardItem[];
+  unread: boolean;
+  createdAt: number;
+}
+
+export interface ApiNotices {
+  /** Serien mit Ungelesenem. */
+  unread: number;
+  items: ApiNotice[];
+}

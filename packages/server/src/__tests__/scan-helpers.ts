@@ -8,7 +8,7 @@ import { run } from '@sonovavi/media';
 import type { LookupResult } from '@sonovavi/metadata';
 import type { DataPaths, EventHub } from '../context.js';
 import { createImages, type ImageDeps } from '../images/service.js';
-import { createLibrary } from '../scan/scanner.js';
+import { createLibrary, type ScanNotify } from '../scan/scanner.js';
 import type { MetadataSource } from '../scan/source.js';
 import { EVERYTHING } from '../scan/sync.js';
 
@@ -112,6 +112,7 @@ export async function harness(
     analysis?: boolean;
     images?: Partial<ImageDeps>;
     isBusy?: () => boolean;
+    notify?: ScanNotify;
   } = {},
 ) {
   const base = await fs.mkdtemp(path.join(os.tmpdir(), 'sonovavi-'));
@@ -153,6 +154,7 @@ export async function harness(
       SCAN_INTERVAL_MINUTES: '0',
     }),
     ...(options.isBusy && { isBusy: options.isBusy }),
+    ...(options.notify && { notify: options.notify }),
   });
   return {
     base,

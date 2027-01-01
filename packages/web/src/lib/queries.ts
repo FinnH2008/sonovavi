@@ -1,5 +1,6 @@
 import type {
   AdminStatus,
+  ApiNotices,
   CardItem,
   FilterOptions,
   HomeData,
@@ -27,7 +28,14 @@ export const keys = {
   filters: (query: object) => ['filters', query] as const,
   wall: ['wall'] as const,
   adminStatus: ['admin', 'status'] as const,
+  notices: ['notices'] as const,
 };
+
+export const useNotices = () =>
+  useQuery({
+    queryKey: keys.notices,
+    queryFn: () => api.get<ApiNotices>('/notices'),
+  });
 
 export const useHome = () =>
   useQuery({
@@ -202,4 +210,6 @@ export const adminKeys = {
   media: ['admin', 'media'] as const,
   tasks: ['admin', 'tasks'] as const,
   backups: ['admin', 'backups'] as const,
+  apiKeys: ['admin', 'api-keys'] as const,
+  webhooks: ['admin', 'webhooks'] as const,
 };

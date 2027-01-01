@@ -6,6 +6,13 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.11.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **API-Schlüssel** (nur lesen oder voll) und **Webhooks** unter Verwaltung → Schnittstellen. Eine zurückgespielte alte Sicherung bringt seither widerrufene Schlüssel zurück.
+- **Hinweise auf neue Folgen** von Serien, die du schaust oder gemerkt hast.
+
 ## [0.10.0] - 2027-01-01
 
 ### Hinzugefügt

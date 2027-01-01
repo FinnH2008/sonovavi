@@ -1,5 +1,6 @@
 /** Eigene Zeichen auf 24er Raster, Strichstärke 1.9, runde Enden. */
 const PATHS = {
+  bell: 'M6 16.5v-6a6 6 0 0 1 12 0v6l1.5 2h-15l1.5-2ZM10 21h4',
   play: 'M7.5 4.6c0-1 1.1-1.6 2-1.1l11 7.4c.8.5.8 1.7 0 2.2l-11 7.4c-.9.6-2 0-2-1.1V4.6Z',
   pause: 'M7 4h3.4v16H7zM13.6 4H17v16h-3.4z',
   plus: 'M12 5v14M5 12h14',

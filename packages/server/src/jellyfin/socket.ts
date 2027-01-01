@@ -127,7 +127,8 @@ export function attachSocket(server: Server, ctx: AppContext): LiveSessions {
     const identity = token
       ? ctx.auth.resolve(token, request.socket.remoteAddress ?? null)
       : undefined;
-    if (!identity) {
+    // Schlüssel sind für Anfragen da, nicht zum Fernsteuern von Geräten.
+    if (!identity || identity.apiKey) {
       raw.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
       return;
     }

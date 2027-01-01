@@ -7,6 +7,7 @@ import {
   NotFoundError,
 } from '@sonovavi/core';
 import type { UserRow, Viewer } from '@sonovavi/db';
+import { bearerToken, isApiKey } from '../auth.js';
 import type { AppContext, Identity } from '../context.js';
 
 export interface ClientInfo {
@@ -52,7 +53,9 @@ export function clientInfo(request: FastifyRequest): ClientInfo {
     ...parseAuthorization(header(request, 'authorization')),
   };
   const query = new Query(request.query);
+  const bearer = bearerToken(request);
   const token =
+    (isApiKey(bearer) ? bearer : undefined) ||
     fields.token ||
     header(request, 'x-emby-token') ||
     header(request, 'x-mediabrowser-token') ||
@@ -146,6 +149,7 @@ export function identityOf(ctx: AppContext, request: FastifyRequest): Identity {
   const { token } = clientInfo(request);
   const identity = token ? ctx.auth.resolve(token, request.ip) : undefined;
   if (!identity) throw new AuthError();
+  ctx.auth.checkKey(identity, request);
   identities.set(request, identity);
   return identity;
 }

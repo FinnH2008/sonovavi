@@ -20,6 +20,8 @@ type Episode = Extract<PlannedTitle, { type: 'episode' }>;
 export interface SyncResult {
   changed: Set<string>;
   removed: Set<string>;
+  /** Neu angelegte Filme, Videos und Folgen. */
+  added: Set<string>;
 }
 
 const QUALITY_RANK: Record<string, number> = {
@@ -225,10 +227,20 @@ export function createSync(store: Store, log: FastifyBaseLogger) {
     );
     const previous = moved && store.items.get(moved.itemId);
     // Was von Hand zugeordnet wurde, bleibt auch nach dem Verschieben dort.
-    const itemId =
-      moved?.pinned && previous?.library_id === library.id
-        ? previous.id
-        : ensureItem(library, planned.target, previous);
+    const pinned = moved?.pinned && previous?.library_id === library.id;
+    // Was es noch nicht gab, ist neu; Umbenanntes und Verschobenes nicht.
+    const fresh =
+      !pinned &&
+      !moved &&
+      planned.target.type !== 'extra' &&
+      !store.items.findByScanKey(
+        library.id,
+        planned.target.type,
+        planned.target.key,
+      );
+    const itemId = pinned
+      ? previous?.id
+      : ensureItem(library, planned.target, previous);
     if (!itemId) return;
     if (moved) store.files.relocate(moved.id, itemId, file.path);
     else {
@@ -242,6 +254,7 @@ export function createSync(store: Store, log: FastifyBaseLogger) {
         ...(planned.quality && { quality: planned.quality }),
       });
     }
+    if (fresh) result.added.add(itemId);
     touch(result, itemId);
   }
 
@@ -287,7 +300,11 @@ export function createSync(store: Store, log: FastifyBaseLogger) {
     signal: AbortSignal,
     progress: (done: number, total: number) => void,
   ): Promise<SyncResult> {
-    const result: SyncResult = { changed: new Set(), removed: new Set() };
+    const result: SyncResult = {
+      changed: new Set(),
+      removed: new Set(),
+      added: new Set(),
+    };
     const found = new Set(planned.map((entry) => entry.file.path));
     // Zuerst Verschwundenes markieren, sonst wird Umbenanntes nicht erkannt.
     store.transaction(() => markVanished(library, walks, found, result));

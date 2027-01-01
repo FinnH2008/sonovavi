@@ -19,6 +19,8 @@ export interface PlaybackOptions {
   now?: () => number;
   sweepMs?: number;
   timing?: Partial<Timing>;
+  /** Beginn und Ende einer Wiedergabe, etwa für Webhooks. */
+  onPlayback?: (event: 'start' | 'stop', entry: NowPlayingEntry) => void;
 }
 
 const ORPHAN_MS = 3 * 60_000;
@@ -30,6 +32,8 @@ const STOPPED_MS = 60_000;
 interface Watching extends NowPlayingEntry {
   diaryId: string;
   completed: boolean;
+  /** Der Beginn wurde gemeldet; nur dann auch das Ende. */
+  announced: boolean;
 }
 
 export function createPlayback(
@@ -131,9 +135,18 @@ export function createPlayback(
     );
   }
 
+  function announce(event: 'start' | 'stop', entry: Watching): void {
+    try {
+      options.onPlayback?.(event, entry);
+    } catch (error) {
+      log.warn({ err: error }, 'Wiedergabe nicht gemeldet');
+    }
+  }
+
   function end(key: string, entry: Watching): void {
     running.delete(key);
     persist(entry, true);
+    if (entry.announced) announce('stop', entry);
     events.emit({ type: 'playing' });
   }
 
@@ -160,6 +173,7 @@ export function createPlayback(
         playSessionId: input.playSessionId,
         diaryId: newId(),
         completed: false,
+        announced: false,
         identity: input.identity,
         item: input.item,
         file: input.file,
@@ -191,6 +205,10 @@ export function createPlayback(
       entry.subtitleIndex = input.subtitleIndex;
     }
     saveTracks(entry, input);
+    if (!entry.announced && input.event !== 'stop') {
+      entry.announced = true;
+      announce('start', entry);
+    }
 
     if (input.event === 'stop') {
       end(key, entry);
