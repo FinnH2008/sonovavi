@@ -1,6 +1,6 @@
 # Plex und Sonovavi im Vergleich
 
-Stand: 1. Januar 2027, Sonovavi 0.14.0.
+Stand: 1. Januar 2027, Sonovavi 0.15.0.
 
 Die Spalte Plex beruht auf Suchergebnissen; die Plex-Seiten selbst ließen sich nicht öffnen. „Pass“ heißt: bei Plex nur mit Plex Pass.
 Die Spalte Sonovavi wurde am Quelltext geprüft.
@@ -26,7 +26,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 - [x] **10. Stand übernehmen**: „Gesehen“ und Fortschritt aus Plex oder Jellyfin importieren.
 - [x] **11. Kinderschutz**: Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto.
 - [x] **12. Umwandlung**: Filme in mehreren Teilen in der Web-App, HEVC als Ausgabe, Dialoge anheben und Lautstärke angleichen, Bandbreitengrenzen.
-- [ ] **13. Chromecast** (braucht HTTPS und Googles Baustein).
+- [x] **13. Chromecast** (braucht HTTPS und Googles Baustein).
 - [ ] **14. Zugriff von außen**: Hilfe für HTTPS, Unterscheidung Heimnetz und unterwegs.
 - [ ] **15. Offline** in der Web-App und vorab umgewandelte Fassungen.
 - [ ] **16. Live-TV und Aufnahmen** (braucht Tuner-Hardware zum Testen).
@@ -126,3 +126,4 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 - 2027-01-01, 0.12.0: Schritt 10 fertig (Stand aus Jellyfin oder Plex übernehmen). Nur gegen Sonovavi selbst und nachgestellte Antworten geprüft, nicht gegen einen echten Plex- oder Jellyfin-Server.
 - 2027-01-01, 0.13.0: Schritt 11 fertig (Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto). Offene Lücken: Jellyfin-Bilder und, für 12 Stunden je IP, Jellyfin-Datenströme ohne Anmeldung; laufende Dateiübertragungen werden nicht abgebrochen.
 - 2027-01-01, 0.14.0: Schritt 12 fertig (mehrteilige Filme, HEVC auf Wunsch, Dialoge anheben, Lautstärke angleichen, Bitratengrenze je Konto). Keine automatische Anpassung an die Bandbreite; Hardware-HEVC ungetestet.
+- 2027-01-01, 0.15.0: Schritt 13 gebaut (Chromecast). Braucht https; ohne echtes Gerät ungetestet.

@@ -38,7 +38,7 @@ Sonovavi ist das Gegenstück zu [Sonora](https://github.com/FinnH2008/Sonora): S
 
 ## Stand
 
-Sonovavi ist in Version 0.14.0. Bevor du es einrichtest, solltest du wissen:
+Sonovavi ist in Version 0.15.0. Bevor du es einrichtest, solltest du wissen:
 
 - **Es gibt noch kein fertiges Image.** `ghcr.io/finnh2008/sonovavi` entsteht erst durch die CI. Bis dahin baust du selbst, siehe [Schnellstart](#schnellstart).
 - **Die Jellyfin-Schnittstelle** wurde mit der offiziellen Jellyfin-Weboberfläche 12.4 geprüft und gegen den Quelltext von Swiftfin abgeglichen. Auf einem echten Apple TV oder mit anderen Apps wurde sie nicht geprüft. Den Vorspann zeigt Swiftfin nicht, weil es nicht nach Vorfilmen fragt.
@@ -262,6 +262,16 @@ Nur für Docker Compose: `FILME_HOST_PATH`, `SERIEN_HOST_PATH`, `VIDEOS_HOST_PAT
 **Hardware-Umwandlung in Docker:** In der `docker-compose.yml` die Zeilen `devices` und `group_add` aktivieren. Diese Wege sind noch ungeprüft.
 
 **Zugriff von außen:** Sonovavi selbst spricht HTTP. Außerhalb des Heimnetzes gehört ein VPN oder ein Reverse Proxy mit HTTPS davor. Der Proxy muss WebSocket durchlassen, und du setzt `TRUST_PROXY="true"`.
+
+### Chromecast
+
+Aus dem Player der Web-App lässt sich auf einen Chromecast übertragen (Standard-Empfänger von Google). Dafür gilt:
+
+- **HTTPS ist Pflicht.** Chrome gibt das Übertragen nur auf sicheren Seiten frei. Über `http://server:8096` erscheint kein Cast-Zeichen; die Einstellungen unter „Wiedergabe“ weisen darauf hin.
+- Der Chromecast holt die Videos selbst. Er braucht ein Zertifikat, dem er vertraut (selbst signierte lehnt er ab), und muss den Namen in der Adresse auflösen und erreichen können.
+- Der Reverse Proxy darf `/api/cast/` nicht zusätzlich mit einer Anmeldung schützen. Die Adressen darunter sind signiert, gelten nur für eine Vorstellung und enden mit ihr.
+- Der Player lädt Googles Baustein von `www.gstatic.com`, nur über HTTPS und in Chrome oder Edge.
+- Wer den Player verlässt, beendet die Wiedergabe auf dem Fernseher.
 
 <a id="sicherung"></a>
 

@@ -38,11 +38,15 @@ import { addedData, playbackData } from './webhooks/payloads.js';
 import { createWebhooks } from './webhooks/service.js';
 
 const SECRET_PARAMS = /([?&](?:api_?key|token|access_?token|secret)=)[^&]*/gi;
-export const redactUrl = (url: string) => url.replace(SECRET_PARAMS, '$1***');
+/** Die Adressen für den Chromecast tragen ihren Nachweis im Pfad. */
+const CAST_TOKEN = /(\/api\/cast\/)[^/?]+/gi;
+export const redactUrl = (url: string) =>
+  url.replace(SECRET_PARAMS, '$1***').replace(CAST_TOKEN, '$1***');
 
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  // Googles Baustein für Chromecast; er lädt nur im Player und nur über HTTPS.
+  "script-src 'self' https://www.gstatic.com",
   "style-src 'self' 'unsafe-inline'",
   // Vorschauen der Metadatendienste liegen auf deren Servern.
   "img-src 'self' data: blob: https:",

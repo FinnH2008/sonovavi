@@ -438,6 +438,8 @@ export interface PlayRequest {
   /** Obergrenze in Bit je Sekunde; erzwingt bei Bedarf eine Umwandlung. */
   maxBitrate?: number;
   maxHeight?: number;
+  /** Für den Chromecast: signierte Adressen statt Anmeldung. */
+  cast?: boolean;
 }
 
 export interface PlayPart {
@@ -458,6 +460,8 @@ export interface PlayTicket {
   url: string;
   isHls: boolean;
   mime: string;
+  /** Nur beim Übertragen: signierte Adresse des Plakats. */
+  image?: string;
   /** Bei mehreren Teilen die Länge des ganzen Films. */
   durationMs: number;
   /** Stelle in der gelieferten Datei. */

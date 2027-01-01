@@ -32,8 +32,11 @@ import { Lichtwelle, type LichtwelleHandle } from '../ui/Lichtwelle.js';
 import { Stars } from '../ui/Stars.js';
 import { toast, toastError } from '../ui/toast.js';
 import { Ambient } from './Ambient.js';
+import { CastStage, type Resume } from './CastStage.js';
 import { useCues } from './cues.js';
+import { NextUp } from './NextUp.js';
 import { SubtitlePanels, type Panel } from './SubtitlePanels.js';
+import { useCast, type Cast } from './useCast.js';
 import { Subtitles } from './Subtitles.js';
 import { useNativeSubtitles, useOutput } from './useOutput.js';
 import { usePlayback } from './usePlayback.js';
@@ -58,6 +61,9 @@ export default function Player({ id }: { id: string }) {
   const room = search.get('saal');
   const [preroll, setPreroll] = useState<Preroll>();
   const [step, setStep] = useState(0);
+  const cast = useCast();
+  // Die Stelle wandert mit zwischen Browser und Fernseher.
+  const resume = useRef<Resume>(undefined);
 
   useEffect(() => {
     let gone = false;
@@ -79,8 +85,20 @@ export default function Player({ id }: { id: string }) {
     // Nur beim Öffnen entscheiden, nicht bei jeder Änderung der Adresse.
   }, [id]);
 
+  // Im Saal schauen alle im Browser; sonst läuft es auf dem Fernseher weiter.
+  if (cast.session && !room)
+    return (
+      <CastStage
+        key={`${id}:${search.get('liste') ?? ''}`}
+        id={id}
+        cast={cast}
+        session={cast.session}
+        resume={resume}
+      />
+    );
+  const resumed = resume.current?.id === id ? resume.current.ms : undefined;
   if (!preroll) return <div className="saal" />;
-  const trailer = preroll.trailers[step];
+  const trailer = resumed === undefined ? preroll.trailers[step] : undefined;
   if (trailer)
     return (
       <Trailer
@@ -100,8 +118,11 @@ export default function Player({ id }: { id: string }) {
     <Feature
       key={`${id}:${search.get('liste') ?? ''}`}
       id={id}
-      intro={preroll.intro}
+      intro={preroll.intro && resumed === undefined}
       roomCode={room}
+      cast={cast}
+      resume={resume}
+      startAt={resumed}
     />
   );
 }
@@ -160,10 +181,17 @@ function Feature({
   id,
   intro,
   roomCode,
+  cast,
+  resume,
+  startAt,
 }: {
   id: string;
   intro: boolean;
   roomCode: string | null;
+  cast: Cast;
+  resume: RefObject<Resume | undefined>;
+  /** Stelle, an der der Fernseher aufgehört hat. */
+  startAt: number | undefined;
 }) {
   const { search } = useLocation();
   const user = useUser();
@@ -179,6 +207,7 @@ function Feature({
     id,
     {
       ...(from !== null && { startMs: Number(from) * 1000 }),
+      ...(startAt !== undefined && { startMs: Math.round(startAt) }),
       ...(search.get('fassung') && { fileId: search.get('fassung') ?? '' }),
     },
   );
@@ -355,6 +384,7 @@ function Feature({
           const ms = offset.current + video.currentTime * 1000;
           wave.current?.setTime(ms);
           setNow(ms);
+          resume.current = { id, ms };
         },
       ],
     ];
@@ -362,7 +392,7 @@ function Feature({
     return () => {
       for (const [name, run] of events) video.removeEventListener(name, run);
     };
-  }, [video]);
+  }, [video, id, resume]);
 
   // Beim Verlassen sollen Startseite und Titel den neuen Stand kennen.
   useEffect(
@@ -1182,6 +1212,15 @@ function Feature({
                     onClick={output.showAirplay}
                   />
                 )}
+                {cast.available && !roomCode && (
+                  <Button
+                    size="small"
+                    kind="plain"
+                    icon="cast"
+                    aria-label="Auf den Fernseher übertragen"
+                    onClick={cast.request}
+                  />
+                )}
                 <Button
                   size="small"
                   kind="plain"
@@ -1521,77 +1560,6 @@ const queueTitle = (item: QueueItem): string =>
   [item.seriesTitle, episodeLabel(item), item.title]
     .filter(Boolean)
     .join(' · ');
-
-/** Die nächste Folge oder der nächste Titel der Liste schiebt sich herein. */
-function NextUp({
-  item,
-  from,
-  auto,
-  ended,
-  onPlay,
-  onTimeout,
-}: {
-  item: QueueItem;
-  /** Aus welcher Liste, und die wievielte Stelle. */
-  from?: string;
-  auto: boolean;
-  ended: boolean;
-  onPlay: () => void;
-  /** Der Countdown ist abgelaufen. */
-  onTimeout: () => void;
-}) {
-  const [closed, setClosed] = useState(false);
-  const [left, setLeft] = useState(12);
-  const counting = (auto || ended) && !closed;
-  useEffect(() => {
-    if (!counting) return;
-    const timer = setInterval(() => {
-      setLeft((value) => value - 1);
-    }, 1000);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [counting]);
-  useEffect(() => {
-    if (left === 0) onTimeout();
-  }, [left, onTimeout]);
-  if (closed) return null;
-  const image = item.images.thumb ?? item.images.backdrop ?? item.images.poster;
-  return (
-    <motion.aside
-      className="karte-naechste"
-      initial={{ opacity: 0, x: 60 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ type: 'spring', stiffness: 260, damping: 30 }}
-    >
-      {image && <img src={sized(image.url, 360)} alt="" />}
-      <div>
-        <p>Als Nächstes {episodeLabel(item)}</p>
-        <strong>{item.title}</strong>
-        {from && <p>{[item.seriesTitle, from].filter(Boolean).join(' · ')}</p>}
-        <div>
-          <Button size="small" kind="primary" icon="play" onClick={onPlay}>
-            {counting ? `In ${String(Math.max(0, left))} s` : 'Abspielen'}
-          </Button>
-          <Button
-            size="small"
-            onClick={() => {
-              setClosed(true);
-            }}
-          >
-            Abspann ansehen
-          </Button>
-        </div>
-      </div>
-      {counting && (
-        <span
-          className="karte-naechste-zeit"
-          style={{ transform: `scaleX(${String(1 - left / 12)})` }}
-        />
-      )}
-    </motion.aside>
-  );
-}
 
 /** Saallicht an: kurz bewerten, dann zurück. */
 function Credits({ item }: { item: CardItem }) {

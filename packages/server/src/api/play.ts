@@ -2,19 +2,23 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
+  ForbiddenError,
   newId,
   NotFoundError,
   ValidationError,
   type CardItem,
+  type PlayCapabilities,
   type PlayRequest,
   type PlayTicket,
 } from '@sonovavi/core';
 import { bitrateLimit, type ListedItem, type MediaFile } from '@sonovavi/db';
+import { createCastSigner } from '../cast/token.js';
 import { partAt, timelineOf, type Timeline } from '../playback/parts.js';
 import { decidePlayback } from '../playback/decision.js';
 import type { AppContext, Identity } from '../context.js';
 import { preferencesOf } from './account.js';
 import { cardsById, toCards } from './cards.js';
+import { castRoutes, posterOf } from './cast.js';
 import { dailyShuffle } from './home.js';
 import { playTarget } from './detail.js';
 import { chooseTracks, matchTrack } from './tracks.js';
@@ -28,6 +32,23 @@ import {
 } from './present.js';
 
 const FORGET_MS = 24 * 3_600_000;
+
+/** Was der Standard-Empfänger auf jedem Chromecast abspielt. */
+const CAST_CAPABILITIES: PlayCapabilities = {
+  h264: true,
+  hevc: false,
+  av1: false,
+  vp9: false,
+  hdr: false,
+  aac: true,
+  opus: false,
+  ac3: false,
+  eac3: false,
+  flac: false,
+  mkv: false,
+  maxHeight: 1080,
+};
+const HOUR_MS = 3_600_000;
 
 const capability = z.boolean().default(false);
 const playSchema = z.object({
@@ -51,6 +72,8 @@ const playSchema = z.object({
   startMs: intSchema.min(0).optional(),
   maxBitrate: intSchema.min(100_000).optional(),
   maxHeight: intSchema.min(144).optional(),
+  /** Für den Chromecast: signierte Adressen statt Anmeldung. */
+  cast: z.boolean().default(false),
 });
 
 const progressSchema = z.object({
@@ -262,6 +285,7 @@ function trailers(
 
 export function playRoutes(app: FastifyInstance, ctx: AppContext): void {
   const tickets = new Map<string, Ticket>();
+  const signer = createCastSigner();
   const prune = () => {
     const before = Date.now() - FORGET_MS;
     for (const [id, ticket] of tickets) {
@@ -287,17 +311,23 @@ export function playRoutes(app: FastifyInstance, ctx: AppContext): void {
     const item = playable(ctx, idParam(request, 'itemId'), identity);
     ctx.limits.check(identity.user);
     const input = parse(playSchema, request.body);
-    const { capabilities, ...rest } = input;
+    const { capabilities, cast, ...rest } = input;
+    // Ein Schlüssel hat keine Anmeldung, an der die Adressen hängen könnten.
+    if (cast && identity.apiKey) {
+      throw new ForbiddenError('Das geht nicht mit einem API-Schlüssel.');
+    }
     const { maxHeight, ...caps } = capabilities;
     const wish: PlayRequest = {
       ...Object.fromEntries(
         Object.entries(rest).filter(([, value]) => value !== undefined),
       ),
-      capabilities: { ...caps, ...(maxHeight && { maxHeight }) },
+      capabilities: cast
+        ? CAST_CAPABILITIES
+        : { ...caps, ...(maxHeight && { maxHeight }) },
     };
     const sessionId = newId();
     // Ein Gerät hält je Datei nur eine Umwandlung offen.
-    const key = `web:${identity.session.id}:${item.id}`;
+    const key = `${cast ? 'cast' : 'web'}:${identity.session.id}:${item.id}`;
     const { file, timeline, startMs, offsetMs, tracks, decision, hlsId } =
       await prepare(ctx, identity, item, wish, key);
     prune();
@@ -314,7 +344,7 @@ export function playRoutes(app: FastifyInstance, ctx: AppContext): void {
     if (file.analyzedAt === null) ctx.library.prioritizeAnalysis(file.id);
     const [card] = toCards(ctx, [item]);
     if (!card) throw new NotFoundError();
-    return {
+    const playTicket: PlayTicket = {
       sessionId,
       item: card,
       ...describe(ctx, item, file, timeline, offsetMs),
@@ -330,7 +360,33 @@ export function playRoutes(app: FastifyInstance, ctx: AppContext): void {
       subtitleIndex: tracks.subtitleIndex,
       ...neighbours(ctx, item, identity),
     };
+    if (!cast) return playTicket;
+
+    const length = Math.min(12 * HOUR_MS, 2 * file.durationMs);
+    const base = `/api/cast/${signer.sign({
+      playId: sessionId,
+      userId: identity.user.id,
+      loginId: identity.session.id,
+      itemId: item.id,
+      fileId: file.id,
+      expiresAt: Date.now() + Math.max(2 * HOUR_MS, length),
+    })}`;
+    return {
+      ...playTicket,
+      url: hlsId ? `${base}/hls/index.m3u8` : `${base}/video`,
+      ...(posterOf(ctx, item) && { image: `${base}/image` }),
+      file: {
+        ...playTicket.file,
+        subtitles: playTicket.file.subtitles.map((track) =>
+          track.url
+            ? { ...track, url: `${base}/subtitles/${String(track.index)}.vtt` }
+            : track,
+        ),
+      },
+    };
   });
+
+  castRoutes(app, ctx, signer, (id) => tickets.get(id));
 
   const report = async (
     request: FastifyRequest,

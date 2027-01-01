@@ -1,4 +1,5 @@
 import type { Preferences, SubtitleMode } from '@sonovavi/core/browser';
+import { castSupport } from '../../lib/cast.js';
 import { languageName } from '../../lib/format.js';
 import {
   usePreferences,
@@ -14,6 +15,14 @@ const LANGUAGES = [
   'de', 'en', 'fr', 'es', 'it', 'pt', 'nl', 'da', 'sv', 'no', 'fi', 'pl',
   'cs', 'tr', 'ru', 'uk', 'el', 'ar', 'he', 'hi', 'zh', 'ja', 'ko',
 ]; // prettier-ignore
+
+const CAST_HINTS = {
+  https:
+    'Zum Übertragen braucht Chrome eine sichere Verbindung. Diese Seite läuft über http; rufe Sonovavi über https auf, dann erscheint im Player das Cast-Zeichen.',
+  browser: 'Übertragen geht mit Chrome oder Edge, nicht mit diesem Browser.',
+  ready:
+    'Sobald ein Gerät in der Nähe ist, erscheint im Player das Cast-Zeichen. Dafür lädt der Player einen Baustein von Google (gstatic.com).',
+};
 
 const MODES: { value: SubtitleMode; label: string; hint: string }[] = [
   { value: 'off', label: 'Aus', hint: 'Du schaltest sie selbst ein.' },
@@ -136,6 +145,11 @@ export function Wiedergabe() {
             save({ normalizeVolume });
           }}
         />
+      </section>
+
+      <section>
+        <h2>Chromecast</h2>
+        <p>{CAST_HINTS[castSupport(window)]}</p>
       </section>
 
       <section>

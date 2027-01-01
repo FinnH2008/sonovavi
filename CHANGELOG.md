@@ -6,6 +6,12 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.15.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **Chromecast** aus dem Web-Player. Braucht https mit vertrauenswürdigem Zertifikat; noch nicht mit einem echten Gerät getestet.
+
 ## [0.14.0] - 2027-01-01
 
 ### Hinzugefügt
