@@ -25,6 +25,7 @@ export interface UserRow {
   subtitle_mode: string;
   jellyfin_config: string;
   preferences: string;
+  can_download: number;
   created_at: number;
   last_login_at: number | null;
   last_seen_at: number | null;

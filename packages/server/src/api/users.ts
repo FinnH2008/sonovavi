@@ -28,6 +28,7 @@ const fields = z.object({
   pin: pin.nullable(),
   isAdmin: z.boolean(),
   isHidden: z.boolean(),
+  canDownload: z.boolean(),
   color,
   maxAge: intSchema.min(0).max(18).nullable(),
   libraryIds: z.array(idSchema).max(100).nullable(),
@@ -52,6 +53,9 @@ async function toPatch(
     ...(input.pin !== undefined && { pin_hash: await hash(input.pin) }),
     ...(input.isAdmin !== undefined && { is_admin: input.isAdmin ? 1 : 0 }),
     ...(input.isHidden !== undefined && { is_hidden: input.isHidden ? 1 : 0 }),
+    ...(input.canDownload !== undefined && {
+      can_download: input.canDownload ? 1 : 0,
+    }),
     ...(input.color && { color: input.color }),
     ...(input.maxAge !== undefined && { max_age: input.maxAge }),
     ...(input.libraryIds !== undefined && {

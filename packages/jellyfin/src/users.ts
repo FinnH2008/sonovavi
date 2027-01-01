@@ -5,7 +5,7 @@ import type {
   UserPolicy,
 } from '@jellyfin/sdk/lib/generated-client/models';
 import { normalizeLanguage } from '@sonovavi/core';
-import type { UserRow } from '@sonovavi/db';
+import { mayDownload, type UserRow } from '@sonovavi/db';
 import { isoDate } from './common.js';
 
 const AUTH_PROVIDER =
@@ -98,7 +98,7 @@ export function toUserPolicy(user: UserRow): UserPolicy {
     ForceRemoteSourceTranscoding: false,
     EnableContentDeletion: false,
     EnableContentDeletionFromFolders: [],
-    EnableContentDownloading: true,
+    EnableContentDownloading: mayDownload(user),
     EnableSyncTranscoding: false,
     EnableMediaConversion: false,
     EnabledDevices: [],

@@ -9,12 +9,18 @@ import type {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   AppError,
+  ForbiddenError,
   normalizeId,
   NotFoundError,
   stableId,
   type SegmentKind,
 } from '@sonovavi/core';
-import type { MediaFile, TrickplayInfo, Viewer } from '@sonovavi/db';
+import {
+  mayDownload,
+  type MediaFile,
+  type TrickplayInfo,
+  type Viewer,
+} from '@sonovavi/db';
 import {
   containerKey,
   jellyfinContainer,
@@ -22,7 +28,7 @@ import {
   sourceFiles,
   toTicks,
 } from '@sonovavi/jellyfin';
-import { sendRanged } from '../api/stream.js';
+import { contentDisposition, sendRanged } from '../api/stream.js';
 import { videoMime } from '../api/play.js';
 import type { AppContext, HlsSession } from '../context.js';
 import { findPlayable, sourceFile, type Playable } from './data.js';
@@ -111,11 +117,20 @@ export function streamRoutes(
       url,
       exposeHeadRoute: false,
       handler: async (request, reply) => {
-        const { file } = await locate(request, undefined);
+        const { user } = identityOf(ctx, request);
+        const { playable, file } = await locate(request, undefined);
+        // Der echte Jellyfin-Server sperrt nur /Download; manche Apps spielen
+        // über /File ab. Ohne Recht geht /File deshalb nur nach PlaybackInfo.
+        if (
+          !mayDownload(user) &&
+          (attachment || !state.granted(request.ip, playable.item.id))
+        ) {
+          throw new ForbiddenError('Herunterladen ist nicht erlaubt.');
+        }
         if (attachment) {
           reply.header(
             'content-disposition',
-            `attachment; filename*=UTF-8''${encodeURIComponent(path.basename(file.path))}`,
+            contentDisposition(path.basename(file.path)),
           );
         }
         return sendRanged(request, reply, file.path, videoMime(file.container));

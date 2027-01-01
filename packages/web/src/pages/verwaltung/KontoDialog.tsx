@@ -74,6 +74,7 @@ function Form({
   const [isAdmin, setAdmin] = useState(user?.isAdmin ?? false);
   const [maxAge, setMaxAge] = useState<number | null>(user?.maxAge ?? null);
   const [libraryIds, setLibraryIds] = useState(user?.libraryIds ?? null);
+  const [canDownload, setCanDownload] = useState(user?.canDownload ?? true);
   const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState(false);
   const pinWrong = pin !== '' && !/^\d{4,8}$/.test(pin);
@@ -86,6 +87,7 @@ function Form({
       name,
       color,
       isAdmin,
+      ...(!isAdmin && { canDownload }),
       maxAge: isAdmin ? null : maxAge,
       libraryIds: isAdmin ? null : libraryIds,
       ...(password
@@ -215,6 +217,12 @@ function Form({
 
       {!isAdmin && (
         <>
+          <Switch
+            label="Darf herunterladen"
+            hint="Filme, Folgen und Videos als Datei speichern."
+            checked={canDownload}
+            onChange={setCanDownload}
+          />
           <div className="verwaltung-feldgruppe">
             <strong>Altersgrenze</strong>
             <div

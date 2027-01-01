@@ -71,6 +71,16 @@ export async function sendRanged(
   return reply.send(createReadStream(file, range));
 }
 
+/** Dateiname für alle Browser: schlichter Ersatz und die genaue Fassung. */
+export function contentDisposition(name: string): string {
+  const plain = name.replace(/[^\x20-\x7e]|["\\%;]/g, '_');
+  const exact = encodeURIComponent(name).replace(
+    /['()*]/g,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return `attachment; filename="${plain}"; filename*=UTF-8''${exact}`;
+}
+
 const SEGMENT_MIME: Record<string, string> = {
   '.ts': 'video/mp2t',
   '.m4s': 'video/iso.segment',

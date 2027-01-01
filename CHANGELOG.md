@@ -6,6 +6,12 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.6.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **Herunterladen** von Filmen, Folgen, ganzen Staffeln und Untertiteln in der Web-App, mit einem Recht je Konto. Das Recht gilt auch für die Download-Wege der Jellyfin-Schnittstelle. Es ist kein Kopierschutz: Wer abspielen darf, kann den Datenstrom abrufen.
+
 ## [0.5.0] - 2027-01-01
 
 ### Hinzugefügt

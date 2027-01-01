@@ -76,6 +76,8 @@ export type SubtitleMode = 'off' | 'smart' | 'always' | 'forced';
 
 export interface ApiUser extends ApiProfile {
   isAdmin: boolean;
+  /** Darf Dateien herunterladen; Verwalter immer. */
+  canDownload: boolean;
   maxAge: number | null;
   libraryIds: string[] | null;
   audioLanguage: string | null;
@@ -244,6 +246,23 @@ export interface ApiFile {
   analyzed: boolean;
   /** Nur für die Verwaltung: Abschnitte je Fassung. */
   segments?: ApiSegment[];
+}
+
+/** GET /api/items/:id/downloads: alles, was sich zu einem Titel laden lässt. */
+export interface ApiDownloads {
+  /** Ein Film oder Video, bei Staffeln je Folge ein Eintrag. */
+  entries: {
+    id: string;
+    title: string;
+    number?: number;
+    files: {
+      id: string;
+      label: string;
+      size: number;
+      url: string;
+      subtitles: { label: string; url: string }[];
+    }[];
+  }[];
 }
 
 export interface ApiSegment {

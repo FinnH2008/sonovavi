@@ -2,6 +2,10 @@ import { newId } from '@sonovavi/core';
 import type { Sqlite } from './connection.js';
 import type { SessionRow, UserRow } from './rows.js';
 
+/** Verwalter dürfen immer herunterladen. */
+export const mayDownload = (user: UserRow): boolean =>
+  user.is_admin === 1 || user.can_download === 1;
+
 export function createUserRepo(db: Sqlite) {
   const byId = db.prepare<[string], UserRow>(
     'SELECT * FROM users WHERE id = ?',

@@ -1,14 +1,15 @@
 /** Holt aus der Datenbank, was die Übersetzung in Jellyfin-Titel braucht. */
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models';
 import { stableId, type ItemType, type LibraryKind } from '@sonovavi/core';
-import type {
-  ImageRow,
-  Library,
-  ListedItem,
-  MediaFile,
-  TrickplayInfo,
-  UserRow,
-  Viewer,
+import {
+  mayDownload,
+  type ImageRow,
+  type Library,
+  type ListedItem,
+  type MediaFile,
+  type TrickplayInfo,
+  type UserRow,
+  type Viewer,
 } from '@sonovavi/db';
 import {
   imagesOfType,
@@ -51,6 +52,7 @@ export function mapContext(
 ): MapContext {
   return {
     serverId: ctx.serverId,
+    canDownload: mayDownload(user),
     preferences: trackPreferences(user),
     fields:
       fields === 'all' ? 'all' : new Set(fields.map((f) => f.toLowerCase())),

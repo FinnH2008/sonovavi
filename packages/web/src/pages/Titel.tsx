@@ -37,6 +37,7 @@ import { Empty } from '../shell/Shell.js';
 import { backdropOf, setStage } from '../stage/stage.js';
 import { AddToList } from '../ui/AddToList.js';
 import { Button, ButtonLink } from '../ui/Button.js';
+import { Download } from '../ui/Download.js';
 import { Choice, Menu, type MenuEntry } from '../ui/controls.js';
 import { Icon } from '../ui/Icon.js';
 import { Lichtspur } from '../ui/Lichtspur.js';
@@ -255,6 +256,15 @@ function Loaded({ item }: { item: ItemDetail }) {
                 load={() => episodesOf(item.id)}
               />
             )}
+            {item.type !== 'series' &&
+              item.type !== 'extra' &&
+              (item.type === 'season' || item.files.length > 0) && (
+                <Download
+                  itemId={item.id}
+                  title={item.title}
+                  label="Herunterladen"
+                />
+              )}
             {runs && item.positionMs > 0 && (
               <ButtonLink
                 to={`/abspielen/${item.id}?ab=0`}
@@ -565,6 +575,15 @@ function Seasons({ item }: { item: ItemDetail }) {
           >
             Staffel zu Liste
           </Button>
+        )}
+        {current && (
+          <Download
+            key={current.id}
+            itemId={current.id}
+            title={`${item.title}: ${current.title}`}
+            label="Staffel herunterladen"
+            size="small"
+          />
         )}
       </header>
       {current && (

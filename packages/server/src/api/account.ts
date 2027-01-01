@@ -19,7 +19,7 @@ import {
   type SubtitleMode,
   ValidationError,
 } from '@sonovavi/core';
-import type { UserRow } from '@sonovavi/db';
+import { mayDownload, type UserRow } from '@sonovavi/db';
 import { createAttemptLimiter } from '../auth.js';
 import type { AppContext } from '../context.js';
 import { idParam, idSchema, intSchema, parse } from './http.js';
@@ -79,6 +79,7 @@ export function toApiUser(user: UserRow): ApiUser {
   return {
     ...toProfile(user),
     isAdmin: user.is_admin === 1,
+    canDownload: mayDownload(user),
     maxAge: user.max_age,
     libraryIds:
       user.library_ids === null

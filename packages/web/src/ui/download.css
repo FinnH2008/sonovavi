@@ -1,0 +1,29 @@
+.laden section + section {
+  margin-top: 18px;
+}
+.laden h3 {
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+.laden ul {
+  list-style: none;
+  padding: 0;
+}
+.laden li + li {
+  margin-top: 8px;
+}
+.laden a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.laden a:hover,
+.laden a:focus-visible {
+  background: rgb(255 255 255 / 10%);
+}
+.laden small {
+  margin-left: auto;
+  white-space: nowrap;
+}

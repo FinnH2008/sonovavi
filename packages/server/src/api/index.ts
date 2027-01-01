@@ -8,6 +8,7 @@ import { collectionRoutes } from './collections.js';
 import { connectRoutes } from './connect.js';
 import { detailRoutes } from './detail.js';
 import { diaryRoutes } from './diary.js';
+import { downloadRoutes } from './download.js';
 import { eventRoutes } from './events.js';
 import { exploreRoutes } from './explore.js';
 import { homeRoutes } from './home.js';
@@ -32,6 +33,7 @@ export function registerApi(app: FastifyInstance, ctx: AppContext): void {
     assetRoutes,
     playRoutes,
     streamRoutes,
+    downloadRoutes,
     exploreRoutes,
     connectRoutes,
     diaryRoutes,

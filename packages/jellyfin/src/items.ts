@@ -58,6 +58,8 @@ export interface MapContext {
   preferences: TrackPreferences;
   /** Verlangte Zusatzfelder (klein geschrieben); `all` für Einzelansichten. */
   fields: ReadonlySet<string> | 'all';
+  /** Ob das Konto herunterladen darf; ohne Angabe ja. */
+  canDownload?: boolean;
 }
 
 export function wants(context: MapContext, field: string): boolean {
@@ -441,7 +443,7 @@ export function toBaseItem(data: ItemData, context: MapContext): BaseItemDto {
     SortName: item.sort_title,
     DateCreated: isoDate(item.added_at),
     CanDelete: false,
-    CanDownload: playable,
+    CanDownload: playable && context.canDownload !== false,
     ...(parentId && { ParentId: parentId }),
     ...(item.original_title && { OriginalTitle: item.original_title }),
     ...(item.overview && { Overview: item.overview }),
