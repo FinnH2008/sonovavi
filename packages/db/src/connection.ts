@@ -25,18 +25,21 @@ export function openDatabase(file: string): Sqlite {
   return db;
 }
 
+export function migrationNames(): string[] {
+  return fs
+    .readdirSync(MIGRATIONS_DIR)
+    .filter((name) => name.endsWith('.sql'))
+    .sort();
+}
+
 /** Spielt fehlende Migrationen der Reihe nach ein, jede in ihrer Transaktion. */
-function migrate(db: Sqlite): void {
+export function migrate(db: Sqlite, files = migrationNames()): void {
   db.exec(
     'CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at INTEGER NOT NULL) STRICT',
   );
   const done = new Set(
     db.prepare('SELECT name FROM schema_migrations').pluck().all() as string[],
   );
-  const files = fs
-    .readdirSync(MIGRATIONS_DIR)
-    .filter((name) => name.endsWith('.sql'))
-    .sort();
   for (const name of files) {
     if (done.has(name)) continue;
     const sql = fs.readFileSync(path.join(MIGRATIONS_DIR, name), 'utf8');

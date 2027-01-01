@@ -1,3 +1,4 @@
+import { standalone } from './backup.js';
 import { createFileRepo } from './files.js';
 import { createFilterRepo } from './filters.js';
 import { createHomeRepo } from './home.js';
@@ -8,6 +9,7 @@ import { createPlaylistRepo } from './playlists.js';
 import { createSettingsRepo, createUserRepo } from './users.js';
 import { createWatchRepo } from './watching.js';
 
+export * from './backup.js';
 export * from './connection.js';
 export * from './files.js';
 export * from './filters.js';
@@ -32,6 +34,11 @@ function buildStore(file: string) {
     home: createHomeRepo(db),
     filters: createFilterRepo(db),
     media: createMediaRepo(db),
+    /** Stimmige Kopie im laufenden Betrieb über die Sicherungsschnittstelle. */
+    backup: async (target: string): Promise<void> => {
+      await db.backup(target);
+      standalone(target);
+    },
     transaction: <T>(run: () => T): T => db.transaction(run)(),
     close: () => {
       if (db.open) db.close();

@@ -264,8 +264,10 @@ export function adminRoutes(app: FastifyInstance, ctx: AppContext): void {
       z.object({ libraryId: idSchema.optional() }),
       request.body,
     );
-    if (libraryId) known(libraryId);
-    startScan(ctx, libraryId);
+    if (libraryId) {
+      known(libraryId);
+      startScan(ctx, libraryId);
+    } else void ctx.tasks.run('scan');
     return { ok: true };
   });
 

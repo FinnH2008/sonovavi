@@ -4,6 +4,7 @@ import { accountRoutes } from './account.js';
 import { actionRoutes } from './actions.js';
 import { adminRoutes } from './admin.js';
 import { assetRoutes } from './assets.js';
+import { backupRoutes } from './backups.js';
 import { collectionRoutes } from './collections.js';
 import { connectRoutes } from './connect.js';
 import { detailRoutes } from './detail.js';
@@ -23,6 +24,7 @@ import { providerRoutes } from './providers.js';
 import { roomRoutes } from './rooms.js';
 import { setupRoutes } from './setup.js';
 import { streamRoutes } from './stream.js';
+import { taskRoutes } from './tasks.js';
 import { userRoutes } from './users.js';
 
 export function registerApi(app: FastifyInstance, ctx: AppContext): void {
@@ -46,6 +48,8 @@ export function registerApi(app: FastifyInstance, ctx: AppContext): void {
     adminRoutes,
     historyRoutes,
     logRoutes,
+    taskRoutes,
+    backupRoutes,
     mediaRoutes,
     userRoutes,
     providerRoutes,

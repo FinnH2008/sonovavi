@@ -402,6 +402,12 @@ export function createImages(deps: ImageDeps): ImageService {
   }
 
   return {
+    async prune() {
+      await prune().catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== 'ENOENT') throw error;
+      });
+    },
+
     importBuffer,
     render,
     generateMissing,

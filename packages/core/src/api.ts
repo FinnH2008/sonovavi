@@ -848,3 +848,69 @@ export interface TrashEntry {
   size: number;
   deletedAt: string;
 }
+
+// Verwaltung: Aufgaben und Sicherungen ----------------------------------------
+export const TASK_IDS = [
+  'scan',
+  'analysis',
+  'metadata',
+  'cleanup',
+  'backup',
+] as const;
+export type TaskId = (typeof TASK_IDS)[number];
+
+/** Uhrzeiten gelten in der Zeitzone des Servers. `weekday`: 0 ist Sonntag. */
+export type TaskSchedule =
+  | { mode: 'off' }
+  | { mode: 'interval'; minutes: number }
+  | { mode: 'daily'; time: string; weekday: number | null };
+
+/** Darf über Mitternacht reichen, etwa 23:00 bis 06:00. */
+export interface TimeWindow {
+  from: string;
+  to: string;
+}
+
+export interface TaskRun {
+  at: number;
+  durationMs: number;
+  ok: boolean;
+  message: string;
+}
+
+export interface ApiTask {
+  id: TaskId;
+  running: boolean;
+  /** Fehlt, wenn die Aufgabe laufen kann; sonst der Grund. */
+  unavailable?: string;
+  /** Bei der Analyse fehlt der Zeitplan: Sie hat ein Zeitfenster. */
+  schedule?: TaskSchedule;
+  window?: TimeWindow | null;
+  /** Sicherung: so viele automatische bleiben liegen. */
+  keep?: number;
+  /** Aufräumen: Papierkorb nach so vielen Tagen leeren, 0 heißt nie. */
+  trashDays?: number;
+  lastRun: TaskRun | null;
+  nextRunAt: number | null;
+}
+
+export interface ApiTasks {
+  timeZone: string;
+  tasks: ApiTask[];
+}
+
+export type BackupKind = 'auto' | 'manual' | 'upload' | 'safety';
+
+export interface ApiBackup {
+  name: string;
+  kind: BackupKind;
+  size: number;
+  createdAt: number;
+}
+
+export interface ApiBackups {
+  backups: ApiBackup[];
+  /** Wird beim nächsten Start des Servers eingespielt. */
+  pending: { name: string; requestedAt: number } | null;
+  uploadLimit: number;
+}

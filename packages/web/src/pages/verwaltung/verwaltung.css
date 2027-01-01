@@ -152,6 +152,9 @@
 .verwaltung-warnung strong {
   color: var(--warnung);
 }
+.verwaltung-warnung button {
+  margin-top: 10px;
+}
 .verwaltung-warnung p {
   margin-top: 6px;
   font-size: 15px;

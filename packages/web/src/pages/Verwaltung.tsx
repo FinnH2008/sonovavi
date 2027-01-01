@@ -3,6 +3,7 @@ import { Link, navigate } from '../lib/router.js';
 import { useUser } from '../lib/session.js';
 import { Empty, Page } from '../shell/Shell.js';
 import { Button } from '../ui/Button.js';
+import Aufgaben from './verwaltung/Aufgaben.js';
 import Betrieb from './verwaltung/Betrieb.js';
 import Dienste from './verwaltung/Dienste.js';
 import Konten from './verwaltung/Konten.js';
@@ -10,6 +11,7 @@ import Mediathek from './verwaltung/Mediathek.js';
 import Medien from './verwaltung/Medien.js';
 import Offen from './verwaltung/Offen.js';
 import Protokoll from './verwaltung/Protokoll.js';
+import Sicherung from './verwaltung/Sicherung.js';
 import Verlauf from './verwaltung/Verlauf.js';
 import './verwaltung/verwaltung.css';
 
@@ -19,6 +21,8 @@ const AREAS = [
   { id: 'dienste', label: 'Dienste', View: Dienste },
   { id: 'konten', label: 'Konten', View: Konten },
   { id: 'betrieb', label: 'Betrieb', View: Betrieb },
+  { id: 'aufgaben', label: 'Aufgaben', View: Aufgaben },
+  { id: 'sicherung', label: 'Sicherung', View: Sicherung },
   { id: 'verlauf', label: 'Verlauf', View: Verlauf },
   { id: 'protokoll', label: 'Protokoll', View: Protokoll },
   { id: 'offen', label: 'Offen', View: Offen },

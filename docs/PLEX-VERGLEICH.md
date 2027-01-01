@@ -1,6 +1,6 @@
 # Plex und Sonovavi im Vergleich
 
-Stand: 1. Januar 2027, Sonovavi 0.9.0.
+Stand: 1. Januar 2027, Sonovavi 0.10.0.
 
 Die Spalte Plex beruht auf Suchergebnissen; die Plex-Seiten selbst ließen sich nicht öffnen. „Pass“ heißt: bei Plex nur mit Plex Pass.
 Die Spalte Sonovavi wurde am Quelltext geprüft.
@@ -21,7 +21,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 - [x] **5. Verwaltung**: Wiedergabeverlauf und Statistik aller Konten, laufende Wiedergabe beenden, Protokoll ansehen.
 - [x] **6. Startseite**: Reihen ordnen und ausblenden, Titel aus „Weiterschauen“ entfernen.
 - [x] **7. Filter und schlaue Sammlungen**: nach Gesehen, Studio, Person, Auflösung filtern, Filter speichern, Sammlungen aus Regeln.
-- [ ] **8. Sicherung und Aufgaben**: Datenbank automatisch sichern und wiederherstellen, Aufgabenseite mit Zeitfenster.
+- [x] **8. Sicherung und Aufgaben**: Datenbank automatisch sichern und wiederherstellen, Aufgabenseite mit Zeitfenster.
 - [ ] **9. Webhooks und API-Schlüssel**, dazu Hinweise bei neuen Folgen.
 - [ ] **10. Stand übernehmen**: „Gesehen“ und Fortschritt aus Plex oder Jellyfin importieren.
 - [ ] **11. Kinderschutz**: Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto.
@@ -103,7 +103,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 | Aktive Wiedergaben sehen                               | ja                  | ✅                                          |         |
 | Medien verwalten: Doppelte, Massenbearbeitung, Löschen | ja                  | ✅                                          | 3       |
 | Verlauf, Statistik, Wiedergabe beenden                 | Pass                | ✅                                          | 5       |
-| Automatische Sicherung, Aufgabenplanung                | ja                  | ⬜                                          | 8       |
+| Automatische Sicherung, Aufgabenplanung                | ja                  | ✅                                          | 8       |
 | Webhooks, API-Zugriff für Werkzeuge                    | ja (Webhooks: Pass) | ⬜                                          | 9       |
 | Downloads                                              | Pass                | ✅ Web-App und Jellyfin-Apps; offline folgt | 4, 15   |
 | Live-TV und Aufnahmen                                  | Pass                | ⬜                                          | 16      |
@@ -121,3 +121,4 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 - 2027-01-01, 0.7.0: Schritt 5 fertig (Verlauf und Statistik, Wiedergabe beenden, Serverprotokoll). Mit echten Jellyfin-Apps nicht getestet.
 - 2027-01-01, 0.8.0: Schritt 6 fertig (Reihen ordnen und ausblenden, aus „Weiterschauen“ entfernen).
 - 2027-01-01, 0.9.0: Schritt 7 fertig (Filter, gespeicherte Filter, schlaue Sammlungen, Metadatensprache je Bibliothek). Tempo bei großen Mediatheken und echte Jellyfin-Apps nicht geprüft; eine Sammlungsseite zeigt höchstens 500 Titel.
+- 2027-01-01, 0.10.0: Schritt 8 fertig (Sicherung mit Wiederherstellen, Seite „Aufgaben“). Wiederherstellen mit echtem Neustart geprüft.

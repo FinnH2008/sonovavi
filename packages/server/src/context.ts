@@ -1,6 +1,14 @@
 import type { FastifyBaseLogger, FastifyReply, FastifyRequest } from 'fastify';
+import type { Readable } from 'node:stream';
 import type {
   AdminStatus,
+  ApiBackup,
+  ApiBackups,
+  ApiTask,
+  BackupKind,
+  TaskId,
+  TaskSchedule,
+  TimeWindow,
   AppConfig,
   ArtworkCandidate,
   ImageKind,
@@ -35,6 +43,56 @@ export interface AppContext {
   playback: PlaybackService;
   live: LiveSessions;
   logs: LogBuffer;
+  backups: BackupService;
+  tasks: TaskService;
+}
+
+export interface BackupService {
+  uploadLimit: number;
+  /** Neueste zuerst. */
+  list(): Promise<ApiBackup[]>;
+  /** `keep` entfernt danach die ältesten derselben Art. */
+  create(kind: BackupKind, keep?: number): Promise<ApiBackup>;
+  file(name: string): Promise<{ path: string; size: number }>;
+  remove(name: string): Promise<void>;
+  upload(body: Readable, length: number | undefined): Promise<ApiBackup>;
+  /** Merkt eine geprüfte Sicherung für den nächsten Start vor. */
+  stage(name: string): Promise<void>;
+  cancel(): Promise<void>;
+  pending(): Promise<ApiBackups['pending']>;
+  /** Liegengebliebene Teildateien. */
+  removeStale(): Promise<void>;
+}
+
+/** Wann die Analyse arbeiten darf und was sie dabei geschafft hat. */
+export interface AnalysisHooks {
+  mayRun(): boolean;
+  before(): void;
+  after(ok: boolean): void;
+  /** Nichts mehr zu tun oder Zeitfenster zu Ende. */
+  idle(): void;
+}
+
+export interface TaskSettings {
+  schedule?: TaskSchedule | undefined;
+  window?: TimeWindow | null | undefined;
+  keep?: number | undefined;
+  trashDays?: number | undefined;
+}
+
+export interface TaskService {
+  readonly analysis: AnalysisHooks;
+  start(): void;
+  /** Startet nichts Neues mehr. */
+  stop(): void;
+  /** Wartet auf laufende Aufgaben. */
+  idle(): Promise<void>;
+  /** Startet, was fällig ist. */
+  tick(): void;
+  list(): ApiTask[];
+  configure(id: TaskId, settings: TaskSettings): void;
+  /** Läuft im Hintergrund; das Versprechen endet nie mit einem Fehler. */
+  run(id: TaskId): Promise<void>;
 }
 
 /** Die letzten Meldungen des Servers, geschwärzt und in der Menge begrenzt. */
@@ -165,6 +223,8 @@ export interface ImageService {
   generateMissing(itemId: string): Promise<void>;
   /** Liest prägende Farben des Titels neu ein (`items.colors`). */
   updateColors(itemId: string): Promise<void>;
+  /** Verkleinert den Bildspeicher auf sein Höchstmaß. */
+  prune(): Promise<void>;
 }
 
 // Mediathek -----------------------------------------------------------------------
@@ -191,6 +251,8 @@ export interface LibraryService {
   /** Datei in der Warteschlange der Analyse nach vorn holen. */
   prioritizeAnalysis(fileId: string): void;
   reanalyze(itemId: string): void;
+  /** Nach Arbeit schauen, etwa wenn das Zeitfenster übergangen wird. */
+  wakeAnalysis(): void;
   providerKeys(): Record<string, string>;
   status(): Pick<AdminStatus, 'scan' | 'metadata' | 'analysis'>;
 }

@@ -200,4 +200,6 @@ export const adminKeys = {
   users: ['admin', 'users'] as const,
   unmatched: ['admin', 'unmatched'] as const,
   media: ['admin', 'media'] as const,
+  tasks: ['admin', 'tasks'] as const,
+  backups: ['admin', 'backups'] as const,
 };

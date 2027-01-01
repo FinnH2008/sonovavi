@@ -10,7 +10,12 @@ import {
   readSubtitle,
   type Tools,
 } from '@sonovavi/media';
-import type { DataPaths, EventHub, ImageService } from '../context.js';
+import type {
+  AnalysisHooks,
+  DataPaths,
+  EventHub,
+  ImageService,
+} from '../context.js';
 import {
   chapterSegments,
   headLength,
@@ -29,6 +34,7 @@ export interface AnalyzerDeps {
   enabled: boolean;
   /** Während einer Umwandlung soll nichts um den Prozessor streiten. */
   isBusy?: () => boolean;
+  hooks?: AnalysisHooks;
 }
 
 const BUSY_WAIT_MS = 5000;
@@ -51,7 +57,7 @@ function quoteStreams(streams: readonly MediaStreamInfo[]): MediaStreamInfo[] {
 }
 
 export function createAnalyzer(deps: AnalyzerDeps) {
-  const { store, tools, log, paths, events, images } = deps;
+  const { store, tools, log, paths, events, images, hooks } = deps;
   const priority: string[] = [];
   let abort: AbortController | undefined;
   let loop: Promise<void> | undefined;
@@ -177,9 +183,11 @@ export function createAnalyzer(deps: AnalyzerDeps) {
     store.files.saveFingerprint(file.id, data);
   }
 
+  /** Liefert false, wenn die Datei sich nicht analysieren ließ. */
   async function analyze(file: MediaFile, signal: AbortSignal) {
     const item = store.items.get(file.itemId);
-    if (!item) return;
+    if (!item) return true;
+    let ok = true;
     current = { title: item.title, progress: 0 };
     emit(item.id, 0);
     try {
@@ -193,7 +201,8 @@ export function createAnalyzer(deps: AnalyzerDeps) {
         matchSeasonSegments(store, item.parent_id);
       }
     } catch (error) {
-      if (signal.aborted) return;
+      if (signal.aborted) return true;
+      ok = false;
       log.warn({ err: error, file: file.path }, 'Analyse fehlgeschlagen');
       store.files.markAnalyzed(
         file.id,
@@ -216,6 +225,7 @@ export function createAnalyzer(deps: AnalyzerDeps) {
       log.warn({ err: error, title: item.title }, 'Bilder nicht erzeugt');
     }
     emit(item.id, 1, true);
+    return ok;
   }
 
   function nextFile(): MediaFile | undefined {
@@ -235,7 +245,12 @@ export function createAnalyzer(deps: AnalyzerDeps) {
 
   async function run(signal: AbortSignal): Promise<void> {
     while (!signal.aborted) {
-      if (deps.isBusy?.()) {
+      const closed = hooks && !hooks.mayRun();
+      if (closed) {
+        current = undefined;
+        hooks.idle();
+      }
+      if (closed || deps.isBusy?.()) {
         await sleep(BUSY_WAIT_MS, undefined, { signal }).catch(() => undefined);
         continue;
       }
@@ -243,7 +258,10 @@ export function createAnalyzer(deps: AnalyzerDeps) {
       try {
         const file = nextFile();
         if (file) {
-          await analyze(file, signal);
+          hooks?.before();
+          // Getrennt: Ohne Haken übersprünge „?.“ sonst die ganze Analyse.
+          const ok = await analyze(file, signal);
+          hooks?.after(ok);
           continue;
         }
         // Nachgereichte Untertitel brauchen keine neue Videoanalyse.
@@ -260,6 +278,7 @@ export function createAnalyzer(deps: AnalyzerDeps) {
       }
       current = undefined;
       if (seen !== pokes) continue;
+      hooks?.idle();
       await new Promise<void>((resolve) => {
         wake = resolve;
       });

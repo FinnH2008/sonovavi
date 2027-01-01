@@ -19,6 +19,7 @@ import { createStore } from '@sonovavi/db';
 import { registerApi } from './api/index.js';
 import { currentMetadata, metadataSource } from './api/providers.js';
 import { createAuthService } from './auth.js';
+import { applyPendingRestore, createBackups } from './backup/service.js';
 import type { AppContext, LiveSessions } from './context.js';
 import { createEventHub } from './events.js';
 import { createImages } from './images/service.js';
@@ -31,6 +32,7 @@ import { createLogBuffer } from './log.js';
 import { resolvePaths, serverIdOf } from './paths.js';
 import { createPlayback } from './playback/service.js';
 import { createLibrary } from './scan/scanner.js';
+import { createTasks } from './tasks/scheduler.js';
 
 const SECRET_PARAMS = /([?&](?:api_?key|token|access_?token|secret)=)[^&]*/gi;
 export const redactUrl = (url: string) => url.replace(SECRET_PARAMS, '$1***');
@@ -217,8 +219,10 @@ export async function buildApp(
   });
   const log = app.log;
 
-  const store = overrides.store ?? createStore(resolvePaths(config).database);
   const paths = overrides.paths ?? resolvePaths(config);
+  // Nur jetzt hat niemand die Datenbank offen.
+  if (!overrides.store) applyPendingRestore(paths.database, log);
+  const store = overrides.store ?? createStore(paths.database);
   const events = overrides.events ?? createEventHub(log);
   const tools = overrides.tools ?? {
     ffmpeg: config.FFMPEG_PATH,
@@ -232,6 +236,12 @@ export async function buildApp(
     createLibrary({
       ...base,
       images,
+      hooks: {
+        mayRun: () => ctx.tasks.analysis.mayRun(),
+        before: () => ctx.tasks.analysis.before(),
+        after: (ok) => ctx.tasks.analysis.after(ok),
+        idle: () => ctx.tasks.analysis.idle(),
+      },
       metadata: metadataSource((online) =>
         currentMetadata(config, store, library.providerKeys(), online),
       ),
@@ -245,6 +255,9 @@ export async function buildApp(
     playback: overrides.playback ?? createPlayback(base),
     live: overrides.live ?? offline,
     logs,
+    backups:
+      overrides.backups ?? createBackups({ store, database: paths.database }),
+    tasks: overrides.tasks ?? createTasks(() => ctx),
   };
 
   await app.register(fastifyCookie);
@@ -285,6 +298,7 @@ export async function buildApp(
       );
       await app.listen({ host: config.HOST, port: config.PORT });
       ctx.library.start();
+      ctx.tasks.start();
       discovery = startDiscovery(ctx);
       const address = app.server.address();
       return typeof address === 'object' && address
@@ -293,9 +307,11 @@ export async function buildApp(
     },
     stop(): Promise<void> {
       stopping ??= (async () => {
+        ctx.tasks.stop();
         discovery?.stop();
         await app.close();
         await ctx.library.stop();
+        await ctx.tasks.idle();
         await ctx.playback.stop();
         ctx.store.close();
       })();

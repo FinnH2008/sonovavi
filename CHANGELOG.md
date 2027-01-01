@@ -6,6 +6,14 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.10.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **Sicherung** der Datenbank: täglich automatisch oder von Hand, herunterladen, hochladen und wiederherstellen (wirkt beim nächsten Neustart).
+- Seite **„Aufgaben“**: Zeitplan, letzter Lauf und „Jetzt ausführen“.
+- `TZ` in der Compose-Datei, Vorgabe `Europe/Berlin`.
+
 ## [0.9.0] - 2027-01-01
 
 ### Hinzugefügt

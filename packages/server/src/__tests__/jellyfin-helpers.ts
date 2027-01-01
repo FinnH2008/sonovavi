@@ -27,6 +27,7 @@ const idle: LibraryService = {
   refreshPerson: () => Promise.resolve(),
   prioritizeAnalysis: () => undefined,
   reanalyze: () => undefined,
+  wakeAnalysis: () => undefined,
   providerKeys: () => ({}),
   status: () => ({
     scan: { running: false, done: 0, total: 0 },

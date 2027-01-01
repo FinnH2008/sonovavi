@@ -46,7 +46,6 @@ export function createLibrary(deps: LibraryDeps): LibraryService {
   const queue = new Map<string, Job>();
   const watchers = new Map<string, FSWatcher>();
   const delayed = new Map<string, NodeJS.Timeout>();
-  let interval: NodeJS.Timeout | undefined;
   let worker: Promise<void> | undefined;
   let watching = false;
   let state: { libraryName?: string; done: number; total: number } | undefined;
@@ -208,20 +207,13 @@ export function createLibrary(deps: LibraryDeps): LibraryService {
       watching = true;
       analyzer.start();
       watchLibraries();
+      // Die regelmäßigen Läufe plant die Aufgabenverwaltung.
       background(scan());
-      if (config.SCAN_INTERVAL_MINUTES > 0) {
-        interval = setInterval(
-          () => background(scan()),
-          config.SCAN_INTERVAL_MINUTES * 60_000,
-        );
-        interval.unref();
-      }
     },
 
     async stop() {
       watching = false;
       abort.abort();
-      clearInterval(interval);
       for (const timer of delayed.values()) clearTimeout(timer);
       for (const watcher of watchers.values()) watcher.close();
       watchers.clear();
@@ -316,6 +308,7 @@ export function createLibrary(deps: LibraryDeps): LibraryService {
     },
 
     prioritizeAnalysis: (fileId) => analyzer.prioritize(fileId),
+    wakeAnalysis: () => analyzer.wake(),
 
     reanalyze(itemId) {
       const item = itemOf(itemId);

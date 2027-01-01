@@ -38,7 +38,7 @@ Sonovavi ist das Gegenstück zu [Sonora](https://github.com/FinnH2008/Sonora): S
 
 ## Stand
 
-Sonovavi ist in Version 0.9.0. Bevor du es einrichtest, solltest du wissen:
+Sonovavi ist in Version 0.10.0. Bevor du es einrichtest, solltest du wissen:
 
 - **Es gibt noch kein fertiges Image.** `ghcr.io/finnh2008/sonovavi` entsteht erst durch die CI. Bis dahin baust du selbst, siehe [Schnellstart](#schnellstart).
 - **Die Jellyfin-Schnittstelle** wurde mit der offiziellen Jellyfin-Weboberfläche 12.4 geprüft und gegen den Quelltext von Swiftfin abgeglichen. Auf einem echten Apple TV oder mit anderen Apps wurde sie nicht geprüft. Den Vorspann zeigt Swiftfin nicht, weil es nicht nach Vorfilmen fragt.
@@ -247,7 +247,7 @@ Alle Einstellungen sind Umgebungsvariablen. Die Vorlage mit Erklärungen ist [.e
 | `VAAPI_DEVICE`                                      | `/dev/dri/renderD128`                | Render-Gerät für VAAPI                                           |
 | `MAX_TRANSCODES`                                    | `3`                                  | Gleichzeitige Umwandlungen                                       |
 | `ANALYSIS_ENABLED`                                  | `true`                               | Analyse für Lichtspur, Vorschaubilder und Serienvorspann         |
-| `SCAN_INTERVAL_MINUTES`                             | `60`                                 | Abstand zwischen den Einlesevorgängen, `0` schaltet sie ab       |
+| `SCAN_INTERVAL_MINUTES`                             | `60`                                 | Vorgabe für den Abstand beim Einlesen, `0` heißt nur von Hand    |
 | `DISCOVERY_ENABLED`                                 | `true`                               | Suche im Heimnetz über UDP 7359                                  |
 | `METADATA_LANGUAGE`, `METADATA_COUNTRY`             | `de`, `DE`                           | Sprache und Land der Angaben                                     |
 | `METADATA_ONLINE`                                   | `true`                               | Angaben aus dem Internet abrufen                                 |
@@ -266,7 +266,13 @@ Nur für Docker Compose: `FILME_HOST_PATH`, `SERIEN_HOST_PATH`, `VIDEOS_HOST_PAT
 
 ## Datensicherung
 
-Alles, was Sonovavi selbst speichert, liegt in `DATA_DIR`: die Datenbank `sonovavi.db` mit Konten, Sehständen und in der App eingetragenen Schlüsseln sowie Bilder und Vorschaubilder. `cache`, `transcodes` und `imdb` sind Zwischenspeicher und müssen nicht mit. Sonovavi sichert nicht von selbst. Deine Videodateien sicherst du getrennt.
+Sonovavi sichert seine Datenbank `sonovavi.db` (Konten, Sehstände, Einstellungen, in der App eingetragene Schlüssel) jede Nacht um 3 Uhr selbst nach `DATA_DIR/backups` und behält die letzten 7. Uhrzeit, Abstand und Anzahl stehen unter „Verwaltung“ → „Aufgaben“, dort auch die übrigen wiederkehrenden Aufgaben. Die Uhrzeiten gelten in der Zeitzone des Servers; im Container ist das UTC, solange die Variable `TZ` (etwa `Europe/Berlin`) nicht gesetzt ist.
+
+Unter „Verwaltung“ → „Sicherung“ lassen sich Sicherungen von Hand anlegen, herunterladen, hochladen (bis 2 GB) und zurückspielen.
+
+**Zurückspielen:** Die Datei wird geprüft und nur vorgemerkt. Erst beim nächsten Start ersetzt sie die Datenbank, also danach den Server neu starten (`docker compose restart`). Den Stand davor legt der Server als `sonovavi-vor-restore-….db` in denselben Ordner. Bis zum Neustart lässt sich die Vormerkung zurücknehmen. Lässt sich die Datei beim Start nicht einspielen, bleibt der bisherige Stand und das Protokoll nennt den Grund.
+
+Nicht in diesen Sicherungen: Bilder und Vorschaubilder in `DATA_DIR` und deine Videodateien. `cache`, `transcodes` und `imdb` sind Zwischenspeicher und müssen nie mit. Für eine Kopie des ganzen Datenordners:
 
 Ohne Docker: Server beenden und den Ordner `data` kopieren.
 

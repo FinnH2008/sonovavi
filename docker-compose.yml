@@ -14,6 +14,8 @@ services:
     environment:
       APP_NAME: ${APP_NAME:-Sonovavi}
       NODE_ENV: production
+      # Zeitzone für die Uhrzeiten unter „Aufgaben“.
+      TZ: ${TZ:-Europe/Berlin}
       HOST: 0.0.0.0
       # 8096 ist der Jellyfin-Standardport, damit die Apps den Server ohne Portangabe finden.
       # Läuft Jellyfin schon auf diesem Server, hier und in der .env einen anderen Port wählen.
