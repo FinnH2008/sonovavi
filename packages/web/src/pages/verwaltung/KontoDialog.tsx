@@ -24,6 +24,9 @@ const COLORS = [
   '#6b6558',
 ];
 
+/** Angebotene Grenzen in Mbit/s. */
+const BITRATES = [1, 2, 3, 5, 8, 12, 20, 40];
+
 /** Minuten seit Mitternacht ↔ „19:30“. */
 const timeText = (minutes: number | undefined) =>
   minutes === undefined
@@ -94,6 +97,7 @@ function Form({
   const [canEditPlaylists, setEditPlaylists] = useState(
     user?.canEditPlaylists ?? true,
   );
+  const [maxBitrate, setMaxBitrate] = useState(user?.maxBitrate ?? null);
   const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState(false);
   const pinWrong = pin !== '' && !/^\d{4,8}$/.test(pin);
@@ -113,6 +117,7 @@ function Form({
         canWatchTogether,
         canEditPlaylists,
         hideUnrated,
+        maxBitrate,
         blockedTags: blocked
           .split(',')
           .map((entry) => entry.trim())
@@ -318,6 +323,31 @@ function Form({
                 setBlocked(event.target.value);
               }}
             />
+          </Field>
+          <Field
+            label="Höchste Übertragungsrate"
+            hint="Größere Filme werden für dieses Konto verkleinert, auch in Jellyfin-Apps."
+          >
+            <select
+              value={maxBitrate ?? ''}
+              onChange={(event) => {
+                setMaxBitrate(Number(event.target.value) || null);
+              }}
+            >
+              <option value="">Ohne Grenze</option>
+              {[
+                ...new Set([
+                  ...BITRATES.map((mbit) => mbit * 1_000_000),
+                  ...(maxBitrate ? [maxBitrate] : []),
+                ]),
+              ]
+                .sort((a, b) => a - b)
+                .map((value) => (
+                  <option key={value} value={value}>
+                    {(value / 1_000_000).toLocaleString('de-DE')} Mbit/s
+                  </option>
+                ))}
+            </select>
           </Field>
           <Field
             label="Minuten am Tag"

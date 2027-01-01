@@ -24,6 +24,8 @@ export function usePlayback(
   const attached = useRef<() => void>(undefined);
   const wantsPlay = useRef(false);
   const open = useRef<PlayTicket>(undefined);
+  /** Nur die jüngste Anfrage zählt, etwa beim raschen Springen. */
+  const latest = useRef(0);
   /** Von der Verwaltung beendet, mit ihrer Nachricht. */
   const [stopped, setStopped] = useState<{ message?: string }>();
 
@@ -54,14 +56,31 @@ export function usePlayback(
       request.current = { ...request.current, ...change };
       setError(undefined);
       setStopped(undefined);
+      const turn = (latest.current += 1);
       try {
         const next = await api.post<PlayTicket>(`/play/${itemId}`, {
           capabilities: capabilities(),
           ...request.current,
         });
+        if (turn !== latest.current) return;
         open.current = next;
+        // Spurnummern gelten je Datei: bei mehreren Teilen die gelieferten merken.
+        if (next.parts) {
+          const { audioIndex, subtitleIndex } = request.current;
+          request.current = {
+            ...request.current,
+            fileId: next.file.id,
+            ...(audioIndex !== undefined &&
+              next.audioIndex !== undefined && { audioIndex: next.audioIndex }),
+            ...(subtitleIndex !== undefined &&
+              next.subtitleIndex !== undefined && {
+                subtitleIndex: next.subtitleIndex,
+              }),
+          };
+        }
         setTicket(next);
       } catch (cause) {
+        if (turn !== latest.current) return;
         setError(
           cause instanceof Error
             ? cause.message
@@ -90,7 +109,9 @@ export function usePlayback(
       // Direkt abspielen kann trotz Zusage scheitern: Dann wandelt der Server.
       if (ticket.method === 'direct' && !request.current.maxBitrate) {
         void load({
-          startMs: Math.round(video.currentTime * 1000) || ticket.startMs,
+          startMs:
+            (ticket.offsetMs ?? 0) +
+            (Math.round(video.currentTime * 1000) || ticket.startMs),
           maxBitrate: 20_000_000,
           maxHeight: 1080,
         });
@@ -156,8 +177,15 @@ export function usePlayback(
     if (!video || !ticket) return;
     const path = `/api/play/session/${ticket.sessionId}`;
     let begun = false;
+    // Beim Wechsel ist die Quelle schon entfernt, dann zählt die letzte Stelle.
+    let last = 0;
+    const track = () => {
+      if (video.readyState > 0) last = video.currentTime;
+    };
     const body = () => ({
-      positionMs: Math.round(video.currentTime * 1000),
+      positionMs: Math.round(
+        (video.readyState > 0 ? video.currentTime : last) * 1000,
+      ),
       paused: video.paused,
       ...(ticket.audioIndex !== undefined && { audioIndex: ticket.audioIndex }),
     });
@@ -184,12 +212,14 @@ export function usePlayback(
     const stop = () => {
       navigator.sendBeacon(`${path}/stop`, JSON.stringify(body()));
     };
+    video.addEventListener('timeupdate', track);
     video.addEventListener('playing', onPlay);
     video.addEventListener('pause', send);
     video.addEventListener('seeked', send);
     window.addEventListener('pagehide', stop);
     return () => {
       clearInterval(timer);
+      video.removeEventListener('timeupdate', track);
       video.removeEventListener('playing', onPlay);
       video.removeEventListener('pause', send);
       video.removeEventListener('seeked', send);

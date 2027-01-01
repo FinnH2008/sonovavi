@@ -43,6 +43,10 @@ export interface Preferences {
   autoSkipIntro: boolean;
   ambientLight: boolean;
   reduceMotion: boolean;
+  /** Sprache in der Web-App hervorheben; der Ton wird dann umgewandelt. */
+  dialogBoost: boolean;
+  /** Laute und leise Titel angleichen; der Ton wird dann umgewandelt. */
+  normalizeVolume: boolean;
   subtitleSize: (typeof SUBTITLE_SIZES)[number];
   subtitleColor: (typeof SUBTITLE_COLORS)[number];
   subtitleBackground: (typeof SUBTITLE_BACKGROUNDS)[number];
@@ -58,6 +62,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   autoSkipIntro: false,
   ambientLight: true,
   reduceMotion: false,
+  dialogBoost: false,
+  normalizeVolume: false,
   subtitleSize: 'normal',
   subtitleColor: 'white',
   subtitleBackground: 'soft',
@@ -90,6 +96,8 @@ export interface ApiUser extends ApiProfile {
   watchWindow: { from: number; to: number } | null;
   canWatchTogether: boolean;
   canEditPlaylists: boolean;
+  /** Höchste Übertragungsrate in Bit je Sekunde; null heißt ohne Grenze. */
+  maxBitrate: number | null;
   audioLanguage: string | null;
   subtitleLanguage: string | null;
   /** smart: Untertitel nur, wenn der Ton in einer fremden Sprache läuft. */
@@ -389,6 +397,10 @@ export interface ItemDetail extends CardItem {
   looksLike: { item: CardItem; similarity: number }[];
   /** Ähnlich nach Genre, Besetzung und Schlagworten. */
   similar: CardItem[];
+  /** Gesamtlänge bei Filmen in mehreren Teilen. */
+  timelineMs?: number;
+  /** Die Teile auf der gemeinsamen Zeitleiste, nur bei mehreren. */
+  parts?: PlayPart[];
   /** Was „Abspielen“ startet; bei Serien die nächste Folge. */
   playTarget?: { id: string; label: string; positionMs: number };
   /** Woher jede Angabe stammt: Feld → Dienst. */
@@ -421,10 +433,19 @@ export interface PlayRequest {
   audioIndex?: number;
   /** −1 schaltet Untertitel aus. */
   subtitleIndex?: number;
+  /** Bei mehreren Teilen die Stelle auf der gemeinsamen Zeitleiste. */
   startMs?: number;
   /** Obergrenze in Bit je Sekunde; erzwingt bei Bedarf eine Umwandlung. */
   maxBitrate?: number;
   maxHeight?: number;
+}
+
+export interface PlayPart {
+  fileId: string;
+  /** Beginn auf der gemeinsamen Zeitleiste. */
+  offsetMs: number;
+  durationMs: number;
+  trickplay?: ApiTrickplay;
 }
 
 export interface PlayTicket {
@@ -437,8 +458,13 @@ export interface PlayTicket {
   url: string;
   isHls: boolean;
   mime: string;
+  /** Bei mehreren Teilen die Länge des ganzen Films. */
   durationMs: number;
+  /** Stelle in der gelieferten Datei. */
   startMs: number;
+  /** Beginn der gelieferten Datei auf der Zeitleiste, nur bei mehreren Teilen. */
+  offsetMs?: number;
+  parts?: PlayPart[];
   audioIndex?: number;
   subtitleIndex?: number;
   chapters: Chapter[];

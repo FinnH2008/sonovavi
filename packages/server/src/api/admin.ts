@@ -105,7 +105,7 @@ function playing(ctx: AppContext): NowPlaying[] {
       device: session.device_name,
       item: card,
       positionMs: entry.positionMs,
-      durationMs: entry.file.durationMs,
+      durationMs: entry.durationMs,
       paused: entry.paused,
       method: entry.method,
       reasons: entry.reasons,

@@ -16,8 +16,10 @@ import {
   toApiFile,
   toApiLight,
   toApiSegment,
+  toApiTimeline,
   toApiTrickplay,
 } from './present.js';
+import { timelineOf } from '../playback/parts.js';
 
 const PLAYABLE: readonly ItemType[] = ['movie', 'video', 'episode', 'extra'];
 
@@ -138,6 +140,8 @@ export function buildDetail(
   const first = own[0];
   const light = first && files.light(first.id);
   const trickplay = first && files.trickplayOf(first.id);
+  const timeline = first && timelineOf(own, first);
+  const merged = timeline && toApiTimeline(files, timeline);
   const tags = items.tagsOf(item.id);
   const named = (kind: string) =>
     tags.filter((tag) => tag.kind === kind).map((tag) => tag.name);
@@ -174,9 +178,10 @@ export function buildDetail(
     })),
     chapters: first?.chapters ?? [],
     segments: first ? files.segments(first.id).map(toApiSegment) : [],
-    ...(light && { lightTrack: toApiLight(light) }),
+    ...(!timeline && light && { lightTrack: toApiLight(light) }),
     ...(first &&
       trickplay && { trickplay: toApiTrickplay(first.id, trickplay) }),
+    ...(timeline && { ...merged, timelineMs: timeline.durationMs }),
     seasons:
       item.type === 'series'
         ? children({

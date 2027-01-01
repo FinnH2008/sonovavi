@@ -6,6 +6,15 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.14.0] - 2027-01-01
+
+### Hinzugefügt
+
+- Filme in **mehreren Teilen** (cd1, cd2) laufen in der Web-App als ein Film.
+- **Dialoge anheben** und **Lautstärke angleichen** (Web-App).
+- **Bitratengrenze** je Konto und Wahl der Qualität.
+- **HEVC** als Ausgabe, einschaltbar mit `TRANSCODE_HEVC=true`.
+
 ## [0.13.0] - 2027-01-01
 
 ### Hinzugefügt

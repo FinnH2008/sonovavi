@@ -18,7 +18,15 @@ export type VideoCodec = 'h264' | 'hevc' | 'vp9';
 export type AudioCodec = 'aac' | 'opus' | 'ac3';
 
 export interface EncoderChoice {
-  name: 'libx264' | 'h264_nvenc' | 'h264_qsv' | 'h264_vaapi';
+  name:
+    | 'libx264'
+    | 'h264_nvenc'
+    | 'h264_qsv'
+    | 'h264_vaapi'
+    | 'libx265'
+    | 'hevc_nvenc'
+    | 'hevc_qsv'
+    | 'hevc_vaapi';
   /** Vor `-i`, etwa das Öffnen des Grafikgeräts. */
   inputArgs: string[];
   /** Letztes Glied der Filterkette, das Bilder auf die Karte lädt. */
@@ -61,6 +69,31 @@ function hardwareEncoder(
         codecArgs: [],
       };
   }
+}
+
+const SOFTWARE_HEVC: EncoderChoice = {
+  name: 'libx265',
+  inputArgs: [],
+  filterSuffix: 'format=yuv420p',
+  codecArgs: [],
+};
+
+/**
+ * HEVC kommt vom selben Weg wie H.264. Rechnet eine Grafikkarte nur H.264,
+ * bleibt es dabei: x265 auf dem Prozessor wäre ein Rückschritt.
+ */
+export async function detectHevcEncoder(
+  tools: Tools,
+  h264: EncoderChoice,
+): Promise<EncoderChoice | undefined> {
+  const choice: EncoderChoice =
+    h264.name === 'libx264'
+      ? SOFTWARE_HEVC
+      : {
+          ...h264,
+          name: h264.name.replace('h264', 'hevc') as EncoderChoice['name'],
+        };
+  return (await works(tools, choice)) ? choice : undefined;
 }
 
 async function works(tools: Tools, choice: EncoderChoice): Promise<boolean> {
@@ -248,6 +281,10 @@ export interface AudioArgs {
   codec?: AudioCodec;
   channels?: number;
   bitrate?: number;
+  /** Sprache hervorheben. */
+  dialog?: boolean;
+  /** Lautstärke angleichen. */
+  normalize?: boolean;
 }
 
 export interface HlsArgsInput {
@@ -316,7 +353,9 @@ function videoChain(
     ...(video.tonemap ? [HDR_TO_SDR] : []),
   ];
   const suffix =
-    video.codec === 'h264' ? input.encoder.filterSuffix : 'format=yuv420p';
+    video.codec === 'h264' || input.encoder.name.startsWith('hevc_')
+      ? input.encoder.filterSuffix
+      : 'format=yuv420p';
   const source = `[0:${stream.index}]`;
 
   if (subtitle && !subtitle.stream.isTextSubtitle) {
@@ -373,6 +412,27 @@ function videoEncoderArgs(input: HlsArgsInput, video: VideoEncoding): string[] {
     ];
   }
   if (video.codec === 'hevc') {
+    const hardware: Partial<Record<EncoderChoice['name'], string[]>> = {
+      hevc_nvenc: ['-cq', '26', '-b:v', String(bitrate)],
+      hevc_qsv: ['-global_quality', '26'],
+      hevc_vaapi: ['-b:v', String(bitrate)],
+    };
+    const quality = hardware[input.encoder.name];
+    if (quality) {
+      // Die Voreinstellungen passen zum H.264-Bruder derselben Karte.
+      return [
+        '-c:v',
+        input.encoder.name,
+        ...input.encoder.codecArgs,
+        ...quality,
+        ...rate,
+        '-profile:v',
+        'main',
+        '-tag:v',
+        'hvc1',
+        ...keyframes,
+      ];
+    }
     return [
       '-c:v',
       'libx265',
@@ -390,7 +450,7 @@ function videoEncoderArgs(input: HlsArgsInput, video: VideoEncoding): string[] {
       ...keyframes,
     ];
   }
-  const quality: Record<EncoderChoice['name'], string[]> = {
+  const quality: Partial<Record<EncoderChoice['name'], string[]>> = {
     libx264: ['-crf', '22'],
     h264_nvenc: ['-cq', '23', '-b:v', String(bitrate)],
     h264_qsv: ['-global_quality', '23'],
@@ -400,7 +460,7 @@ function videoEncoderArgs(input: HlsArgsInput, video: VideoEncoding): string[] {
     '-c:v',
     input.encoder.name,
     ...input.encoder.codecArgs,
-    ...quality[input.encoder.name],
+    ...(quality[input.encoder.name] ?? []),
     ...rate,
     '-profile:v',
     'high',
@@ -413,16 +473,47 @@ function videoEncoderArgs(input: HlsArgsInput, video: VideoEncoding): string[] {
 // Ton -------------------------------------------------------------------------
 /** Stereo mit angehobener Mitte: Dialoge bleiben verständlich. */
 const DOWNMIX =
-  'pan=stereo|FL=0.85*FC+0.7*FL+0.5*SL+0.5*BL+0.3*LFE|FR=0.85*FC+0.7*FR+0.5*SR+0.5*BR+0.3*LFE,alimiter=limit=0.95:level=false';
+  'pan=stereo|FL=0.85*FC+0.7*FL+0.5*SL+0.5*BL+0.3*LFE|FR=0.85*FC+0.7*FR+0.5*SR+0.5*BR+0.3*LFE';
+
+/** Dasselbe für „Dialoge anheben“: Die Mitte trägt, der Rest tritt zurück. */
+const DIALOG_DOWNMIX =
+  'pan=stereo|FL=FC+0.4*FL+0.25*SL+0.25*BL+0.2*LFE|FR=FC+0.4*FR+0.25*SR+0.25*BR+0.2*LFE';
+/** Bei Stereo steckt die Sprache in dem, was beiden Kanälen gemeinsam ist. */
+const DIALOG_STEREO = 'pan=stereo|FL=0.75*FL+0.25*FR|FR=0.25*FL+0.75*FR';
+const DIALOG_EQ = 'equalizer=f=2500:width_type=o:width=2:g=4';
+/** EBU R 128, in einem Durchlauf. */
+const LOUDNESS = 'loudnorm=I=-16:TP=-1.5:LRA=11';
+const LIMITER = 'alimiter=limit=0.95:level=false';
+
+function audioFilters(
+  audio: AudioArgs,
+  source: number,
+  channels: number,
+): string[] {
+  const filters = ['aresample=async=1'];
+  const downmix = source > 2 && channels <= 2;
+  if (!audio.dialog && !audio.normalize) {
+    if (downmix) filters.push(`${DOWNMIX},${LIMITER}`);
+    else if (channels === 6) filters.push('aformat=channel_layouts=5.1');
+    return filters;
+  }
+  if (downmix) filters.push(audio.dialog ? DIALOG_DOWNMIX : DOWNMIX);
+  else if (channels === 6) filters.push('aformat=channel_layouts=5.1');
+  if (audio.dialog) {
+    if (source === 2 && channels === 2) filters.push(DIALOG_STEREO);
+    filters.push(DIALOG_EQ);
+  }
+  if (audio.normalize) filters.push(LOUDNESS);
+  filters.push(LIMITER);
+  return filters;
+}
 
 function audioArgs(audio: AudioArgs): string[] {
   if (audio.mode === 'copy') return ['-c:a', 'copy'];
   const codec = audio.codec ?? 'aac';
   const source = audio.stream.channels ?? 2;
   const channels = Math.min(audio.channels ?? 2, source, 6);
-  const filters = ['aresample=async=1'];
-  if (source > 2 && channels <= 2) filters.push(DOWNMIX);
-  else if (channels === 6) filters.push('aformat=channel_layouts=5.1');
+  const filters = audioFilters(audio, source, channels);
   const fallback = codec === 'ac3' ? 448_000 : channels > 2 ? 384_000 : 192_000;
   return [
     '-c:a',

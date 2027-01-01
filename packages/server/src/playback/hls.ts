@@ -35,6 +35,8 @@ export interface HlsOptions {
   /** Ordner für alle Sitzungen; darin liegt je Sitzung ein Unterordner. */
   directory: string;
   encoder: Promise<EncoderChoice>;
+  /** Nur gesetzt, wenn HEVC eingeschaltet ist und der Rechner es kann. */
+  hevcEncoder: Promise<EncoderChoice | undefined>;
   maxTranscodes: number;
   log: FastifyBaseLogger;
   /** Schlüsselbilder einer Datei in Millisekunden, sofern vermessen. */
@@ -366,8 +368,11 @@ class Session implements HlsSession {
           };
     let audioArgs: AudioArgs | undefined;
     if (audio && this.plan.audio.mode !== 'none') {
-      const { mode, codec, channels, bitrate } = this.plan.audio;
+      const { mode, codec, channels, bitrate, dialog, normalize } =
+        this.plan.audio;
       audioArgs = {
+        ...(dialog && { dialog }),
+        ...(normalize && { normalize }),
         mode,
         stream: audio,
         ...(codec && { codec }),
@@ -580,7 +585,8 @@ export function createHlsManager(options: HlsOptions) {
       plan,
       options,
       timing,
-      await options.encoder,
+      (plan.video.codec === 'hevc' && (await options.hevcEncoder)) ||
+        (await options.encoder),
       segmentStarts(plan.video.mode, plan.file.durationMs, keyframes),
       preroll,
       (id) => {

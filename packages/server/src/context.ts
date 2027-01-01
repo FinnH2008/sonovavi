@@ -296,6 +296,8 @@ export interface AudioPlan {
   codec?: 'aac' | 'opus' | 'ac3';
   channels?: number;
   bitrate?: number;
+  dialog?: boolean;
+  normalize?: boolean;
 }
 
 export interface HlsPlan {
@@ -343,7 +345,11 @@ export interface NowPlayingEntry {
   startedAt: number;
   updatedAt: number;
   watchedMs: number;
+  /** Bei mehreren Teilen auf der gemeinsamen Zeitleiste. */
   positionMs: number;
+  durationMs: number;
+  /** Beginn der laufenden Datei auf der Zeitleiste. */
+  offsetMs: number;
   paused: boolean;
   method: ProgressReport['method'];
   reasons: string[];
@@ -372,6 +378,8 @@ export interface PlaybackService {
   /** Kopieren geht nur mit bekannten Schlüsselbildern. */
   canCopyVideo(fileId: string): boolean;
   encoderName(): string;
+  /** HEVC ist eingeschaltet und der Rechner kann es erzeugen. */
+  hevcOutput(): Promise<boolean>;
   stop(): Promise<void>;
 }
 

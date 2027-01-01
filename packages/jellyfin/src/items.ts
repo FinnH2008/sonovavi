@@ -202,6 +202,20 @@ export const UNWATCHED: WatchState = {
   stars: null,
 };
 
+/**
+ * Bei mehreren Teilen ist die Stelle im ganzen Film gemerkt. Apps beginnen mit
+ * Teil eins und verstehen keine Stelle dahinter.
+ */
+export function resumable<T extends WatchState>(
+  state: T,
+  files: readonly MediaFile[],
+): T {
+  const first = sourceFiles(files)[0];
+  return first?.part && state.position_ms >= first.durationMs
+    ? { ...state, position_ms: 0 }
+    : state;
+}
+
 export function toUserData(
   itemId: string,
   state: WatchState,
@@ -489,7 +503,7 @@ export function toBaseItem(data: ItemData, context: MapContext): BaseItemDto {
     ...images,
     ...parents,
     ImageBlurHashes: hashes,
-    UserData: toUserData(item.id, item, {
+    UserData: toUserData(item.id, resumable(item, data.files), {
       ...(durationMs !== undefined && { durationMs }),
       unplayed: item.unplayed_count,
       ...(data.episodeCount !== undefined && { total: data.episodeCount }),

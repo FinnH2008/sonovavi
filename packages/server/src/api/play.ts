@@ -9,19 +9,21 @@ import {
   type PlayRequest,
   type PlayTicket,
 } from '@sonovavi/core';
-import type { ListedItem, MediaFile } from '@sonovavi/db';
+import { bitrateLimit, type ListedItem, type MediaFile } from '@sonovavi/db';
+import { partAt, timelineOf, type Timeline } from '../playback/parts.js';
 import { decidePlayback } from '../playback/decision.js';
 import type { AppContext, Identity } from '../context.js';
 import { preferencesOf } from './account.js';
 import { cardsById, toCards } from './cards.js';
 import { dailyShuffle } from './home.js';
 import { playTarget } from './detail.js';
-import { chooseTracks } from './tracks.js';
+import { chooseTracks, matchTrack } from './tracks.js';
 import { idParam, idSchema, intSchema, parse, visibleItem } from './http.js';
 import {
   toApiFile,
   toApiLight,
   toApiSegment,
+  toApiTimeline,
   toApiTrickplay,
 } from './present.js';
 
@@ -101,7 +103,14 @@ async function prepare(
 ) {
   const found = ctx.playback.resolve(item.id, request.fileId);
   if (!found) throw new NotFoundError('Zu diesem Titel gibt es keine Datei.');
-  const { file } = found;
+  const { file, timeline, startMs, offsetMs, wish } = choosePart(
+    ctx,
+    item,
+    found.file,
+    request,
+  );
+  request = wish;
+  const preferences = preferencesOf(identity.user);
   const tracks = chooseTracks({
     streams: file.streams,
     user: identity.user,
@@ -113,15 +122,87 @@ async function prepare(
     file,
     file.streams,
     { ...request, ...tracks },
-    { canCopyVideo: ctx.playback.canCopyVideo(file.id) },
+    {
+      canCopyVideo: ctx.playback.canCopyVideo(file.id),
+      hevc: await ctx.playback.hevcOutput(),
+      bitrateLimit: bitrateLimit(identity.user),
+      dialogBoost: preferences.dialogBoost,
+      normalizeVolume: preferences.normalizeVolume,
+    },
   );
   const hls = decision.plan
     ? await ctx.playback.openHls(sessionKey, decision.plan)
     : undefined;
-  return { file, tracks, decision, hlsId: hls?.id };
+  return {
+    file,
+    timeline,
+    startMs,
+    offsetMs,
+    tracks,
+    decision,
+    hlsId: hls?.id,
+  };
 }
 
-function describe(ctx: AppContext, item: ListedItem, file: MediaFile) {
+/** Bei mehreren Teilen entscheidet die Stelle, welche Datei läuft. */
+function choosePart(
+  ctx: AppContext,
+  item: ListedItem,
+  file: MediaFile,
+  request: PlayRequest,
+) {
+  const timeline = timelineOf(ctx.store.files.ofItem(item.id), file);
+  const wanted = request.startMs ?? item.position_ms;
+  if (!timeline) {
+    return {
+      file,
+      timeline,
+      startMs: wanted,
+      offsetMs: 0,
+      wish: request,
+    };
+  }
+  let ms = Math.min(wanted, timeline.durationMs - 1);
+  const named = timeline.parts.find((part) => part.file.id === request.fileId);
+  // Wer gezielt einen späteren Teil wählt, beginnt dort.
+  if (
+    request.startMs === undefined &&
+    named &&
+    named.offsetMs > 0 &&
+    partAt(timeline, ms) !== named
+  ) {
+    ms = named.offsetMs;
+  }
+  const part = partAt(timeline, ms);
+  let wish = request;
+  if (named && named !== part) {
+    const other = (index: number | undefined) =>
+      matchTrack(named.file.streams, part.file.streams, index);
+    const audioIndex = other(request.audioIndex);
+    const subtitleIndex = other(request.subtitleIndex);
+    const { audioIndex: _a, subtitleIndex: _s, ...rest } = request;
+    wish = {
+      ...rest,
+      ...(audioIndex !== undefined && { audioIndex }),
+      ...(subtitleIndex !== undefined && { subtitleIndex }),
+    };
+  }
+  return {
+    file: part.file,
+    timeline,
+    startMs: ms - part.offsetMs,
+    offsetMs: part.offsetMs,
+    wish,
+  };
+}
+
+function describe(
+  ctx: AppContext,
+  item: ListedItem,
+  file: MediaFile,
+  timeline: Timeline | undefined,
+  offsetMs: number,
+) {
   const light = ctx.store.files.light(file.id);
   const trickplay = ctx.store.files.trickplayOf(file.id);
   return {
@@ -129,8 +210,14 @@ function describe(ctx: AppContext, item: ListedItem, file: MediaFile) {
     chapters: file.chapters,
     segments: ctx.store.files.segments(file.id).map(toApiSegment),
     durationMs: file.durationMs || (item.runtime_ms ?? 0),
-    ...(light && { lightTrack: toApiLight(light) }),
+    // Die Lichtspur eines einzelnen Teils passt nicht auf die Zeitleiste.
+    ...(!timeline && light && { lightTrack: toApiLight(light) }),
     ...(trickplay && { trickplay: toApiTrickplay(file.id, trickplay) }),
+    ...(timeline && {
+      ...toApiTimeline(ctx.store.files, timeline),
+      durationMs: timeline.durationMs,
+      offsetMs,
+    }),
   };
 }
 
@@ -211,13 +298,8 @@ export function playRoutes(app: FastifyInstance, ctx: AppContext): void {
     const sessionId = newId();
     // Ein Gerät hält je Datei nur eine Umwandlung offen.
     const key = `web:${identity.session.id}:${item.id}`;
-    const { file, tracks, decision, hlsId } = await prepare(
-      ctx,
-      identity,
-      item,
-      wish,
-      key,
-    );
+    const { file, timeline, startMs, offsetMs, tracks, decision, hlsId } =
+      await prepare(ctx, identity, item, wish, key);
     prune();
     tickets.set(sessionId, {
       userId: identity.user.id,
@@ -235,13 +317,13 @@ export function playRoutes(app: FastifyInstance, ctx: AppContext): void {
     return {
       sessionId,
       item: card,
-      ...describe(ctx, item, file),
+      ...describe(ctx, item, file, timeline, offsetMs),
       method: decision.method,
       reasons: decision.reasons,
       url: hlsId ? `/api/hls/${hlsId}/index.m3u8` : `/api/stream/${file.id}`,
       isHls: hlsId !== undefined,
       mime: hlsId ? 'application/vnd.apple.mpegurl' : videoMime(file.container),
-      startMs: input.startMs ?? item.position_ms,
+      startMs,
       ...(tracks.audioIndex !== undefined && {
         audioIndex: tracks.audioIndex,
       }),

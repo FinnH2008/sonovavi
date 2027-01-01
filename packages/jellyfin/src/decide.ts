@@ -55,6 +55,8 @@ export interface DecideOptions {
   allowAudioStreamCopy?: boolean;
   /** Kopieren braucht bekannte Schlüsselbilder. */
   canCopyVideo: boolean;
+  /** HEVC vor H.264 erzeugen, wenn die App beides nimmt. */
+  preferHevc?: boolean;
 }
 
 export interface StreamDecision {
@@ -456,8 +458,13 @@ function decideHls(
 
   let videoPlan: VideoDecision = { mode: 'copy' };
   if (!copyVideo) {
+    // HEVC nur in fMP4: In MPEG-TS spielen es nicht alle Apps.
+    const order =
+      options.preferHevc && segmentType === 'mp4'
+        ? (['hevc', 'h264', 'vp9'] as const)
+        : (['h264', 'hevc', 'vp9'] as const);
     const target =
-      (['h264', 'hevc', 'vp9'] as const).find(
+      order.find(
         (name) =>
           videoCodecs.includes(name) &&
           (name !== 'vp9' || segmentType === 'mp4'),

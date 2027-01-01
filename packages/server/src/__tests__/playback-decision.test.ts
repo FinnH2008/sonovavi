@@ -195,3 +195,62 @@ describe('decidePlayback', () => {
     });
   });
 });
+
+describe('decidePlayback mit Kontogrenzen und Optionen', () => {
+  const mp4 = media('mp4', [h264, aac]);
+  const run = (
+    options: Partial<Parameters<typeof decidePlayback>[3]>,
+    capabilities: Partial<PlayCapabilities> = {},
+  ) =>
+    decidePlayback(
+      mp4,
+      mp4.streams,
+      { capabilities: { ...caps, ...capabilities } },
+      { canCopyVideo: true, ...options },
+    );
+
+  it('ändert nichts, solange alles aus ist', () => {
+    expect(
+      run({ hevc: false, dialogBoost: false, normalizeVolume: false }),
+    ).toMatchObject({ method: 'direct' });
+  });
+
+  it('hält die Übertragungsrate des Kontos ein', () => {
+    const result = run({ bitrateLimit: 3_000_000 });
+    expect(result.plan?.video).toMatchObject({
+      mode: 'encode',
+      maxHeight: 720,
+      bitrate: 2_808_000,
+    });
+    // Eine größere eigene Wahl hebt die Grenze nicht auf.
+    const asked = decidePlayback(
+      mp4,
+      mp4.streams,
+      { capabilities: caps, maxBitrate: 20_000_000 },
+      { canCopyVideo: true, bitrateLimit: 3_000_000 },
+    );
+    expect(asked.plan?.video.bitrate).toBe(2_808_000);
+    expect(run({ bitrateLimit: 10_000_000 }).method).toBe('direct');
+  });
+
+  it('wandelt nur den Ton um, wenn Dialoge oder Lautstärke gewünscht sind', () => {
+    const result = run({ dialogBoost: true, normalizeVolume: true });
+    expect(result).toMatchObject({
+      method: 'remux',
+      plan: {
+        video: { mode: 'copy' },
+        audio: { mode: 'encode', dialog: true, normalize: true },
+      },
+    });
+  });
+
+  it('erzeugt HEVC nur mit Erlaubnis und passendem Client', () => {
+    const limit = { bitrateLimit: 3_000_000 };
+    expect(run({ ...limit, hevc: true }, { hevc: true }).plan).toMatchObject({
+      video: { codec: 'hevc' },
+      segmentType: 'mp4',
+    });
+    expect(run({ ...limit, hevc: true }).plan?.video.codec).toBe('h264');
+    expect(run(limit, { hevc: true }).plan?.video.codec).toBe('h264');
+  });
+});

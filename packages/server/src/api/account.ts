@@ -20,6 +20,7 @@ import {
   ValidationError,
 } from '@sonovavi/core';
 import {
+  bitrateLimit,
   mayDownload,
   mayEditPlaylists,
   mayWatchTogether,
@@ -41,6 +42,8 @@ const preferencesSchema = z
     autoSkipIntro: z.boolean(),
     ambientLight: z.boolean(),
     reduceMotion: z.boolean(),
+    dialogBoost: z.boolean(),
+    normalizeVolume: z.boolean(),
     subtitleSize: z.enum(SUBTITLE_SIZES),
     subtitleColor: z.enum(SUBTITLE_COLORS),
     subtitleBackground: z.enum(SUBTITLE_BACKGROUNDS),
@@ -98,6 +101,7 @@ export function toApiUser(user: UserRow): ApiUser {
         : { from: user.window_from, to: user.window_to },
     canWatchTogether: mayWatchTogether(user),
     canEditPlaylists: mayEditPlaylists(user),
+    maxBitrate: bitrateLimit(user) ?? null,
     libraryIds:
       user.library_ids === null
         ? null

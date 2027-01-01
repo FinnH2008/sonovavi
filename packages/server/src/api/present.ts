@@ -8,9 +8,13 @@ import {
   type ApiTrack,
   type ApiTrickplay,
   type Badge,
+  type Chapter,
   type MediaStreamInfo,
+  type PlayPart,
 } from '@sonovavi/core';
+import type { Timeline } from '../playback/parts.js';
 import type {
+  createFileRepo,
   LightRow,
   MediaFile,
   SegmentRow,
@@ -246,3 +250,88 @@ export const toApiSegment = (row: SegmentRow): ApiSegment => ({
   endMs: row.end_ms,
   source: row.source,
 });
+
+type FileRepo = ReturnType<typeof createFileRepo>;
+
+/** Kapitel, Abschnitte, Lichtspur und Vorschaubilder über alle Teile. */
+export function toApiTimeline(
+  files: FileRepo,
+  timeline: Timeline,
+): {
+  parts: PlayPart[];
+  chapters: Chapter[];
+  segments: ApiSegment[];
+  lightTrack?: ApiLight;
+} {
+  const parts = timeline.parts.map(({ file, offsetMs }) => {
+    const trickplay = files.trickplayOf(file.id);
+    return {
+      fileId: file.id,
+      offsetMs,
+      durationMs: file.durationMs,
+      ...(trickplay && { trickplay: toApiTrickplay(file.id, trickplay) }),
+    };
+  });
+  const chapters = timeline.parts.flatMap(({ file, offsetMs }) =>
+    file.chapters.map((chapter) => ({
+      ...chapter,
+      startMs: chapter.startMs + offsetMs,
+    })),
+  );
+  const segments = timeline.parts.flatMap(({ file, offsetMs }) =>
+    files.segments(file.id).map((row) => {
+      const segment = toApiSegment(row);
+      return {
+        ...segment,
+        startMs: segment.startMs + offsetMs,
+        endMs: segment.endMs + offsetMs,
+      };
+    }),
+  );
+  const light = mergeLight(files, timeline);
+  return {
+    parts,
+    chapters,
+    segments,
+    ...(light && { lightTrack: light }),
+  };
+}
+
+/** Nur wenn jeder Teil vermessen ist, sonst stünde die Welle schief. */
+function mergeLight(files: FileRepo, timeline: Timeline): ApiLight | undefined {
+  const rows = timeline.parts.flatMap(
+    (part) => files.light(part.file.id) ?? [],
+  );
+  const [first] = rows;
+  const last = rows.at(-1);
+  if (!first || !last || rows.length !== timeline.parts.length) {
+    return undefined;
+  }
+  // Jeder Teil bekommt so viele Proben, wie er Anteil am Film hat.
+  const share = (total: number) =>
+    timeline.parts.map(({ file }) =>
+      Math.max(1, Math.round((total * file.durationMs) / timeline.durationMs)),
+    );
+  const colors = share(240).map((count, i) =>
+    Buffer.from(resampleColors((rows[i] as LightRow).colors, count)),
+  );
+  const curves = rows.map((row) => JSON.parse(row.tempo_curve) as number[]);
+  const length = curves.reduce((sum, curve) => sum + curve.length, 0);
+  const tempoCurve = share(length).flatMap((count, i) => {
+    const curve = curves[i] ?? [];
+    return Array.from(
+      { length: count },
+      (_, j) => curve[Math.floor((j * curve.length) / count)] ?? 0,
+    );
+  });
+  const stinger = last.stinger_ms;
+  const { stingerMs: _, ...look } = toApiLight(first);
+  return {
+    ...look,
+    colors: Buffer.concat(colors).toString('base64'),
+    tempoCurve,
+    ...(stinger !== null && {
+      stingerMs: stinger + (timeline.parts.at(-1)?.offsetMs ?? 0),
+    }),
+  };
+}

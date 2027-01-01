@@ -3,6 +3,7 @@ import type {
   ApiSegment,
   CardItem,
   PlayTicket,
+  Preferences,
 } from '@sonovavi/core/browser';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -22,14 +23,14 @@ import { queueAt, type QueueItem } from '../lib/queue.js';
 import { autoplay } from '../lib/stillWatching.js';
 import { clampDelay, readDelay, writeDelay } from '../lib/subtitleDelay.js';
 import { goBack, navigate, reducedMotion, useLocation } from '../lib/router.js';
-import { usePreferences, useUser } from '../lib/session.js';
+import { usePreferences, useSavePreferences, useUser } from '../lib/session.js';
 import { Intro } from '../intro/Intro.js';
 import { Button, ButtonLink } from '../ui/Button.js';
 import { Menu, type MenuEntry } from '../ui/controls.js';
 import { Icon } from '../ui/Icon.js';
 import { Lichtwelle, type LichtwelleHandle } from '../ui/Lichtwelle.js';
 import { Stars } from '../ui/Stars.js';
-import { toast } from '../ui/toast.js';
+import { toast, toastError } from '../ui/toast.js';
 import { Ambient } from './Ambient.js';
 import { useCues } from './cues.js';
 import { SubtitlePanels, type Panel } from './SubtitlePanels.js';
@@ -167,6 +168,7 @@ function Feature({
   const { search } = useLocation();
   const user = useUser();
   const preferences = usePreferences();
+  const savePreferences = useSavePreferences();
   const client = useQueryClient();
   const box = useRef<HTMLDivElement>(null);
   const wave = useRef<LichtwelleHandle>(null);
@@ -211,14 +213,77 @@ function Feature({
   const canSearch = Boolean(
     providers.data?.find((p) => p.id === 'opensubtitles')?.hasKey,
   );
-  const { room, reactions, react } = useRoom(
+  const item = ticket?.item;
+  const duration = ticket?.durationMs ?? 0;
+
+  // Filme in mehreren Teilen ---------------------------------------------------
+  /** Beginn der laufenden Datei auf der Zeitleiste des Films. */
+  const offset = useRef(0);
+  /** Welcher Teil gerade geholt wird. */
+  const fetching = useRef<string>(undefined);
+  useLayoutEffect(() => {
+    offset.current = ticket?.offsetMs ?? 0;
+    fetching.current = undefined;
+  }, [ticket]);
+  const position = useCallback(
+    () => offset.current + (video?.currentTime ?? 0) * 1000,
+    [video],
+  );
+  /** Springt auf der Zeitleiste; liefert, ob dafür ein anderer Teil lädt. */
+  const goTo = useCallback(
+    (ms: number): boolean => {
+      if (!video) return false;
+      const part = ticket?.parts?.findLast((p) => p.offsetMs <= ms);
+      if (part && part.fileId !== ticket?.file.id) {
+        if (fetching.current !== part.fileId) {
+          fetching.current = part.fileId;
+          void load({
+            startMs: Math.round(ms),
+            ...(ticket?.audioIndex !== undefined && {
+              audioIndex: ticket.audioIndex,
+            }),
+          });
+        }
+        return true;
+      }
+      video.currentTime = (ms - offset.current) / 1000;
+      return false;
+    },
+    [video, ticket, load],
+  );
+
+  const { room, reactions, react, jumped, resync } = useRoom(
     roomCode,
     video,
     Boolean(ticket) && !introRuns,
+    {
+      position: () => position() / 1000,
+      seek: (seconds) => {
+        goTo(seconds * 1000);
+      },
+    },
   );
+  useEffect(() => {
+    if (!video || !ticket?.parts) return;
+    video.addEventListener('loadedmetadata', resync);
+    return () => {
+      video.removeEventListener('loadedmetadata', resync);
+    };
+  }, [video, ticket, resync]);
 
-  const item = ticket?.item;
-  const duration = ticket?.durationMs ?? 0;
+  /** Am Ende eines Teils folgt nahtlos der nächste. */
+  const partEnded = useRef<() => boolean>(() => false);
+  useEffect(() => {
+    partEnded.current = () => {
+      const index = ticket?.parts?.findIndex(
+        (p) => p.fileId === ticket.file.id,
+      );
+      const next = index === undefined ? undefined : ticket?.parts?.[index + 1];
+      if (!next) return false;
+      goTo(next.offsetMs);
+      return true;
+    };
+  }, [ticket, goTo]);
 
   useEffect(() => {
     if (!ticket) return;
@@ -279,13 +344,15 @@ function Feature({
       [
         'ended',
         () => {
-          setEnded(true);
+          if (!partEnded.current()) setEnded(true);
         },
       ],
       [
         'timeupdate',
         () => {
-          const ms = video.currentTime * 1000;
+          // Beim Wechsel der Quelle steht die Zeit kurz auf null.
+          if (video.readyState === 0) return;
+          const ms = offset.current + video.currentTime * 1000;
           wave.current?.setTime(ms);
           setNow(ms);
         },
@@ -376,21 +443,21 @@ function Feature({
     (ms: number) => {
       if (!video) return;
       const wanted = Math.min(Math.max(0, ms), Math.max(0, duration - 800));
-      video.currentTime = wanted / 1000;
+      if (goTo(wanted)) jumped(Math.round(wanted));
       wave.current?.setTime(wanted);
       setNow(wanted);
       setEnded(false);
     },
-    [video, duration],
+    [video, duration, goTo, jumped],
   );
   const jump = useCallback(
     (seconds: number) => {
       if (!video) return;
-      seek((video.currentTime + seconds) * 1000);
+      seek(position() + seconds * 1000);
       flash(seconds > 0 ? `+${String(seconds)} s` : `−${String(-seconds)} s`);
       wake();
     },
-    [video, seek, flash, wake],
+    [video, seek, position, flash, wake],
   );
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen();
@@ -429,7 +496,7 @@ function Feature({
     texts[0];
   const sayAgain = useCallback(() => {
     if (!video) return;
-    seek((video.currentTime - 10) * 1000);
+    seek(position() - 10_000);
     void video.play().catch(() => undefined);
     flash('Wie bitte?');
     setHelping(true);
@@ -437,7 +504,7 @@ function Feature({
     helpTimer.current = setTimeout(() => {
       setHelping(false);
     }, 22_000);
-  }, [video, seek, flash]);
+  }, [video, seek, position, flash]);
 
   // Abschnitte -----------------------------------------------------------------
   const segment = ticket?.segments.find(
@@ -470,7 +537,7 @@ function Feature({
   // Aus einer Warteschlange kommen die Nachbarn von dort, nicht von der Serie.
   // Im Saal gilt sie nicht, da zählt für alle dasselbe.
   const queue = roomCode ? undefined : queueAt(search.get('liste'), id);
-  const position = queue?.index;
+  const place = queue?.index;
   const next: QueueItem | undefined = queue
     ? queue.items[queue.index + 1]
     : ticket?.next;
@@ -485,17 +552,17 @@ function Feature({
   const playNext = useCallback(() => {
     if (next)
       navigate(
-        `/abspielen/${next.id}?weiter=1${roomCode ? `&saal=${roomCode}` : ''}${position === undefined ? '' : `&liste=${String(position + 1)}`}`,
+        `/abspielen/${next.id}?weiter=1${roomCode ? `&saal=${roomCode}` : ''}${place === undefined ? '' : `&liste=${String(place + 1)}`}`,
         { replace: true, instant: true },
       );
-  }, [next?.id, roomCode, position]);
+  }, [next?.id, roomCode, place]);
   const playPrevious = useCallback(() => {
     if (previous)
       navigate(
-        `/abspielen/${previous.id}?weiter=1${position === undefined ? '' : `&liste=${String(position - 1)}`}`,
+        `/abspielen/${previous.id}?weiter=1${place === undefined ? '' : `&liste=${String(place - 1)}`}`,
         { replace: true, instant: true },
       );
-  }, [previous?.id, position]);
+  }, [previous?.id, place]);
 
   /** Der Countdown ist abgelaufen, ohne dass jemand etwas gedrückt hat. */
   const advance = useCallback(() => {
@@ -943,7 +1010,7 @@ function Feature({
             setHelping(false);
             void load({
               subtitleIndex: index,
-              startMs: Math.round((video?.currentTime ?? 0) * 1000),
+              startMs: Math.round(position()),
             });
           }}
         />
@@ -1052,6 +1119,17 @@ function Feature({
                 />
                 <QualityMenu
                   ticket={ticket}
+                  limit={user.maxBitrate}
+                  sound={preferences}
+                  onSound={(change) => {
+                    const startMs = Math.round(position());
+                    savePreferences.mutate(change, {
+                      onSuccess: () => {
+                        void load({ startMs });
+                      },
+                      onError: toastError,
+                    });
+                  }}
                   rate={rate}
                   onRate={setRate}
                   onQuality={(limit) => {
@@ -1121,6 +1199,7 @@ function Feature({
               durationMs={duration}
               segments={ticket.segments}
               chapters={ticket.chapters}
+              {...(ticket.parts && { parts: ticket.parts })}
               {...(stinger !== undefined && { stingerMs: stinger })}
               {...(ticket.trickplay && { trickplay: ticket.trickplay })}
               previewWidth={window.innerWidth < 760 ? 180 : 280}
@@ -1343,11 +1422,18 @@ const QUALITIES = [
 
 function QualityMenu({
   ticket,
+  limit,
+  sound,
+  onSound,
   rate,
   onRate,
   onQuality,
 }: {
   ticket: PlayTicket;
+  /** Höchste Übertragungsrate des Kontos. */
+  limit: number | null;
+  sound: Pick<Preferences, 'dialogBoost' | 'normalizeVolume'>;
+  onSound: (change: Partial<Preferences>) => void;
   rate: number;
   onRate: (rate: number) => void;
   onQuality: (limit: {
@@ -1357,16 +1443,38 @@ function QualityMenu({
 }) {
   const [quality, setQuality] = useState(0);
   const entries: MenuEntry[] = [
-    ...QUALITIES.map((option, i) => ({
-      label: option.label,
-      checked: i === quality,
-      icon: <Tick on={i === quality} />,
+    ...QUALITIES.flatMap((option, i) => {
+      // Mehr als das Konto erlaubt, liefert der Server ohnehin nicht.
+      if (limit && (option.maxBitrate ?? 0) > limit) return [];
+      const entry: MenuEntry = {
+        label:
+          limit && !option.maxBitrate
+            ? `Höchstens ${(limit / 1_000_000).toLocaleString('de-DE')} Mbit/s`
+            : option.label,
+        checked: i === quality,
+        icon: <Tick on={i === quality} />,
+        onSelect: () => {
+          setQuality(i);
+          onQuality({
+            maxBitrate: option.maxBitrate,
+            maxHeight: option.maxHeight,
+          });
+        },
+      };
+      return [entry];
+    }),
+    ...(
+      [
+        ['dialogBoost', 'Dialoge anheben'],
+        ['normalizeVolume', 'Lautstärke angleichen'],
+      ] as const
+    ).map(([key, label], i) => ({
+      label,
+      separated: i === 0,
+      checked: sound[key],
+      icon: <Tick on={sound[key]} />,
       onSelect: () => {
-        setQuality(i);
-        onQuality({
-          maxBitrate: option.maxBitrate,
-          maxHeight: option.maxHeight,
-        });
+        onSound({ [key]: !sound[key] });
       },
     })),
     ...[0.75, 1, 1.25, 1.5, 2].map((value, i) => ({

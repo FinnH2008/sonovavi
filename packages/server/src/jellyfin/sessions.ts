@@ -19,6 +19,7 @@ import type { AppContext, Identity, NowPlayingEntry } from '../context.js';
 import { findPlayable, mapContext, sourceFile, toDtos } from './data.js';
 import { bodyOf, identityOf, lowerKeys, param, queryOf } from './http.js';
 import type { PlayState } from './state.js';
+import { timelineOf } from '../playback/parts.js';
 
 const COMMANDS: readonly GeneralCommandType[] = [
   'MoveUp',
@@ -281,9 +282,17 @@ export function sessionRoutes(
     const running = ctx.playback
       .nowPlaying()
       .find((entry) => entry.playSessionId === playSessionId);
+    // Apps melden die Stelle in der Datei, gemerkt ist die im ganzen Film.
+    const offsetMs =
+      timelineOf(ctx.store.files.ofItem(playable.item.id), file)?.parts.find(
+        (part) => part.file.id === file.id,
+      )?.offsetMs ?? 0;
     const positionMs = Number.isFinite(ticks)
       ? fromTicks(ticks)
-      : (running?.positionMs ?? playable.item.position_ms);
+      : Math.max(
+          0,
+          (running?.positionMs ?? playable.item.position_ms) - offsetMs,
+        );
     const claimed = String(input.playmethod ?? '').toLowerCase();
     const method =
       claimed === 'transcode'

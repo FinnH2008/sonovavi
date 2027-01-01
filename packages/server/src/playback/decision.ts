@@ -17,6 +17,12 @@ export interface PlaybackDecision {
 export interface DecisionOptions {
   /** Schlüsselbilder sind bekannt, das Bild lässt sich also umpacken. */
   canCopyVideo: boolean;
+  /** HEVC darf als Ausgabe entstehen (Einstellung und Encoder). */
+  hevc?: boolean;
+  /** Höchste Übertragungsrate des Kontos. */
+  bitrateLimit?: number | undefined;
+  dialogBoost?: boolean;
+  normalizeVolume?: boolean;
 }
 
 const DIRECT_CONTAINERS = new Set(['mp4', 'm4v', 'mov', 'webm']);
@@ -85,6 +91,16 @@ function playsAudio(codec: string, capabilities: PlayCapabilities): boolean {
   }
 }
 
+/** Mehr Zeilen lohnen sich bei so wenig Daten nicht. */
+const heightFor = (bitrate: number): number | undefined =>
+  bitrate <= 1_500_000
+    ? 480
+    : bitrate <= 4_000_000
+      ? 720
+      : bitrate <= 12_000_000
+        ? 1080
+        : undefined;
+
 const smallest = (...values: (number | undefined)[]) => {
   const known = values.filter((value): value is number => Boolean(value));
   return known.length ? Math.min(...known) : undefined;
@@ -128,7 +144,17 @@ export function decidePlayback(
       'Dein Bildschirm zeigt kein HDR; die Farben werden angepasst.',
     );
   }
-  const maxHeight = smallest(request.maxHeight, caps.maxHeight);
+  const { bitrateLimit } = options;
+  const maxBitrate = smallest(request.maxBitrate, bitrateLimit);
+  // Ohne bekannte Rate lässt sich die Grenze des Kontos nicht zusichern.
+  const overLimit = Boolean(
+    bitrateLimit && (!file.bitrate || file.bitrate > bitrateLimit),
+  );
+  const maxHeight = smallest(
+    request.maxHeight,
+    caps.maxHeight,
+    overLimit ? heightFor(bitrateLimit as number) : undefined,
+  );
   const height = video.height ?? file.height ?? 0;
   if (maxHeight && height > maxHeight) {
     videoReasons.push(`Das Bild wird auf ${maxHeight} Zeilen verkleinert.`);
@@ -136,6 +162,10 @@ export function decidePlayback(
   if (request.maxBitrate && file.bitrate > request.maxBitrate) {
     videoReasons.push(
       'Die Datei ist größer als die gewählte Übertragungsrate.',
+    );
+  } else if (overLimit) {
+    videoReasons.push(
+      'Dein Konto begrenzt die Übertragungsrate; die Datei wird verkleinert.',
     );
   }
   if (video.interlaced) {
@@ -156,6 +186,16 @@ export function decidePlayback(
     audioReasons.push(`Tonspur ${audioName(audio.codec)} wird umgewandelt.`);
   }
 
+  const effects = Boolean(
+    audio && (options.dialogBoost || options.normalizeVolume),
+  );
+  if (audio && options.dialogBoost) {
+    audioReasons.push('Dialoge werden angehoben.');
+  }
+  if (audio && options.normalizeVolume) {
+    audioReasons.push('Die Lautstärke wird angeglichen.');
+  }
+
   const container = file.container;
   const containerFits =
     DIRECT_CONTAINERS.has(container) || (container === 'mkv' && caps.mkv);
@@ -163,6 +203,7 @@ export function decidePlayback(
   if (
     videoReasons.length === 0 &&
     audioSupported &&
+    !effects &&
     !otherTrack &&
     containerFits
   ) {
@@ -190,18 +231,21 @@ export function decidePlayback(
   if (remux) {
     videoPlan = { mode: 'copy' };
   } else {
-    const codec = !caps.h264 && caps.vp9 ? 'vp9' : 'h264';
+    const codec =
+      !caps.h264 && caps.vp9
+        ? 'vp9'
+        : options.hevc && caps.hevc
+          ? 'hevc'
+          : 'h264';
     const target = outputSize(video, maxHeight);
+    // HEVC braucht für dasselbe Bild etwa ein Drittel weniger.
+    const standard = Math.round(
+      defaultVideoBitrate(target.height) * (codec === 'hevc' ? 0.65 : 1),
+    );
     const audioShare = audio ? AUDIO_BITRATE : 0;
-    const bitrate = request.maxBitrate
-      ? Math.max(
-          300_000,
-          Math.min(
-            defaultVideoBitrate(target.height),
-            request.maxBitrate - audioShare,
-          ),
-        )
-      : defaultVideoBitrate(target.height);
+    const bitrate = maxBitrate
+      ? Math.max(300_000, Math.min(standard, maxBitrate - audioShare))
+      : standard;
     videoPlan = {
       mode: 'encode',
       codec,
@@ -217,19 +261,22 @@ export function decidePlayback(
   if (audio) {
     // Beim Umrechnen wird auch der Ton neu erzeugt: eine Fehlerquelle weniger.
     audioPlan =
-      audioSupported && remux
+      audioSupported && remux && !effects
         ? { mode: 'copy' }
         : {
             mode: 'encode',
             codec: audioCodec,
             channels: 2,
             bitrate: AUDIO_BITRATE,
+            ...(options.dialogBoost && { dialog: true }),
+            ...(options.normalizeVolume && { normalize: true }),
           };
   }
 
   const needsMp4 =
     (videoPlan.mode === 'copy' && video.codec !== 'h264') ||
     videoPlan.codec === 'vp9' ||
+    videoPlan.codec === 'hevc' ||
     (audioPlan.mode === 'encode' && audioPlan.codec === 'opus') ||
     (audioPlan.mode === 'copy' &&
       (audio?.codec === 'opus' || audio?.codec === 'flac'));

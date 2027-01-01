@@ -1,6 +1,6 @@
 import type { FastifyBaseLogger } from 'fastify';
 import { parseSubtitleSuffix, type MediaStreamInfo } from '@sonovavi/core';
-import type { Library, Store } from '@sonovavi/db';
+import type { Library, MediaFile, Store } from '@sonovavi/db';
 import { probeFile, type Tools } from '@sonovavi/media';
 import type { PlannedFile } from './plan.js';
 import type { ExternalSubtitle } from './walk.js';
@@ -60,15 +60,19 @@ export async function pool<T>(
   );
 }
 
+/** Dateien mit gleichem Schlüssel sind Teile derselben Fassung. */
+export const versionKey = (file: MediaFile): string =>
+  file.part
+    ? `${file.edition}|${file.quality}|${file.path.replace(/[^/\\]*$/, '')}`
+    : file.id;
+
 /** Nach dem Messen steht fest, welche Fassung die beste ist. */
 export function rankVersions(store: Store, itemId: string): void {
   const files = store.files.ofItem(itemId);
   const versions = new Map<string, typeof files>();
   for (const file of files) {
     // Teile eines Films teilen sich den Rang.
-    const key = file.part
-      ? `${file.edition}|${file.quality}|${file.path.replace(/[^/\\]*$/, '')}`
-      : file.id;
+    const key = versionKey(file);
     const parts = versions.get(key);
     if (parts) parts.push(file);
     else versions.set(key, [file]);

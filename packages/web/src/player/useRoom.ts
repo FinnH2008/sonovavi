@@ -18,7 +18,14 @@ export function useRoom(
   code: string | null,
   video: HTMLVideoElement | null,
   ready: boolean,
+  /** Der Saal rechnet in der Zeit des ganzen Films, auch über Teile hinweg. */
+  timeline: {
+    position: () => number;
+    seek: (seconds: number) => void;
+  },
 ) {
+  const film = useRef(timeline);
+  film.current = timeline;
   const user = useUser();
   const [room, setRoom] = useState<Room>();
   const [reactions, setReactions] = useState<Reaction[]>([]);
@@ -39,8 +46,8 @@ export function useRoom(
       if (!video || !ready) return;
       applying.current = Date.now() + 700;
       const wanted = target(next);
-      if (Math.abs(video.currentTime - wanted) > 0.8)
-        video.currentTime = wanted;
+      if (Math.abs(film.current.position() - wanted) > 0.8)
+        film.current.seek(wanted);
       if (next.playing && video.paused)
         void video.play().catch(() => undefined);
       if (!next.playing && !video.paused) video.pause();
@@ -105,7 +112,9 @@ export function useRoom(
     if (!code || !video || !ready) return;
     const tell = () => {
       if (Date.now() < applying.current) return;
-      const positionMs = Math.round(video.currentTime * 1000);
+      // Beim Wechsel zum nächsten Teil hält keiner für alle an.
+      if (video.ended || video.readyState === 0) return;
+      const positionMs = Math.round(film.current.position() * 1000);
       api
         .post(`/rooms/${code}/state`, { playing: !video.paused, positionMs })
         .catch(() => undefined);
@@ -117,10 +126,10 @@ export function useRoom(
     const timer = setInterval(() => {
       const now = latest.current;
       if (!now?.playing || video.paused) return;
-      const drift = target(now) - video.currentTime;
+      const drift = target(now) - film.current.position();
       if (Math.abs(drift) > 2.5) {
         applying.current = Date.now() + 700;
-        video.currentTime = target(now);
+        film.current.seek(target(now));
         video.playbackRate = 1;
       } else
         video.playbackRate =
@@ -135,9 +144,31 @@ export function useRoom(
     };
   }, [code, ready, target, video]);
 
+  /** Ein Sprung in einen anderen Teil, bevor dessen Datei geladen ist. */
+  const jumped = useCallback(
+    (positionMs: number) => {
+      const now = latest.current;
+      if (!code || !now) return;
+      latest.current = {
+        ...now,
+        positionMs,
+        at: Date.now() + offset.current,
+      };
+      api
+        .post(`/rooms/${code}/state`, { playing: now.playing, positionMs })
+        .catch(() => undefined);
+    },
+    [code],
+  );
+
   const react = (emoji: string) => {
     if (code)
       api.post(`/rooms/${code}/reaction`, { emoji }).catch(() => undefined);
   };
-  return { room, reactions, react };
+  /** Nach dem Laden eines weiteren Teils wieder in den Takt. */
+  const resync = useCallback(() => {
+    if (latest.current) apply(latest.current);
+  }, [apply]);
+
+  return { room, reactions, react, jumped, resync };
 }

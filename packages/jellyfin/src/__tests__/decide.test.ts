@@ -349,3 +349,33 @@ describe('Web-Client', () => {
     expect(result.hls).toBeUndefined();
   });
 });
+
+describe('HEVC als Ausgabe', () => {
+  const device: DeviceProfile = {
+    ...avPlayer,
+    directPlayProfiles: [],
+    transcodingProfiles: [
+      {
+        type: 'video',
+        protocol: 'hls',
+        context: 'streaming',
+        container: 'mp4',
+        videoCodec: 'h264,hevc',
+        audioCodec: 'aac',
+      },
+    ],
+  };
+
+  it('bleibt ohne Einstellung bei H.264', () => {
+    const result = decide(mp4, device, { allowVideoStreamCopy: false });
+    expect(result.hls?.video.codec).toBe('h264');
+  });
+
+  it('nimmt mit Einstellung HEVC, wenn neu gerechnet wird', () => {
+    const result = decide(mp4, device, {
+      preferHevc: true,
+      allowVideoStreamCopy: false,
+    });
+    expect(result.hls?.video.codec).toBe('hevc');
+  });
+});

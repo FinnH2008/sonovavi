@@ -2,9 +2,15 @@
 import type { UserItemDataDto } from '@jellyfin/sdk/lib/generated-client/models';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { NotFoundError } from '@sonovavi/core';
-import { fromTicks, toUserData, UNWATCHED } from '@sonovavi/jellyfin';
+import {
+  fromTicks,
+  resumable,
+  toUserData,
+  UNWATCHED,
+} from '@sonovavi/jellyfin';
 import type { AppContext } from '../context.js';
 import { findListed } from './data.js';
+import { timelineOf } from '../playback/parts.js';
 import { bodyOf, idParam, queryOf, subjectOf, type Subject } from './http.js';
 import { INTRO_ID } from './intro.js';
 
@@ -26,9 +32,9 @@ export function userDataFor(
           who.viewer,
         )
       : undefined;
-  const duration =
-    ctx.store.files.ofItem(id)[0]?.durationMs ?? item.runtime_ms ?? undefined;
-  return toUserData(id, item, {
+  const files = ctx.store.files.ofItem(id);
+  const duration = files[0]?.durationMs ?? item.runtime_ms ?? undefined;
+  return toUserData(id, resumable(item, files), {
     unplayed: item.unplayed_count,
     ...(total !== undefined && { total }),
     ...(duration !== undefined && { durationMs: duration }),
@@ -129,13 +135,14 @@ export function userDataRoutes(app: FastifyInstance, ctx: AppContext): void {
       } else if (typeof body.likes === 'boolean') {
         watching.setStars(userId, id, body.likes ? 5 : 1);
       }
-      const file = ctx.store.files.ofItem(id)[0];
+      const files = ctx.store.files.ofItem(id);
+      const [file] = files;
       if (typeof body.playbackpositionticks === 'number' && file) {
         watching.saveProgress({
           userId,
           itemId: id,
           positionMs: fromTicks(body.playbackpositionticks),
-          durationMs: file.durationMs,
+          durationMs: timelineOf(files, file)?.durationMs ?? file.durationMs,
           final: true,
         });
       }

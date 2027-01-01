@@ -1,4 +1,9 @@
-import type { ApiSegment, ApiTrickplay, Chapter } from '@sonovavi/core/browser';
+import type {
+  ApiSegment,
+  ApiTrickplay,
+  Chapter,
+  PlayPart,
+} from '@sonovavi/core/browser';
 import {
   useCallback,
   useEffect,
@@ -36,6 +41,8 @@ interface Props {
   chapters?: readonly Chapter[];
   stingerMs?: number;
   trickplay?: ApiTrickplay;
+  /** Bei mehreren Teilen hat jeder seine eigenen Vorschaubilder. */
+  parts?: readonly PlayPart[];
   previewWidth?: number;
   onSeek: (ms: number) => void;
   onHover?: (ms: number | null) => void;
@@ -55,6 +62,7 @@ export function Lichtwelle({
   chapters = [],
   stingerMs,
   trickplay,
+  parts,
   previewWidth = 240,
   onSeek,
   onHover,
@@ -231,6 +239,9 @@ export function Lichtwelle({
     hover === null
       ? undefined
       : chapters.findLast((c) => c.startMs <= hover + 1)?.title;
+  const part =
+    hover === null ? undefined : parts?.findLast((p) => p.offsetMs <= hover);
+  const preview = parts ? part?.trickplay : trickplay;
   const percent = (ms: number) =>
     `${String((ms / Math.max(1, durationMs)) * 100)}%`;
 
@@ -299,10 +310,10 @@ export function Lichtwelle({
             left: `clamp(${String(previewWidth / 2)}px, ${percent(hover)}, calc(100% - ${String(previewWidth / 2)}px))`,
           }}
         >
-          {trickplay && (
+          {preview && (
             <Szenenbild
-              trickplay={trickplay}
-              timeMs={hover}
+              trickplay={preview}
+              timeMs={hover - (part?.offsetMs ?? 0)}
               width={previewWidth}
             />
           )}

@@ -5,11 +5,12 @@ import type {
 } from '@jellyfin/sdk/lib/generated-client/models';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { newId, normalizeId, NotFoundError } from '@sonovavi/core';
-import type { MediaFile } from '@sonovavi/db';
+import { bitrateLimit, type MediaFile } from '@sonovavi/db';
 import {
   decideStream,
   defaultTracks,
   parseDeviceProfile,
+  selectAudio,
   sourceFiles,
   sourceIdOf,
   toMediaSource,
@@ -128,6 +129,9 @@ export function playbackRoutes(
     const info = clientInfo(request);
     const token = info.token ?? '';
     const remembered = ctx.store.watching.get(who.user.id, item.id);
+    const hevc = await ctx.playback.hevcOutput();
+    // Der Vorspann ist kurz und zählt nicht gegen die Grenze.
+    const limit = playable.intro ? undefined : bitrateLimit(who.identity.user);
 
     const toSource = (file: MediaFile, first: boolean): MediaSourceInfo => {
       const sourceId = sourceIdOf(item.id, file, files);
@@ -143,15 +147,22 @@ export function playbackRoutes(
       const audioIndex = (first && wishes.audioIndex) || defaults.audio;
       const subtitleIndex =
         (first ? wishes.subtitleIndex : undefined) ?? defaults.subtitle;
+      const asked =
+        wishes.maxBitrate ?? wishes.profile?.maxStreamingBitrate ?? Infinity;
+      const maxBitrate = limit ? Math.min(limit, asked) : wishes.maxBitrate;
+      const audio = selectAudio(file, audioIndex);
+      // Unkomprimierter Ton würde die Grenze allein sprengen.
+      const heavyAudio = limit && (audio?.bitrate ?? Infinity) > 640_000;
       const decision = decideStream(file, wishes.profile, {
         ...(audioIndex !== undefined && { audioIndex }),
         subtitleIndex,
-        ...(wishes.maxBitrate && { maxBitrate: wishes.maxBitrate }),
+        ...(maxBitrate && { maxBitrate }),
+        preferHevc: hevc,
         enableDirectPlay: wishes.enableDirectPlay,
         enableDirectStream: wishes.enableDirectStream,
         enableTranscoding: wishes.enableTranscoding,
         allowVideoStreamCopy: wishes.allowVideoStreamCopy,
-        allowAudioStreamCopy: wishes.allowAudioStreamCopy,
+        allowAudioStreamCopy: wishes.allowAudioStreamCopy && !heavyAudio,
         canCopyVideo: ctx.playback.canCopyVideo(file.id),
       });
       const deliveries = new Map<number, SubtitleDelivery>(

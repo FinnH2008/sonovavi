@@ -13,6 +13,10 @@ export const mayWatchTogether = (user: UserRow): boolean =>
 export const mayEditPlaylists = (user: UserRow): boolean =>
   user.is_admin === 1 || user.can_playlists === 1;
 
+/** Höchste Übertragungsrate des Kontos; Verwalter haben keine. */
+export const bitrateLimit = (user: UserRow): number | undefined =>
+  user.is_admin === 1 ? undefined : (user.max_bitrate ?? undefined);
+
 export function createUserRepo(db: Sqlite) {
   const byId = db.prepare<[string], UserRow>(
     'SELECT * FROM users WHERE id = ?',

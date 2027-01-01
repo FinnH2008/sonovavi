@@ -33,6 +33,7 @@ export interface UserRow {
   window_to: number | null;
   can_watch_together: number;
   can_playlists: number;
+  max_bitrate: number | null;
   created_at: number;
   last_login_at: number | null;
   last_seen_at: number | null;

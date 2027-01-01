@@ -38,7 +38,7 @@ Sonovavi ist das Gegenstück zu [Sonora](https://github.com/FinnH2008/Sonora): S
 
 ## Stand
 
-Sonovavi ist in Version 0.13.0. Bevor du es einrichtest, solltest du wissen:
+Sonovavi ist in Version 0.14.0. Bevor du es einrichtest, solltest du wissen:
 
 - **Es gibt noch kein fertiges Image.** `ghcr.io/finnh2008/sonovavi` entsteht erst durch die CI. Bis dahin baust du selbst, siehe [Schnellstart](#schnellstart).
 - **Die Jellyfin-Schnittstelle** wurde mit der offiziellen Jellyfin-Weboberfläche 12.4 geprüft und gegen den Quelltext von Swiftfin abgeglichen. Auf einem echten Apple TV oder mit anderen Apps wurde sie nicht geprüft. Den Vorspann zeigt Swiftfin nicht, weil es nicht nach Vorfilmen fragt.
@@ -246,6 +246,7 @@ Alle Einstellungen sind Umgebungsvariablen. Die Vorlage mit Erklärungen ist [.e
 | `HWACCEL`                                           | `auto`                               | `auto`, `off`, `vaapi`, `qsv` oder `nvenc`                       |
 | `VAAPI_DEVICE`                                      | `/dev/dri/renderD128`                | Render-Gerät für VAAPI                                           |
 | `MAX_TRANSCODES`                                    | `3`                                  | Gleichzeitige Umwandlungen                                       |
+| `TRANSCODE_HEVC`                                    | `false`                              | HEVC ausgeben, wenn Client und Encoder es können                 |
 | `ANALYSIS_ENABLED`                                  | `true`                               | Analyse für Lichtspur, Vorschaubilder und Serienvorspann         |
 | `SCAN_INTERVAL_MINUTES`                             | `60`                                 | Vorgabe für den Abstand beim Einlesen, `0` heißt nur von Hand    |
 | `DISCOVERY_ENABLED`                                 | `true`                               | Suche im Heimnetz über UDP 7359                                  |

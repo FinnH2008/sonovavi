@@ -1,6 +1,10 @@
 import { newId, WATCHED_RATIO } from '@sonovavi/core';
 import type { ItemRow, MediaFile } from '@sonovavi/db';
-import { detectEncoder, type EncoderChoice } from '@sonovavi/media';
+import {
+  detectEncoder,
+  detectHevcEncoder,
+  type EncoderChoice,
+} from '@sonovavi/media';
 import type {
   AppContext,
   NowPlayingEntry,
@@ -8,6 +12,7 @@ import type {
   ProgressReport,
 } from '../context.js';
 import { createHlsManager, type Timing } from './hls.js';
+import { timelineOf, type Timeline } from './parts.js';
 
 export type PlaybackContext = Pick<
   AppContext,
@@ -29,11 +34,15 @@ const DIARY_MIN_MS = 30_000;
 /** So lange zählen Meldungen einer beendeten Wiedergabe nicht mehr. */
 const STOPPED_MS = 60_000;
 
+/** So lange darf der nächste Teil auf sich warten lassen. */
+const NEXT_PART_MS = 60_000;
+
 interface Watching extends NowPlayingEntry {
   diaryId: string;
   completed: boolean;
   /** Der Beginn wurde gemeldet; nur dann auch das Ende. */
   announced: boolean;
+  timeline?: Timeline;
 }
 
 export function createPlayback(
@@ -44,6 +53,10 @@ export function createPlayback(
   const now = options.now ?? Date.now;
   const running = new Map<string, Watching>();
   const stopped = new Map<string, number>();
+  /** Beendete Teile eines Films, damit der nächste denselben Abend fortsetzt. */
+  const parked = new Map<string, Watching>();
+  const partKey = (entry: Pick<Watching, 'identity' | 'item'>) =>
+    `${entry.identity.user.id}:${entry.identity.session.id}:${entry.item.id}`;
 
   let encoder: EncoderChoice['name'] = 'libx264';
   const detected = detectEncoder(
@@ -63,46 +76,55 @@ export function createPlayback(
     );
   };
 
+  const hevc = config.TRANSCODE_HEVC
+    ? detected.then((choice) => detectHevcEncoder(tools, choice))
+    : Promise.resolve(undefined);
+
   const hls = createHlsManager({
     tools,
     directory: paths.transcodes,
     encoder: detected,
+    hevcEncoder: hevc,
     maxTranscodes: config.MAX_TRANSCODES,
     log,
     keyframes: keyframesOf,
     ...(options.timing && { timing: options.timing }),
   });
 
-  function creditsStart(file: MediaFile): number | undefined {
-    return store.files
-      .segments(file.id)
+  /** Beginn des Abspanns auf der Zeitleiste; er steht im letzten Teil. */
+  function creditsStart(entry: Watching): number | undefined {
+    const last = entry.timeline?.parts.at(-1);
+    const offset = last?.offsetMs ?? 0;
+    const start = store.files
+      .segments(last?.file.id ?? entry.file.id)
       .find(
         (segment) =>
           segment.kind === 'outro' &&
-          segment.start_ms >= file.durationMs * 0.75,
+          offset + segment.start_ms >= entry.durationMs * 0.75,
       )?.start_ms;
+    return start === undefined ? undefined : offset + start;
   }
 
   function persist(entry: Watching, final: boolean): void {
-    const { identity, item, file, positionMs } = entry;
+    const { identity, item, durationMs, positionMs } = entry;
     const userId = identity.user.id;
-    const credits = creditsStart(file);
+    const credits = creditsStart(entry);
     const { finished } = store.watching.saveProgress({
       userId,
       itemId: item.id,
       positionMs,
-      durationMs: file.durationMs,
+      durationMs,
       ...(credits !== undefined && { creditsStartMs: credits }),
       final,
     });
     // Wer nur ans Ende springt, hat den Film nicht gesehen.
     const doneAt = Math.min(
       credits ?? Number.POSITIVE_INFINITY,
-      file.durationMs * WATCHED_RATIO,
+      durationMs * WATCHED_RATIO,
     );
-    const enough = entry.watchedMs >= Math.min(60_000, file.durationMs * 0.05);
+    const enough = entry.watchedMs >= Math.min(60_000, durationMs * 0.05);
     if (positionMs >= doneAt && enough) entry.completed = true;
-    const worth = Math.min(DIARY_MIN_MS, file.durationMs * 0.05);
+    const worth = Math.min(DIARY_MIN_MS, durationMs * 0.05);
     if (entry.completed || (entry.watchedMs > 0 && entry.watchedMs >= worth)) {
       store.watching.savePlay({
         id: entry.diaryId,
@@ -164,10 +186,17 @@ export function createPlayback(
       end(key, entry);
       entry = undefined;
     }
-    const position = Math.max(
-      0,
-      Math.min(input.positionMs, input.file.durationMs || input.positionMs),
-    );
+    const timeline = timelineOf(store.files.ofItem(input.item.id), input.file);
+    const offsetMs =
+      timeline?.parts.find((part) => part.file.id === input.file.id)
+        ?.offsetMs ?? 0;
+    const position =
+      offsetMs +
+      Math.max(
+        0,
+        Math.min(input.positionMs, input.file.durationMs || input.positionMs),
+      );
+    const durationMs = timeline?.durationMs ?? input.file.durationMs;
     if (!entry) {
       entry = {
         playSessionId: input.playSessionId,
@@ -181,10 +210,25 @@ export function createPlayback(
         updatedAt: time,
         watchedMs: 0,
         positionMs: position,
+        durationMs,
+        offsetMs,
+        ...(timeline && { timeline }),
         paused: input.paused,
         method: input.method,
         reasons: input.reasons ?? [],
       };
+      const before = timeline && parked.get(partKey(entry));
+      if (before) {
+        parked.delete(partKey(entry));
+        const next =
+          before.file.id !== input.file.id &&
+          time - before.updatedAt < NEXT_PART_MS &&
+          timeline.parts.some((part) => part.file.id === before.file.id);
+        if (next) {
+          const { diaryId, startedAt, watchedMs, completed } = before;
+          Object.assign(entry, { diaryId, startedAt, watchedMs, completed });
+        }
+      }
       running.set(key, entry);
     } else {
       // Gezählt wird nur Fortschritt, der zur vergangenen Zeit passt.
@@ -212,6 +256,9 @@ export function createPlayback(
 
     if (input.event === 'stop') {
       end(key, entry);
+      if (entry.timeline) {
+        parked.set(partKey(entry), { ...entry, updatedAt: time });
+      }
       return;
     }
     // Ein Start meldet oft Position 0 und darf die gemerkte Stelle nicht löschen.
@@ -280,6 +327,8 @@ export function createPlayback(
         updatedAt: entry.updatedAt,
         watchedMs: Math.round(entry.watchedMs),
         positionMs: entry.positionMs,
+        durationMs: entry.durationMs,
+        offsetMs: entry.offsetMs,
         paused: entry.paused,
         method: entry.method,
         reasons: entry.reasons,
@@ -292,9 +341,11 @@ export function createPlayback(
       })),
     canCopyVideo: (fileId) => keyframesOf(fileId) !== undefined,
     encoderName: () => encoder,
+    hevcOutput: async () => (await hevc) !== undefined,
     async stop() {
       clearInterval(sweeper);
       for (const [key, entry] of running) end(key, entry);
+      parked.clear();
       await hls.stop();
     },
   };

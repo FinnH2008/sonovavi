@@ -347,7 +347,10 @@ function Loaded({ item }: { item: ItemDetail }) {
             label={`Stellen in ${item.title}`}
             colors={light.colors}
             tempo={light.tempoCurve}
-            durationMs={item.files[0]?.durationMs ?? item.runtimeMs}
+            durationMs={
+              item.timelineMs ?? item.files[0]?.durationMs ?? item.runtimeMs
+            }
+            {...(item.parts && { parts: item.parts })}
             timeMs={item.positionMs}
             showsProgress={item.positionMs > 0}
             segments={item.segments}

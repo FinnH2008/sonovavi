@@ -96,3 +96,20 @@ export function chooseTracks(input: {
       pickSubtitle(streams, user, audio, input.fallbackLanguage),
   };
 }
+
+/** Dieselbe Spur im nächsten Teil: gleiche Nummer, sonst gleiche Sprache. */
+export function matchTrack(
+  from: readonly MediaStreamInfo[],
+  to: readonly MediaStreamInfo[],
+  index: number | undefined,
+): number | undefined {
+  const source = from.find((stream) => stream.index === index);
+  if (!source) return index;
+  const alike = to.filter(
+    (stream) =>
+      stream.type === source.type &&
+      languageKey(stream.language) === languageKey(source.language) &&
+      stream.isForced === source.isForced,
+  );
+  return (alike.find((stream) => stream.index === index) ?? alike[0])?.index;
+}

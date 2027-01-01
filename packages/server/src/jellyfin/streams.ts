@@ -16,6 +16,7 @@ import {
   type SegmentKind,
 } from '@sonovavi/core';
 import {
+  bitrateLimit,
   mayDownload,
   type MediaFile,
   type TrickplayInfo,
@@ -29,7 +30,11 @@ import {
   sourceFiles,
   toTicks,
 } from '@sonovavi/jellyfin';
-import { contentDisposition, sendRanged } from '../api/stream.js';
+import {
+  contentDisposition,
+  requireWithinLimit,
+  sendRanged,
+} from '../api/stream.js';
 import { videoMime } from '../api/play.js';
 import type { AppContext, HlsSession } from '../context.js';
 import { findPlayable, sourceFile, type Playable } from './data.js';
@@ -85,6 +90,7 @@ export function streamRoutes(
       .flatMap((id) => ctx.store.users.get(id) ?? []);
     const user =
       users.find((u) => u.daily_minutes !== null || u.window_from !== null) ??
+      users.find((u) => bitrateLimit(u) !== undefined) ??
       users[0];
     return user ?? identityOf(ctx, request).user;
   };
@@ -94,11 +100,12 @@ export function streamRoutes(
     const id = idParam(request);
     const user = streamUser(request, id);
     const query = queryOf(request);
-    const { file } = await locate(
+    const { playable, file } = await locate(
       request,
       query.str('mediasourceid'),
       ctx.auth.viewerOf(user),
     );
+    if (!playable.intro) requireWithinLimit(user, file);
     if (request.method === 'HEAD') ctx.limits.check(user);
     else ctx.limits.watch(user);
     const wanted = param(request, 'container');
@@ -142,6 +149,10 @@ export function streamRoutes(
           (attachment || !state.granted(request.ip, playable.item.id).length)
         ) {
           throw new ForbiddenError('Herunterladen ist nicht erlaubt.');
+        }
+        // Wer herunterladen darf, bekommt die Datei ohnehin.
+        if (!mayDownload(user) && !playable.intro) {
+          requireWithinLimit(user, file);
         }
         if (attachment || request.method === 'HEAD') ctx.limits.check(user);
         else ctx.limits.watch(user);

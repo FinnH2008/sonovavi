@@ -34,6 +34,8 @@ export const EnvSchema = z.object({
   HWACCEL: z.enum(HWACCEL_MODES).default('auto'),
   VAAPI_DEVICE: z.string().default('/dev/dri/renderD128'),
   MAX_TRANSCODES: int(3, 1, 32),
+  /** HEVC als Ausgabe, wenn der Client es abspielt und ein Encoder da ist. */
+  TRANSCODE_HEVC: flag(false),
   ANALYSIS_ENABLED: flag(true),
   SCAN_INTERVAL_MINUTES: int(60, 0, 10_080),
   DISCOVERY_ENABLED: flag(true),

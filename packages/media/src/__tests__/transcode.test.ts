@@ -8,6 +8,7 @@ import {
   buildHlsArgs,
   codecString,
   detectEncoder,
+  detectHevcEncoder,
   escapeFilterPath,
   outputSize,
   run,
@@ -71,6 +72,59 @@ describe('ffmpeg-Aufrufe', () => {
     const missing = await detectEncoder(tools, 'vaapi', '/dev/gibt-es-nicht');
     expect(missing.name).toBe('libx264');
   });
+
+  it('baut Klangoptionen und HEVC so, dass ffmpeg sie annimmt', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'klang-'));
+    const input = path.join(dir, 'in.mkv');
+    await run(tools.ffmpeg, [
+      '-v',
+      'error',
+      '-f',
+      'lavfi',
+      '-i',
+      'testsrc2=s=160x120:r=25:d=2',
+      '-f',
+      'lavfi',
+      '-i',
+      'aevalsrc=sin(440*2*PI*t)|0|0|0|0|0:c=5.1:d=2',
+      '-c:v',
+      'libx264',
+      '-preset',
+      'ultrafast',
+      '-c:a',
+      'aac',
+      input,
+    ]);
+    const encoder = await detectHevcEncoder(tools, SOFTWARE_ENCODER);
+    // Ohne libx265 fällt der Server auf H.264 zurück.
+    if (!encoder) return;
+    for (const channels of [1, 2, 6]) {
+      const out = await fs.mkdtemp(path.join(dir, 'out-'));
+      const args = buildHlsArgs({
+        input,
+        outDir: out,
+        segmentType: 'mp4',
+        startSegment: 0,
+        starts: [0],
+        video: {
+          mode: 'encode',
+          codec: 'hevc',
+          stream: video({ width: 160, height: 120 }),
+        },
+        audio: {
+          mode: 'encode',
+          dialog: true,
+          normalize: true,
+          stream: { ...video({}), index: 1, type: 'audio', channels },
+        },
+        encoder,
+        runId: 1,
+      });
+      await run(tools.ffmpeg, args);
+      await expect(fs.stat(path.join(out, '0.m4s'))).resolves.toBeDefined();
+    }
+    await fs.rm(dir, { recursive: true, force: true });
+  }, 60_000);
 
   it('gleicht den Sprungvorlauf nur bei B-Bildern aus', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'preroll-'));

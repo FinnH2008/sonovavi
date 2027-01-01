@@ -1,6 +1,6 @@
 # Plex und Sonovavi im Vergleich
 
-Stand: 1. Januar 2027, Sonovavi 0.13.0.
+Stand: 1. Januar 2027, Sonovavi 0.14.0.
 
 Die Spalte Plex beruht auf Suchergebnissen; die Plex-Seiten selbst ließen sich nicht öffnen. „Pass“ heißt: bei Plex nur mit Plex Pass.
 Die Spalte Sonovavi wurde am Quelltext geprüft.
@@ -25,7 +25,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 - [x] **9. Webhooks und API-Schlüssel**, dazu Hinweise bei neuen Folgen.
 - [x] **10. Stand übernehmen**: „Gesehen“ und Fortschritt aus Plex oder Jellyfin importieren.
 - [x] **11. Kinderschutz**: Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto.
-- [ ] **12. Umwandlung**: Filme in mehreren Teilen in der Web-App, HEVC als Ausgabe, Dialoge anheben und Lautstärke angleichen, Bandbreitengrenzen.
+- [x] **12. Umwandlung**: Filme in mehreren Teilen in der Web-App, HEVC als Ausgabe, Dialoge anheben und Lautstärke angleichen, Bandbreitengrenzen.
 - [ ] **13. Chromecast** (braucht HTTPS und Googles Baustein).
 - [ ] **14. Zugriff von außen**: Hilfe für HTTPS, Unterscheidung Heimnetz und unterwegs.
 - [ ] **15. Offline** in der Web-App und vorab umgewandelte Fassungen.
@@ -48,7 +48,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 | Funktion                                                              | Plex                 | Sonovavi                           | Schritt |
 | --------------------------------------------------------------------- | -------------------- | ---------------------------------- | ------- |
 | Bibliotheken, mehrere Ordner, Ordnerüberwachung, Fassungen, Editionen | ja (Editionen: Pass) | ✅                                 |         |
-| Filme in mehreren Teilen (cd1, cd2)                                   | ja                   | 🟡 nur in Jellyfin-Apps            | 12      |
+| Filme in mehreren Teilen (cd1, cd2)                                   | ja                   | ✅                                 | 12      |
 | Metadaten, Zuordnen, Bearbeiten, Feldsperren, Bildauswahl, NFO        | ja                   | ✅                                 |         |
 | Wertungen aus Kritik und Publikum                                     | ja                   | ✅ mehr Quellen als Plex           |         |
 | Sprache der Metadaten je Bibliothek                                   | ja                   | ✅                                 | 7       |
@@ -57,23 +57,23 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 
 ### Wiedergabe, Ton und Untertitel
 
-| Funktion                                                           | Plex           | Sonovavi                    | Schritt |
-| ------------------------------------------------------------------ | -------------- | --------------------------- | ------- |
-| Direkt abspielen, umpacken, umwandeln, HDR nach SDR                | ja (HDR: Pass) | ✅                          |         |
-| Hardware-Umwandlung                                                | Pass           | 🟡 nur H.264, ungetestet    | 12      |
-| Fortsetzen, Gesehen, nächste Folge, Kapitel, Vorschaubilder, Tempo | ja             | ✅                          |         |
-| Vorfilme und eigener Vorspann                                      | ja             | ✅                          |         |
-| Gemeinsam schauen                                                  | ja             | ✅ (nicht in Jellyfin-Apps) |         |
-| Warteschlange, Zufallswiedergabe                                   | ja             | ✅                          | 1       |
-| Bild-in-Bild, AirPlay, Chromecast                                  | ja             | 🟡 Chromecast fehlt         | 2, 13   |
-| Abbruch, wenn niemand mehr schaut                                  | ja             | ✅                          | 2       |
-| Automatische Anpassung an die Bandbreite, Grenzen je Konto         | ja             | ⬜                          | 12      |
-| Sprache je Konto, externe und Bild-Untertitel                      | ja             | ✅                          |         |
-| Untertitel gestalten und versetzen                                 | ja             | ✅                          | 2       |
-| Untertitel aus dem Player suchen                                   | ja             | ✅ für die Verwaltung       | 2       |
-| Dialoge anheben, Lautstärke angleichen                             | Pass           | ⬜                          | 12      |
-| Intro und Abspann überspringen                                     | Pass           | ✅                          |         |
-| Werbung in Aufnahmen erkennen                                      | ja             | ⬜                          | 16      |
+| Funktion                                                           | Plex           | Sonovavi                              | Schritt |
+| ------------------------------------------------------------------ | -------------- | ------------------------------------- | ------- |
+| Direkt abspielen, umpacken, umwandeln, HDR nach SDR                | ja (HDR: Pass) | ✅                                    |         |
+| Hardware-Umwandlung                                                | Pass           | 🟡 ungetestet                         | 12      |
+| Fortsetzen, Gesehen, nächste Folge, Kapitel, Vorschaubilder, Tempo | ja             | ✅                                    |         |
+| Vorfilme und eigener Vorspann                                      | ja             | ✅                                    |         |
+| Gemeinsam schauen                                                  | ja             | ✅ (nicht in Jellyfin-Apps)           |         |
+| Warteschlange, Zufallswiedergabe                                   | ja             | ✅                                    | 1       |
+| Bild-in-Bild, AirPlay, Chromecast                                  | ja             | 🟡 Chromecast fehlt                   | 2, 13   |
+| Abbruch, wenn niemand mehr schaut                                  | ja             | ✅                                    | 2       |
+| Automatische Anpassung an die Bandbreite, Grenzen je Konto         | ja             | 🟡 Grenze je Konto, nicht automatisch | 12      |
+| Sprache je Konto, externe und Bild-Untertitel                      | ja             | ✅                                    |         |
+| Untertitel gestalten und versetzen                                 | ja             | ✅                                    | 2       |
+| Untertitel aus dem Player suchen                                   | ja             | ✅ für die Verwaltung                 | 2       |
+| Dialoge anheben, Lautstärke angleichen                             | Pass           | ✅ nur Web-App                        | 12      |
+| Intro und Abspann überspringen                                     | Pass           | ✅                                    |         |
+| Werbung in Aufnahmen erkennen                                      | ja             | ⬜                                    | 16      |
 
 ### Konten, Zugriff und Freigabe
 
@@ -125,3 +125,4 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 - 2027-01-01, 0.11.0: Schritt 9 fertig (API-Schlüssel, Webhooks, Hinweise auf neue Folgen). Wartende Webhooks gehen bei einem Neustart verloren; eine alte Sicherung bringt widerrufene Schlüssel zurück.
 - 2027-01-01, 0.12.0: Schritt 10 fertig (Stand aus Jellyfin oder Plex übernehmen). Nur gegen Sonovavi selbst und nachgestellte Antworten geprüft, nicht gegen einen echten Plex- oder Jellyfin-Server.
 - 2027-01-01, 0.13.0: Schritt 11 fertig (Sperren nach Schlagwort, Zeitgrenzen, Rechte je Konto). Offene Lücken: Jellyfin-Bilder und, für 12 Stunden je IP, Jellyfin-Datenströme ohne Anmeldung; laufende Dateiübertragungen werden nicht abgebrochen.
+- 2027-01-01, 0.14.0: Schritt 12 fertig (mehrteilige Filme, HEVC auf Wunsch, Dialoge anheben, Lautstärke angleichen, Bitratengrenze je Konto). Keine automatische Anpassung an die Bandbreite; Hardware-HEVC ungetestet.

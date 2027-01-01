@@ -119,6 +119,26 @@ export function Wiedergabe() {
       </section>
 
       <section>
+        <h2>Klang</h2>
+        <Switch
+          label="Dialoge anheben"
+          hint="Gesprochenes tritt vor Musik und Effekte. Der Server wandelt den Ton dafür um."
+          checked={preferences.dialogBoost}
+          onChange={(dialogBoost) => {
+            save({ dialogBoost });
+          }}
+        />
+        <Switch
+          label="Lautstärke angleichen"
+          hint="Leise und laute Titel klingen ähnlich laut. Gilt in der Web-App; der Server wandelt den Ton um."
+          checked={preferences.normalizeVolume}
+          onChange={(normalizeVolume) => {
+            save({ normalizeVolume });
+          }}
+        />
+      </section>
+
+      <section>
         <h2>Beim Schauen</h2>
         <Switch
           label="Nächste Folge von selbst starten"
