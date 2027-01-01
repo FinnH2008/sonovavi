@@ -51,7 +51,7 @@ Tabelle und [Protokoll](#protokoll) ergänzen. Jeder Schritt gilt erst als ferti
 | Filme in mehreren Teilen (cd1, cd2)                                   | ja                   | 🟡 nur in Jellyfin-Apps            | 12      |
 | Metadaten, Zuordnen, Bearbeiten, Feldsperren, Bildauswahl, NFO        | ja                   | ✅                                 |         |
 | Wertungen aus Kritik und Publikum                                     | ja                   | ✅ mehr Quellen als Plex           |         |
-| Sprache der Metadaten je Bibliothek                                   | ja                   | 🟡 eine für den Server             | 7       |
+| Sprache der Metadaten je Bibliothek                                   | ja                   | ✅                                 | 7       |
 | Nutzerrezensionen auf der Titelseite                                  | ja                   | ⬜                                 | 18      |
 | Trailer aus dem Netz, Serienmelodien                                  | ja (Trailer: Pass)   | 🟡 Trailer-Link und lokale Trailer | 18      |
 
