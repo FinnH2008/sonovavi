@@ -6,6 +6,12 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.18.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **Live-TV und Aufnahmen**: M3U/IPTV und HDHomeRun, Programm aus XMLTV, Einzel- und Serienaufnahmen. Aufnahmen erscheinen in der Bibliothek „Aufnahmen“; wer sie sieht, regeln die Bibliotheksrechte, nicht das Live-TV-Recht. Noch nicht mit echtem Tuner getestet.
+
 ## [0.17.0] - 2027-01-01
 
 ### Hinzugefügt

@@ -128,6 +128,13 @@ function Form({
   const [canEditPlaylists, setEditPlaylists] = useState(
     user?.canEditPlaylists ?? true,
   );
+  // Unberührt folgt das Recht dem Kinderschutz.
+  const [liveTv, setLiveTv] = useState<boolean>();
+  const restricted =
+    maxAge !== null || hideUnrated || blocked.split(',').some((e) => e.trim());
+  const wasRestricted =
+    user !== undefined &&
+    (user.maxAge !== null || user.hideUnrated || user.blockedTags.length > 0);
   const [maxBitrate, setMaxBitrate] = useState(user?.maxBitrate ?? null);
   const [remoteAllowed, setRemoteAllowed] = useState(
     user?.remoteAllowed ?? true,
@@ -153,6 +160,7 @@ function Form({
         canDownload,
         canWatchTogether,
         canEditPlaylists,
+        ...(liveTv !== undefined && { canLiveTv: liveTv }),
         hideUnrated,
         maxBitrate,
         remoteAllowed,
@@ -311,6 +319,17 @@ function Form({
             hint="Eigene Listen anlegen, umsortieren und löschen."
             checked={canEditPlaylists}
             onChange={setEditPlaylists}
+          />
+          <Switch
+            label="Darf Live-TV schauen"
+            hint="Sender ansehen und aufnehmen. Mit Altersgrenze oder Sperren ist es anfangs aus."
+            checked={
+              liveTv ??
+              (user && restricted === wasRestricted
+                ? user.canLiveTv
+                : !restricted)
+            }
+            onChange={setLiveTv}
           />
           <div className="verwaltung-feldgruppe">
             <strong>Altersgrenze</strong>

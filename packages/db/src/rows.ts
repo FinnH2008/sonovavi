@@ -33,6 +33,8 @@ export interface UserRow {
   window_to: number | null;
   can_watch_together: number;
   can_playlists: number;
+  /** null: folgt dem Kinderschutz. */
+  can_livetv: number | null;
   max_bitrate: number | null;
   remote_allowed: number;
   remote_bitrate: number | null;

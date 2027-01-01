@@ -13,6 +13,15 @@ export const mayWatchTogether = (user: UserRow): boolean =>
 export const mayEditPlaylists = (user: UserRow): boolean =>
   user.is_admin === 1 || user.can_playlists === 1;
 
+/** Ohne eigene Angabe bleibt Live-TV bei jeder Art Kinderschutz aus. */
+export const mayWatchLive = (user: UserRow): boolean =>
+  user.is_admin === 1 ||
+  (user.can_livetv === null
+    ? user.max_age === null &&
+      user.hide_unrated === 0 &&
+      user.blocked_tags === null
+    : user.can_livetv === 1);
+
 /** Zugriff von unterwegs; Verwalter dürfen immer, damit sie sich nicht aussperren. */
 export const mayAccessRemotely = (user: UserRow): boolean =>
   user.is_admin === 1 || user.remote_allowed === 1;

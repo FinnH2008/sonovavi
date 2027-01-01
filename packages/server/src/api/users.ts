@@ -46,6 +46,7 @@ const fields = z.object({
     .nullable(),
   canWatchTogether: z.boolean(),
   canEditPlaylists: z.boolean(),
+  canLiveTv: z.boolean(),
   // Darunter bleibt für Bild und Ton zusammen zu wenig.
   maxBitrate: intSchema.min(1_000_000).max(200_000_000).nullable(),
   remoteAllowed: z.boolean(),
@@ -98,6 +99,9 @@ async function toPatch(
     ...(input.canEditPlaylists !== undefined && {
       can_playlists: input.canEditPlaylists ? 1 : 0,
     }),
+    ...(input.canLiveTv !== undefined && {
+      can_livetv: input.canLiveTv ? 1 : 0,
+    }),
     ...(input.maxBitrate !== undefined && {
       max_bitrate: input.maxBitrate,
     }),
@@ -119,6 +123,11 @@ async function toPatch(
     ...(input.subtitleMode && { subtitle_mode: input.subtitleMode }),
   };
 }
+
+const restricted = (user: UserRow) =>
+  user.max_age !== null ||
+  user.hide_unrated === 1 ||
+  user.blocked_tags !== null;
 
 /** Verwalter ohne Passwort stünden jedem im Netz offen. */
 function requireAdminPassword(admin: boolean, hasPassword: boolean): void {
@@ -191,6 +200,13 @@ export function userRoutes(app: FastifyInstance, ctx: AppContext): void {
             : patch.password_hash,
         ),
       );
+    }
+    // Neuer oder aufgehobener Kinderschutz: Live-TV folgt wieder der Vorgabe.
+    if (
+      input.canLiveTv === undefined &&
+      restricted({ ...user, ...patch }) !== restricted(user)
+    ) {
+      patch.can_livetv = null;
     }
     users.update(id, patch);
     if (input.password !== undefined) {

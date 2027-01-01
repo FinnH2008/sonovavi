@@ -35,6 +35,7 @@ const page = (
   lazy(load as () => Promise<{ default: PageComponent }>);
 
 const Player = page(() => import('./player/Player.js'));
+const LiveSender = page(() => import('./pages/LiveSender.js'));
 const Welcome = lazy(() => import('./pages/Anmelden.js'));
 const Setup = lazy(() => import('./pages/Einrichten.js'));
 const Offline = lazy(() => import('./pages/Offline.js'));
@@ -62,6 +63,7 @@ const ROUTES: [
   ['/verbindung', page(() => import('./pages/Verbindung.js'))],
   ['/verbinden', page(() => import('./pages/Verbinden.js'))],
   ['/offline', page(() => import('./pages/Offline.js'))],
+  ['/livetv', page(() => import('./pages/LiveTv.js'))],
   ['/saal', page(() => import('./pages/Saal.js'))],
   ['/saal/:code', page(() => import('./pages/Saal.js'))],
   ['/einstellungen/*', page(() => import('./pages/Einstellungen.js'))],
@@ -213,6 +215,8 @@ function Routes({ path }: { path: string }) {
 
   const playing = matchPath('/abspielen/:id', path);
   if (playing) return <Player {...playing} />;
+  const live = matchPath('/livetv/sender/:id', path);
+  if (live) return <LiveSender {...live} />;
 
   for (const [pattern, View] of ROUTES) {
     const params = matchPath(pattern, path);

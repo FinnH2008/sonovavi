@@ -6,6 +6,7 @@ import { Button } from '../ui/Button.js';
 import Aufgaben from './verwaltung/Aufgaben.js';
 import Betrieb from './verwaltung/Betrieb.js';
 import Dienste from './verwaltung/Dienste.js';
+import LiveTv from './verwaltung/LiveTv.js';
 import Konten from './verwaltung/Konten.js';
 import Mediathek from './verwaltung/Mediathek.js';
 import Medien from './verwaltung/Medien.js';
@@ -24,6 +25,7 @@ const AREAS = [
   { id: 'medien', label: 'Medien', View: Medien },
   { id: 'vorab', label: 'Vorab', View: Vorab },
   { id: 'dienste', label: 'Dienste', View: Dienste },
+  { id: 'livetv', label: 'Live-TV', View: LiveTv },
   { id: 'konten', label: 'Konten', View: Konten },
   { id: 'zugriff', label: 'Zugriff', View: Zugriff },
   { id: 'betrieb', label: 'Betrieb', View: Betrieb },

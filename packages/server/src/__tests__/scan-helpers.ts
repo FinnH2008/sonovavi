@@ -126,6 +126,8 @@ export async function harness(
     trickplay: path.join(data, 'trickplay'),
     transcodes: path.join(data, 'transcodes'),
     versions: path.join(data, 'versions'),
+    live: path.join(data, 'live'),
+    recordings: path.join(data, 'recordings'),
     intro: path.join(data, 'intro'),
     web: path.join(data, 'web'),
   };

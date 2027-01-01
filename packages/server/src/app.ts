@@ -24,6 +24,7 @@ import type { AppContext, LiveSessions } from './context.js';
 import { createEventHub } from './events.js';
 import { createImages } from './images/service.js';
 import { createLimits } from './limits.js';
+import { createLiveTv } from './livetv/service.js';
 import {
   attachSocket,
   registerJellyfin,
@@ -179,6 +180,33 @@ function webApp(app: FastifyInstance, ctx: AppContext): void {
   });
 }
 
+/**
+ * Aufnahmen erscheinen wie alle Titel: Liegt ihr Ordner in keiner Bibliothek,
+ * entsteht dafür eine.
+ */
+async function addRecordingLibrary(
+  ctx: AppContext,
+  folder: string,
+): Promise<void> {
+  try {
+    const within = (root: string) =>
+      !path.relative(root, folder).startsWith('..');
+    const known = ctx.store.libraries
+      .list()
+      .find((library) => library.paths.some(within));
+    const library =
+      known ??
+      ctx.store.libraries.create({
+        name: 'Aufnahmen',
+        kind: 'videos',
+        paths: [folder],
+      });
+    await ctx.library.scan(library.id);
+  } catch (error) {
+    ctx.log.warn({ err: error }, 'Aufnahme nicht eingelesen');
+  }
+}
+
 const offline: LiveSessions = {
   send: () => false,
   isConnected: () => false,
@@ -301,6 +329,11 @@ export async function buildApp(
       }),
     tasks: overrides.tasks ?? createTasks(() => ctx),
     versions: overrides.versions ?? createVersions(base),
+    liveTv:
+      overrides.liveTv ??
+      createLiveTv(base, {
+        recorded: (folder) => void addRecordingLibrary(ctx, folder),
+      }),
   };
 
   await app.register(fastifyCookie);
@@ -343,6 +376,7 @@ export async function buildApp(
       ctx.library.start();
       ctx.tasks.start();
       ctx.versions.start();
+      ctx.liveTv.start();
       discovery = startDiscovery(ctx);
       const address = app.server.address();
       return typeof address === 'object' && address
@@ -358,6 +392,7 @@ export async function buildApp(
         await ctx.tasks.idle();
         await ctx.playback.stop();
         await ctx.versions.stop();
+        await ctx.liveTv.stop();
         ctx.webhooks.stop();
         await ctx.webhooks.idle();
         ctx.store.close();

@@ -41,6 +41,8 @@ export async function setup(
       trickplay: '',
       transcodes,
       versions: path.join(dir, 'versions'),
+      live: '',
+      recordings: '',
       intro: '',
       web: '',
     },

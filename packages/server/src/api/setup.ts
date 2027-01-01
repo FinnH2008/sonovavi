@@ -7,6 +7,7 @@ import {
   ForbiddenError,
   type AppState,
 } from '@sonovavi/core';
+import { mayWatchLive } from '@sonovavi/db';
 import type { Identity, AppContext } from '../context.js';
 import { newPassword, startSession, toApiUser } from './account.js';
 import { checkedPaths, libraryInput, startScan } from './admin.js';
@@ -59,6 +60,11 @@ export function setupRoutes(app: FastifyInstance, ctx: AppContext): void {
             .filter((l) => viewer.libraryIds?.includes(l.id) ?? true)
             .map(({ id, name, kind }) => ({ id, name, kind }))
         : [],
+      liveTv: Boolean(
+        identity &&
+        mayWatchLive(identity.user) &&
+        ctx.store.liveTv.channelCount() > 0,
+      ),
     };
   });
 

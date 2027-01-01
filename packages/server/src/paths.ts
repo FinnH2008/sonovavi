@@ -19,6 +19,8 @@ export function resolvePaths(config: AppConfig): DataPaths {
     trickplay: data('trickplay'),
     transcodes: data('transcodes'),
     versions: data('versions'),
+    live: data('live'),
+    recordings: data('recordings'),
     intro: existsSync(built)
       ? built
       : path.join(WEB_PACKAGE, 'public', 'intro'),

@@ -97,6 +97,8 @@ export interface ApiUser extends ApiProfile {
   watchWindow: { from: number; to: number } | null;
   canWatchTogether: boolean;
   canEditPlaylists: boolean;
+  /** Live-TV und Aufnahmen; Konten mit Kinderschutz erst nach Freigabe. */
+  canLiveTv: boolean;
   /** Höchste Übertragungsrate in Bit je Sekunde; null heißt ohne Grenze. */
   maxBitrate: number | null;
   /** Darf auch von unterwegs zugreifen; Verwalter immer. */
@@ -118,6 +120,8 @@ export interface AppState {
   setupDone: boolean;
   user: ApiUser | null;
   libraries: { id: string; name: string; kind: LibraryKind }[];
+  /** Es gibt Sender und dieses Konto darf sie sehen. */
+  liveTv: boolean;
 }
 
 // Titel ---------------------------------------------------------------------
@@ -1152,4 +1156,89 @@ export interface TransferReport {
   /** Höchstens die ersten 500. */
   unmatched: string[];
   warnings: string[];
+}
+
+// Live-TV -------------------------------------------------------------------
+export type LiveSourceKind = 'm3u' | 'hdhomerun';
+
+/** Nur für die Verwaltung: Adressen können Zugangsdaten enthalten. */
+export interface ApiLiveSource {
+  id: string;
+  name: string;
+  kind: LiveSourceKind;
+  url: string;
+  guideUrl: string | null;
+  /** Gleichzeitige Verbindungen: Wiedergaben und Aufnahmen zusammen. */
+  tuners: number;
+  channels: number;
+  refreshedAt: number | null;
+  error: string | null;
+}
+
+export interface ApiLiveSetup {
+  sources: ApiLiveSource[];
+  recordingsDir: string;
+}
+
+export interface ApiProgram {
+  title: string;
+  subtitle?: string;
+  description?: string;
+  startMs: number;
+  endMs: number;
+}
+
+export interface ApiChannel {
+  id: string;
+  name: string;
+  number: string | null;
+  logo: string | null;
+  group: string | null;
+  now?: ApiProgram;
+  next?: ApiProgram;
+}
+
+export interface ApiGuide {
+  fromMs: number;
+  toMs: number;
+  /** Alle Sender, auch die außerhalb dieser Seite. */
+  total: number;
+  channels: (Omit<ApiChannel, 'now' | 'next'> & { programs: ApiProgram[] })[];
+}
+
+export type RecordingStatus =
+  'scheduled' | 'recording' | 'done' | 'failed' | 'cancelled';
+
+export interface ApiRecording {
+  id: string;
+  channelId: string | null;
+  channelName: string;
+  title: string;
+  subtitle: string | null;
+  startMs: number;
+  endMs: number;
+  status: RecordingStatus;
+  /** Zu dieser Zeit sind alle Tuner schon für frühere Aufträge verplant. */
+  conflict: boolean;
+  error: string | null;
+  fromRule: boolean;
+  /** Darf dieses Konto den Auftrag ändern? */
+  mine: boolean;
+}
+
+export interface ApiRecordingRule {
+  id: string;
+  title: string;
+  /** null: auf jedem Sender. */
+  channelName: string | null;
+  mine: boolean;
+}
+
+export interface ApiRecordings {
+  recordings: ApiRecording[];
+  rules: ApiRecordingRule[];
+}
+
+export interface ApiLiveTicket {
+  url: string;
 }

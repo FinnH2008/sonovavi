@@ -9,6 +9,7 @@ import {
 } from './integrations.js';
 import { openDatabase, type Sqlite } from './connection.js';
 import { createItemRepo, createLibraryRepo } from './items.js';
+import { createLiveTvRepo } from './livetv.js';
 import { createMediaRepo } from './media.js';
 import { createPlaylistRepo } from './playlists.js';
 import { createSettingsRepo, createUserRepo } from './users.js';
@@ -22,6 +23,7 @@ export * from './filters.js';
 export * from './home.js';
 export * from './integrations.js';
 export * from './items.js';
+export * from './livetv.js';
 export * from './media.js';
 export * from './playlists.js';
 export * from './rows.js';
@@ -43,6 +45,7 @@ function buildStore(file: string) {
     home: createHomeRepo(db),
     filters: createFilterRepo(db),
     media: createMediaRepo(db),
+    liveTv: createLiveTvRepo(db),
     apiKeys: createApiKeyRepo(db),
     webhooks: createWebhookRepo(db),
     notices: createNoticeRepo(db),

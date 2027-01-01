@@ -32,6 +32,7 @@ import type {
 } from '@sonovavi/db';
 import type { Tools } from '@sonovavi/media';
 import type { Limits } from './limits.js';
+import type { LiveTvService } from './livetv/service.js';
 import type { VersionService } from './versions/service.js';
 
 /** Alles, was Routen und Dienste gemeinsam brauchen. */
@@ -54,6 +55,7 @@ export interface AppContext {
   tasks: TaskService;
   webhooks: WebhookService;
   versions: VersionService;
+  liveTv: LiveTvService;
 }
 
 /** Meldungen an fremde Dienste. Nichts davon hält den Aufrufer auf. */
@@ -130,6 +132,10 @@ export interface DataPaths {
   transcodes: string;
   /** Vorab umgewandelte Fassungen. */
   versions: string;
+  /** Arbeitsordner der laufenden Live-Wiedergaben. */
+  live: string;
+  /** Vorgabe für Aufnahmen; die Verwaltung kann einen anderen wählen. */
+  recordings: string;
   /** Mitgelieferter Vorspann: intro.mp4 und intro.webm. */
   intro: string;
   web: string;

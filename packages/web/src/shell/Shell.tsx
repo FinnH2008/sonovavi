@@ -44,6 +44,9 @@ export function Shell({ children }: { children: ReactNode }) {
           } as const,
         ]
       : []),
+    ...(state?.liveTv
+      ? [{ to: '/livetv', label: 'Live-TV', icon: 'cast' } as const]
+      : []),
     { to: '/archiv', label: 'Archiv', icon: 'strips' },
     { to: '/abend', label: 'Abend', icon: 'moon' },
   ];
