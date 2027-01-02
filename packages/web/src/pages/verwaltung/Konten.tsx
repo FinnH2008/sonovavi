@@ -6,6 +6,7 @@ import { keys } from '../../lib/queries.js';
 import { useUser } from '../../lib/session.js';
 import { Button } from '../../ui/Button.js';
 import { Certificate } from '../Home.js';
+import Einladungen from './Einladungen.js';
 import { adminKeys, ago, Laden, useLibraries } from './gemeinsam.js';
 import KontoDialog from './KontoDialog.js';
 
@@ -83,6 +84,7 @@ export default function Konten() {
                     {[user.hasPassword && 'Passwort', user.hasPin && 'PIN']
                       .filter(Boolean)
                       .join(' und ') || 'ohne Passwort'}
+                    {user.totpEnabled && ' · Zwei-Faktor'}
                   </p>
                   <p>
                     {seen ? `Zuletzt da ${ago(seen)}` : 'Kein Gerät angemeldet'}
@@ -108,6 +110,7 @@ export default function Konten() {
           })}
         </ul>
       )}
+      <Einladungen libraries={libraries ?? []} />
       <KontoDialog
         target={dialog}
         libraries={libraries ?? []}

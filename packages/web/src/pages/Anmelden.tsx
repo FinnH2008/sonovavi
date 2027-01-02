@@ -2,11 +2,12 @@ import type { ApiProfile, ApiUser } from '@sonovavi/core/browser';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useState, type SubmitEvent } from 'react';
-import { api } from '../lib/api.js';
+import { api, ApiError } from '../lib/api.js';
 import { useBackHandler } from '../lib/focus.js';
 import { applyColors } from '../lib/light.js';
 import { useAppState } from '../lib/session.js';
 import { Button } from '../ui/Button.js';
+import { CodeField } from '../ui/CodeField.js';
 import { Field } from '../ui/controls.js';
 import { Logo } from '../ui/Logo.js';
 import { toastError } from '../ui/toast.js';
@@ -40,6 +41,7 @@ export default function Anmelden() {
   const [lit, setLit] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [needsCode, setNeedsCode] = useState(false);
 
   const litColor =
     lit ?? (chosen && chosen !== 'anderes' ? chosen.color : undefined);
@@ -59,18 +61,32 @@ export default function Anmelden() {
   const close = useCallback(() => {
     setChosen(null);
     setError('');
+    setNeedsCode(false);
     return true;
   }, []);
   useBackHandler(close, chosen !== null);
 
-  const login = async (name: string, password: string) => {
+  const login = async (
+    name: string,
+    password: string,
+    code?: string,
+    profile?: ApiProfile,
+  ) => {
     setBusy(true);
     setError('');
     try {
-      await api.post<ApiUser>('/auth/login', { name, password });
+      await api.post<ApiUser>('/auth/login', {
+        name,
+        password,
+        ...(code && { code }),
+      });
       await reload();
     } catch (failure) {
-      if (chosen === null) toastError(failure);
+      if (failure instanceof ApiError && failure.code === 'totp_required') {
+        // Auch ein Profil ohne Passwort braucht dann das Formular.
+        if (profile) setChosen(profile);
+        setNeedsCode(true);
+      } else if (chosen === null && !profile) toastError(failure);
       else setError(failure instanceof Error ? failure.message : '');
       setBusy(false);
     }
@@ -78,10 +94,11 @@ export default function Anmelden() {
 
   const choose = (profile: ApiProfile) => {
     setError('');
+    setNeedsCode(false);
     if (profile.hasPassword || profile.hasPin) setChosen(profile);
     else {
       setChosen(null);
-      void login(profile.name, '');
+      void login(profile.name, '', undefined, profile);
     }
   };
 
@@ -162,9 +179,10 @@ export default function Anmelden() {
                 profile={chosen === 'anderes' ? undefined : chosen}
                 busy={busy}
                 error={error}
+                needsCode={needsCode}
                 onCancel={close}
-                onSubmit={(name, password) => {
-                  void login(name, password);
+                onSubmit={(name, password, code) => {
+                  void login(name, password, code);
                 }}
               />
             </motion.div>
@@ -180,6 +198,7 @@ export default function Anmelden() {
                   kind="plain"
                   onClick={() => {
                     setError('');
+                    setNeedsCode(false);
                     setChosen('anderes');
                   }}
                 >
@@ -198,20 +217,23 @@ function LoginForm({
   profile,
   busy,
   error,
+  needsCode,
   onSubmit,
   onCancel,
 }: {
   profile: ApiProfile | undefined;
   busy: boolean;
   error: string;
-  onSubmit: (name: string, password: string) => void;
+  needsCode: boolean;
+  onSubmit: (name: string, password: string, code: string) => void;
   onCancel: () => void;
 }) {
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    onSubmit(profile?.name ?? name, password);
+    onSubmit(profile?.name ?? name, password, needsCode ? code : '');
   };
   return (
     <form className="anmelden-form" onSubmit={submit}>
@@ -232,7 +254,7 @@ function LoginForm({
       <Field
         label={secretLabel(profile)}
         hint={profile ? undefined : 'Leer lassen, wenn das Konto keines hat.'}
-        error={error || undefined}
+        error={needsCode ? undefined : error || undefined}
       >
         <input
           type="password"
@@ -245,6 +267,9 @@ function LoginForm({
           }}
         />
       </Field>
+      {needsCode && (
+        <CodeField value={code} onChange={setCode} error={error || undefined} />
+      )}
       <div className="anmelden-knoepfe">
         <Button type="submit" kind="primary" disabled={busy}>
           Anmelden

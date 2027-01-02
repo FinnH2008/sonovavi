@@ -173,9 +173,21 @@ export interface AuthService {
   /**
    * Prüft Name und Passwort mit Sperre nach zu vielen Fehlversuchen (je
    * Adresse und Konto). Konten nur mit PIN verlangen diese, Konten ohne
-   * beides nehmen ein leeres Passwort an.
+   * beides nehmen ein leeres Passwort an. Mit zweitem Faktor braucht es
+   * zusätzlich `code`, sonst TotpRequiredError.
    */
-  login(name: string, password: string, ip: string): Promise<UserRow>;
+  login(
+    name: string,
+    password: string,
+    ip: string,
+    code?: string,
+  ): Promise<UserRow>;
+  hasSecondFactor(userId: string): boolean;
+  /**
+   * Prüft und verbraucht einen Code (App oder Wiederherstellung), mit Sperre
+   * je Konto. Ohne eingeschalteten zweiten Faktor passiert nichts.
+   */
+  secondFactor(userId: string, code: string | undefined): void;
   createSession(input: NewSession): { token: string; session: SessionRow };
   /** Löst ein Token auf und aktualisiert „zuletzt gesehen“ höchstens je Minute. */
   resolve(token: string, ip: string | null): Identity | undefined;
@@ -214,6 +226,10 @@ export interface QuickConnectService {
     >,
   ): QuickConnectRequest;
   bySecret(secret: string): QuickConnectRequest | undefined;
+  /** Wartende Anfrage zum Code; Fehlversuche zählen. */
+  pending(code: string, userId: string): QuickConnectRequest | undefined;
+  /** Verwirft bestätigte, noch nicht eingelöste Anfragen eines Kontos. */
+  forget(userId: string): void;
   /** Liefert die bestätigte Anfrage oder undefined, wenn der Code nicht passt. */
   authorize(code: string, userId: string): QuickConnectRequest | undefined;
   /** Einmaliger Tausch gegen eine Anmeldung; danach ist das Geheimnis verbraucht. */

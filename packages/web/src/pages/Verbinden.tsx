@@ -6,9 +6,10 @@ import {
   type ClipboardEvent,
   type KeyboardEvent,
 } from 'react';
-import { api } from '../lib/api.js';
+import { api, ApiError } from '../lib/api.js';
 import { Page } from '../shell/Shell.js';
 import { Button } from '../ui/Button.js';
+import { CodeField } from '../ui/CodeField.js';
 import { Icon } from '../ui/Icon.js';
 import { toast } from '../ui/toast.js';
 import './verbinden.css';
@@ -27,11 +28,19 @@ export default function Verbinden() {
   const focusBox = (at: number) => {
     boxes.current[Math.max(0, Math.min(LENGTH - 1, at))]?.focus();
   };
+  // Zweiter Faktor: Erst der Server weiß, ob es einen braucht.
+  const [totp, setTotp] = useState('');
+  const [needsTotp, setNeedsTotp] = useState(false);
   const connect = useMutation({
     mutationFn: (code: string) =>
-      api.post<Connected>('/quickconnect', { code }),
-    onError: () => {
-      focusBox(0);
+      api.post<Connected>('/quickconnect', {
+        code,
+        ...(totp && { totp }),
+      }),
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'totp_required')
+        setNeedsTotp(true);
+      else if (!needsTotp) focusBox(0);
     },
   });
 
@@ -98,6 +107,8 @@ export default function Verbinden() {
               onClick={() => {
                 connect.reset();
                 setDigits(EMPTY);
+                setTotp('');
+                setNeedsTotp(false);
               }}
               autoFocus
             >
@@ -158,6 +169,7 @@ export default function Verbinden() {
             <p className="verbinden-fehler" role="alert">
               {connect.error?.message}
             </p>
+            {needsTotp && <CodeField value={totp} onChange={setTotp} />}
             <Button
               type="submit"
               kind="primary"

@@ -6,6 +6,13 @@ Das Format richtet sich nach [Keep a Changelog](https://keepachangelog.com/de/1.
 
 ---
 
+## [0.20.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **Zwei-Faktor-Anmeldung** (freiwillig, je Konto). Jellyfin-Apps melden sich dann per Quick Connect an. Bestehende API-Schlüssel brauchen keinen zweiten Faktor.
+- **Einladungen**: einmal gültiger Link mit Ablauf und voreingestellten Rechten.
+
 ## [0.19.0] - 2027-01-01
 
 ### Hinzugefügt

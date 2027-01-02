@@ -265,3 +265,22 @@ export interface PlaylistEntryRow {
   item_id: string;
   position: number;
 }
+
+export interface TotpRow {
+  user_id: string;
+  secret: string;
+  /** null: noch nicht bestätigt. */
+  enabled_at: number | null;
+  last_step: number;
+}
+
+export interface InviteRow {
+  id: string;
+  token_hash: string;
+  created_by: string;
+  rights: string;
+  created_at: number;
+  expires_at: number;
+  used_at: number | null;
+  used_by: string | null;
+}

@@ -38,7 +38,7 @@ Sonovavi ist das Gegenstück zu [Sonora](https://github.com/FinnH2008/Sonora): S
 
 ## Stand
 
-Sonovavi ist in Version 0.19.0. Bevor du es einrichtest, solltest du wissen:
+Sonovavi ist in Version 0.20.0. Bevor du es einrichtest, solltest du wissen:
 
 - **Es gibt noch kein fertiges Image.** `ghcr.io/finnh2008/sonovavi` entsteht erst durch die CI. Bis dahin baust du selbst, siehe [Schnellstart](#schnellstart).
 - **Die Jellyfin-Schnittstelle** wurde mit der offiziellen Jellyfin-Weboberfläche 12.4 geprüft und gegen den Quelltext von Swiftfin abgeglichen. Auf einem echten Apple TV oder mit anderen Apps wurde sie nicht geprüft. Den Vorspann zeigt Swiftfin nicht, weil es nicht nach Vorfilmen fragt.
@@ -88,6 +88,8 @@ Die Filme der Demo sind erfunden und werden von `pnpm demo` erzeugt. Der Film im
 - Profile mit eigener Farbe, Passwort oder PIN.
 - Altersgrenze und Zugriff auf einzelne Bibliotheken je Konto.
 - Geräte mit einem sechsstelligen Code anmelden (Quick Connect).
+- Zwei-Faktor-Anmeldung mit Authenticator-App (TOTP) und Wiederherstellungscodes, je Konto freiwillig. Jellyfin-Apps melden solche Konten nur über Quick Connect an.
+- Einladungen: ein Link, der einmal und befristet gilt, mit vorgegebenen Rechten.
 
 <a id="schnellstart"></a>
 

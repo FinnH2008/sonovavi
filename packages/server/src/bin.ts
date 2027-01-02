@@ -1,7 +1,14 @@
 #!/usr/bin/env node
 import os from 'node:os';
-import { AppError, loadConfig } from '@sonovavi/core';
+import {
+  AppError,
+  ConfigError,
+  loadConfig,
+  type AppConfig,
+} from '@sonovavi/core';
+import { createStore } from '@sonovavi/db';
 import { buildApp } from './app.js';
+import { resolvePaths } from './paths.js';
 
 const STOP_LIMIT_MS = 8000;
 
@@ -15,8 +22,27 @@ function addresses(host: string, port: number): string[] {
   return [`http://localhost:${port}`, ...found];
 }
 
+/** Notausgang: `sonovavi reset-2fa <Name>`, wenn Handy und Codes weg sind. */
+function resetSecondFactor(config: AppConfig, name: string): void {
+  const store = createStore(resolvePaths(config).database);
+  try {
+    const user = store.users.getByName(name);
+    if (!user) throw new ConfigError(`Das Konto „${name}“ gibt es nicht.`);
+    store.totp.remove(user.id);
+    store.users.deleteSessionsOf(user.id);
+    console.log(`Zwei-Faktor-Anmeldung für „${user.name}“ ist aus.`);
+  } finally {
+    store.close();
+  }
+}
+
 async function main(): Promise<void> {
   const config = loadConfig();
+  const [command, name] = process.argv.slice(2);
+  if (command === 'reset-2fa') {
+    resetSecondFactor(config, name ?? '');
+    return;
+  }
   const server = await buildApp(config);
   const { log } = server.app;
 

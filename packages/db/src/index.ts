@@ -14,6 +14,7 @@ import { createMediaRepo } from './media.js';
 import { createPhotoRepo } from './photos.js';
 import { createPlaylistRepo } from './playlists.js';
 import { createSettingsRepo, createUserRepo } from './users.js';
+import { createInviteRepo, createTotpRepo } from './security.js';
 import { createVersionRepo } from './versions.js';
 import { createWatchRepo } from './watching.js';
 
@@ -38,6 +39,8 @@ function buildStore(file: string) {
   return {
     settings: createSettingsRepo(db),
     users: createUserRepo(db),
+    totp: createTotpRepo(db),
+    invites: createInviteRepo(db),
     libraries: createLibraryRepo(db),
     items: createItemRepo(db),
     photos: createPhotoRepo(db),

@@ -22,7 +22,7 @@ import { idParam, idSchema, intSchema, parse } from './http.js';
 
 export const userName = z.string().trim().min(1).max(40);
 
-const fields = z.object({
+export const fields = z.object({
   name: userName,
   password: newPassword.nullable(),
   pin: pin.nullable(),
@@ -57,9 +57,9 @@ const fields = z.object({
   subtitleMode,
 });
 
-type Changes = Partial<z.output<typeof fields>>;
+export type Changes = Partial<z.output<typeof fields>>;
 
-async function toPatch(
+export async function toPatch(
   ctx: AppContext,
   input: Changes,
 ): Promise<Partial<Omit<UserRow, 'id' | 'created_at'>>> {
@@ -157,7 +157,11 @@ export function userRoutes(app: FastifyInstance, ctx: AppContext): void {
 
   app.get('/api/admin/users', (request): ApiUser[] => {
     ctx.auth.requireAdmin(request);
-    return users.list().map(toApiUser);
+    const protectedBy = ctx.store.totp.enabledUsers();
+    return users.list().map((user) => ({
+      ...toApiUser(user),
+      totpEnabled: protectedBy.has(user.id),
+    }));
   });
 
   app.post('/api/admin/users', async (request) => {

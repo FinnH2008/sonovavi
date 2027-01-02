@@ -66,6 +66,8 @@ export const newPassword = password.refine((value) => value.length >= 8, {
   params: { shown: true },
 });
 export const pin = z.string().regex(/^\d{4,8}$/);
+/** Code aus der Authenticator-App oder ein Wiederherstellungscode. */
+export const otp = z.string().trim().max(40);
 export const subtitleMode = z.enum(['off', 'smart', 'always', 'forced']);
 
 export function preferencesOf(user: UserRow): Preferences {
@@ -175,6 +177,7 @@ export function startSession(
 const credentials = z.object({
   name: z.string().trim().min(1).max(100),
   password: password.default(''),
+  code: otp.optional(),
 });
 
 function authRoutes(app: FastifyInstance, ctx: AppContext): void {
@@ -192,7 +195,12 @@ function authRoutes(app: FastifyInstance, ctx: AppContext): void {
 
   app.post('/api/auth/login', async (request, reply) => {
     const input = parse(credentials, request.body);
-    const user = await ctx.auth.login(input.name, input.password, request.ip);
+    const user = await ctx.auth.login(
+      input.name,
+      input.password,
+      request.ip,
+      input.code,
+    );
     return startSession(ctx, request, reply, user);
   });
 
@@ -203,6 +211,7 @@ function authRoutes(app: FastifyInstance, ctx: AppContext): void {
         userId: idSchema,
         pin: pin.optional(),
         password: password.optional(),
+        code: otp.optional(),
       }),
       request.body,
     );
@@ -217,11 +226,19 @@ function authRoutes(app: FastifyInstance, ctx: AppContext): void {
           throw new AuthError('Die PIN stimmt nicht.');
         }
         pins.clear(key);
+        ctx.auth.secondFactor(target.id, input.code);
       } else if (input.password !== undefined && target.password_hash) {
-        await ctx.auth.login(target.name, input.password, request.ip);
+        await ctx.auth.login(
+          target.name,
+          input.password,
+          request.ip,
+          input.code,
+        );
       } else {
         throw new AuthError('Für dieses Konto braucht es PIN oder Passwort.');
       }
+    } else {
+      ctx.auth.secondFactor(target.id, input.code);
     }
     // Vor dem Abmelden prüfen, sonst stünde man ohne Anmeldung da.
     ctx.auth.admit(target, request);
@@ -345,19 +362,23 @@ function deviceRoutes(app: FastifyInstance, ctx: AppContext): void {
 
   app.post('/api/quickconnect', (request) => {
     const { user } = ctx.auth.requireUser(request);
-    const { code } = parse(
+    const { code, totp } = parse(
       z.object({
         code: z
           .string()
           .trim()
           .regex(/^\d{6}$/),
+        totp: otp.optional(),
       }),
       request.body,
     );
+    const missing = new NotFoundError('Zu diesem Code wartet kein Gerät.');
+    // Erst nachsehen, damit ein Vertipper keinen Code der App verbraucht.
+    if (!ctx.auth.quickConnect.pending(code, user.id)) throw missing;
+    // Ein neues Gerät ist eine neue Anmeldung und braucht den zweiten Faktor.
+    ctx.auth.secondFactor(user.id, totp);
     const found = ctx.auth.quickConnect.authorize(code, user.id);
-    if (!found) {
-      throw new NotFoundError('Zu diesem Code wartet kein Gerät.');
-    }
+    if (!found) throw missing;
     return { client: found.client, deviceName: found.deviceName };
   });
 }

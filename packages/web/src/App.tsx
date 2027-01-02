@@ -37,6 +37,7 @@ const page = (
 const Player = page(() => import('./player/Player.js'));
 const LiveSender = page(() => import('./pages/LiveSender.js'));
 const Welcome = lazy(() => import('./pages/Anmelden.js'));
+const Invitation = lazy(() => import('./pages/Einladung.js'));
 const Setup = lazy(() => import('./pages/Einrichten.js'));
 const Offline = lazy(() => import('./pages/Offline.js'));
 
@@ -158,6 +159,8 @@ export function App() {
       <Suspense fallback={null}>
         {!state.setupDone ? (
           <Setup />
+        ) : path === '/einladung' ? (
+          <Invitation />
         ) : !user ? (
           <Welcome />
         ) : (

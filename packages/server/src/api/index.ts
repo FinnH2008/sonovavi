@@ -17,6 +17,7 @@ import { filterRoutes } from './filters.js';
 import { historyRoutes } from './history.js';
 import { homeRoutes } from './home.js';
 import { integrationRoutes } from './integrations.js';
+import { inviteRoutes } from './invites.js';
 import { itemListRoutes } from './items.js';
 import { liveTvRoutes } from './livetv.js';
 import { logRoutes } from './log.js';
@@ -31,6 +32,7 @@ import { setupRoutes } from './setup.js';
 import { streamRoutes } from './stream.js';
 import { taskRoutes } from './tasks.js';
 import { transferRoutes } from './transfer.js';
+import { twoFactorRoutes } from './twofactor.js';
 import { userRoutes } from './users.js';
 import { versionRoutes } from './versions.js';
 
@@ -63,6 +65,8 @@ export function registerApi(app: FastifyInstance, ctx: AppContext): void {
     noticeRoutes,
     mediaRoutes,
     userRoutes,
+    twoFactorRoutes,
+    inviteRoutes,
     providerRoutes,
     versionRoutes,
     liveTvRoutes,

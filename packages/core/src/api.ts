@@ -110,6 +110,63 @@ export interface ApiUser extends ApiProfile {
   /** smart: Untertitel nur, wenn der Ton in einer fremden Sprache läuft. */
   subtitleMode: SubtitleMode;
   preferences: Preferences;
+  /** Nur in der Kontenliste der Verwaltung. */
+  totpEnabled?: boolean;
+}
+
+/** GET /api/me/totp */
+export interface ApiTotpStatus {
+  enabled: boolean;
+  /** Noch unbenutzte Wiederherstellungscodes. */
+  recoveryLeft: number;
+}
+
+/** POST /api/me/totp/setup */
+export interface ApiTotpSetup {
+  /** Base32, zum Abtippen. */
+  secret: string;
+  /** otpauth://-Adresse für Authenticator-Apps. */
+  uri: string;
+}
+
+/** Nur direkt nach dem Erzeugen lesbar. */
+export interface ApiRecoveryCodes {
+  recoveryCodes: string[];
+}
+
+/** Rechte, die eine Einladung vorgibt; die Verwaltung gehört nie dazu. */
+export type InviteRights = Partial<
+  Pick<
+    ApiUser,
+    | 'canDownload'
+    | 'maxAge'
+    | 'libraryIds'
+    | 'blockedTags'
+    | 'hideUnrated'
+    | 'dailyMinutes'
+    | 'watchWindow'
+    | 'canWatchTogether'
+    | 'canEditPlaylists'
+    | 'canLiveTv'
+    | 'maxBitrate'
+    | 'remoteAllowed'
+    | 'remoteBitrate'
+  >
+>;
+
+export interface ApiInvite {
+  id: string;
+  createdAt: number;
+  expiresAt: number;
+  usedAt: number | null;
+  /** Name des entstandenen Kontos. */
+  usedBy: string | null;
+  rights: InviteRights;
+}
+
+/** POST /api/admin/invites: Das Token gibt es nur dieses eine Mal. */
+export interface ApiInviteCreated extends ApiInvite {
+  token: string;
 }
 
 /** GET /api/state */

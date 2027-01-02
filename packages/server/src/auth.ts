@@ -11,6 +11,7 @@ import {
   ForbiddenError,
   RateLimitError,
   stableId,
+  TotpRequiredError,
   type AppConfig,
 } from '@sonovavi/core';
 import {
@@ -26,6 +27,7 @@ import type {
   QuickConnectService,
 } from './context.js';
 import { isRemote } from './network.js';
+import { recoveryHash, totpStep } from './totp.js';
 
 export const SESSION_COOKIE = 'sonovavi_session';
 
@@ -120,6 +122,15 @@ function createQuickConnect(): QuickConnectService {
       if (request.createdAt < from) open.delete(secret);
     }
   };
+  const pending = (code: string, userId: string) => {
+    prune();
+    guesses.check(userId);
+    const request = [...open.values()].find(
+      (entry) => entry.code === code && !entry.userId,
+    );
+    if (!request) guesses.fail(userId);
+    return request;
+  };
   return {
     initiate(input) {
       prune();
@@ -145,18 +156,16 @@ function createQuickConnect(): QuickConnectService {
       prune();
       return open.get(secret);
     },
+    pending,
     authorize(code, userId) {
-      prune();
-      guesses.check(userId);
-      const request = [...open.values()].find(
-        (entry) => entry.code === code && !entry.userId,
-      );
-      if (!request) {
-        guesses.fail(userId);
-        return undefined;
-      }
-      request.userId = userId;
+      const request = pending(code, userId);
+      if (request) request.userId = userId;
       return request;
+    },
+    forget(userId) {
+      for (const [secret, request] of open) {
+        if (request.userId === userId) open.delete(secret);
+      }
     },
     redeem(secret) {
       prune();
@@ -185,7 +194,7 @@ export function bearerToken(request: FastifyRequest): string | undefined {
 const NEVER = /^\/api\/admin\/(api-keys|webhooks|restore|backups\/)/;
 /** Nur lesen: alles, womit sich ein Schlüssel dauerhaften Zugang verschüfe. */
 const NO_WRITE =
-  /^\/(api\/(auth|me|quickconnect|devices|setup|admin\/users)|quickconnect)(\/|$)/;
+  /^\/(api\/(auth|me|quickconnect|devices|setup|admin\/(users|invites))|quickconnect)(\/|$)/;
 const READING = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 function libraryList(raw: string | null): string[] | null {
@@ -206,6 +215,9 @@ export function createAuthService(deps: {
 }): AuthService {
   const { store, config } = deps;
   const attempts = createAttemptLimiter();
+  // Je Konto, nicht je Adresse: Sechs Ziffern dürfen nicht durch Wechseln der
+  // Adresse zu erraten sein.
+  const codes = createAttemptLimiter();
   const identities = new WeakMap<FastifyRequest, Identity>();
   /** Für unbekannte Konten, damit die Antwort gleich lange dauert. */
   let decoy: Promise<string> | undefined;
@@ -249,6 +261,24 @@ export function createAuthService(deps: {
         remote_ip: null,
       },
     };
+  }
+
+  const hasSecondFactor = (userId: string) =>
+    Boolean(store.totp.get(userId)?.enabled_at);
+
+  function secondFactor(userId: string, code: string | undefined): void {
+    const totp = store.totp.get(userId);
+    if (!totp?.enabled_at) return;
+    if (!code?.trim()) throw new TotpRequiredError();
+    codes.check(userId);
+    codes.fail(userId);
+    const step = totpStep(totp.secret, code);
+    const ok =
+      step === undefined
+        ? store.totp.useRecoveryCode(userId, recoveryHash(code))
+        : store.totp.useStep(userId, step);
+    if (!ok) throw new AuthError('Der Code stimmt nicht.');
+    codes.clear(userId);
   }
 
   function admit(user: UserRow, request: FastifyRequest): void {
@@ -323,7 +353,9 @@ export function createAuthService(deps: {
       if (!identity.user.is_admin) throw new ForbiddenError();
       return identity;
     },
-    async login(name, password, ip) {
+    hasSecondFactor,
+    secondFactor,
+    async login(name, password, ip, code) {
       const key = `${ip}|${name.trim().toLowerCase()}`;
       attempts.check(key);
       // Vor dem Warten zählen, sonst rutschen gleichzeitige Versuche durch.
@@ -339,6 +371,7 @@ export function createAuthService(deps: {
         throw new AuthError('Name oder Passwort stimmen nicht.');
       }
       attempts.clear(key);
+      secondFactor(user.id, code);
       return user;
     },
     createSession(input) {

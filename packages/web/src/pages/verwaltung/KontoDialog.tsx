@@ -477,6 +477,28 @@ function Form({
         </>
       )}
 
+      {user?.totpEnabled && user.id !== me.id && (
+        <div className="verwaltung-feldgruppe">
+          <strong>Zwei-Faktor-Anmeldung</strong>
+          <p className="verwaltung-leise">
+            Zurücksetzen, wenn Handy und Wiederherstellungscodes weg sind. Das
+            meldet alle Geräte des Kontos ab.
+          </p>
+          <Button
+            kind="danger"
+            onClick={() => {
+              void api.delete(`/admin/users/${user.id}/totp`).then(() => {
+                toast('Zwei-Faktor-Anmeldung zurückgesetzt.');
+                onChanged();
+                onClose();
+              }, toastError);
+            }}
+          >
+            Zurücksetzen
+          </Button>
+        </div>
+      )}
+
       <div className="dialog-knoepfe">
         {user && user.id !== me.id && (
           <Button

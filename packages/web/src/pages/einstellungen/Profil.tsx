@@ -2,7 +2,7 @@ import type { ApiProfile } from '@sonovavi/core/browser';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { clearOffline, syncProgress } from '../../lib/offline.js';
-import { api } from '../../lib/api.js';
+import { api, ApiError } from '../../lib/api.js';
 import { navigate } from '../../lib/router.js';
 import { useUser } from '../../lib/session.js';
 import { Button } from '../../ui/Button.js';
@@ -10,6 +10,8 @@ import { Dialog, Field } from '../../ui/controls.js';
 import { Icon } from '../../ui/Icon.js';
 import { toast, toastError } from '../../ui/toast.js';
 import { Profilbild } from './Profilbild.js';
+import { ZweiFaktor } from './ZweiFaktor.js';
+import { CodeField } from '../../ui/CodeField.js';
 import { useReloadSession, useSaveMe } from './sitzung.js';
 
 const COLORS = [
@@ -99,6 +101,7 @@ export function Profil() {
             {user.hasPin ? 'Ändern' : 'Festlegen'}
           </Button>
         </div>
+        <ZweiFaktor />
       </section>
 
       <section>
@@ -385,6 +388,8 @@ function SwitchProfile({ onDone }: { onDone: () => void }) {
   });
   const [target, setTarget] = useState<ApiProfile>();
   const [secret, setSecret] = useState('');
+  const [code, setCode] = useState('');
+  const [needsCode, setNeedsCode] = useState(false);
   const [error, setError] = useState('');
   const others = profiles.data?.filter((profile) => profile.id !== user.id);
 
@@ -395,12 +400,16 @@ function SwitchProfile({ onDone }: { onDone: () => void }) {
         userId: profile.id,
         ...(value !== undefined &&
           (profile.hasPin ? { pin: value } : { password: value })),
+        ...(needsCode && { code }),
       });
       onDone();
       navigate('/', { replace: true, instant: true });
       await reload();
     } catch (failure) {
-      if (value === undefined) toastError(failure);
+      if (failure instanceof ApiError && failure.code === 'totp_required') {
+        setTarget(profile);
+        setNeedsCode(true);
+      } else if (value === undefined && !needsCode) toastError(failure);
       else setError(failure instanceof Error ? failure.message : '');
     }
   };
@@ -412,12 +421,16 @@ function SwitchProfile({ onDone }: { onDone: () => void }) {
         className="einstellungen-form"
         onSubmit={(event) => {
           event.preventDefault();
-          void change(target, secret);
+          // Konten ohne PIN und Passwort schicken nur den Code.
+          void change(
+            target,
+            target.hasPin || target.hasPassword ? secret : undefined,
+          );
         }}
       >
         <Field
           label={`${target.hasPin ? 'PIN' : 'Passwort'} von ${target.name}`}
-          error={error || undefined}
+          error={needsCode ? undefined : error || undefined}
         >
           <input
             type="password"
@@ -435,11 +448,20 @@ function SwitchProfile({ onDone }: { onDone: () => void }) {
             }}
           />
         </Field>
+        {needsCode && (
+          <CodeField
+            value={code}
+            onChange={setCode}
+            error={error || undefined}
+          />
+        )}
         <div className="dialog-knoepfe">
           <Button
             kind="plain"
             onClick={() => {
               setTarget(undefined);
+              setCode('');
+              setNeedsCode(false);
               setSecret('');
               setError('');
             }}

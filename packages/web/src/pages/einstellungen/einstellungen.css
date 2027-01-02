@@ -366,3 +366,18 @@
     grid-template-columns: 112px minmax(0, 1fr);
   }
 }
+
+.einstellungen-schluessel,
+.einstellungen-codes {
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.einstellungen-codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 6px 20px;
+}

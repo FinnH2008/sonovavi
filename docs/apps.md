@@ -42,6 +42,12 @@ Auf dem Bildschirm „Mit Server verbinden“ hast du zwei Wege:
 
 Das Gerät ist dann mit dem Konto angemeldet, mit dem du den Code eingegeben hast.
 
+## Konten mit Zwei-Faktor-Anmeldung
+
+Jellyfin-Apps können keinen Code abfragen. Für solche Konten lehnt der Server Name und Passwort in Apps deshalb ab: Nimm „Quick Connect“ und bestätige den sechsstelligen Code in der Web-App unter „Gerät verbinden“, zusammen mit dem Code aus deiner Authenticator-App. Beim Einschalten werden alle anderen Geräte abgemeldet.
+
+Handy weg? Ein Wiederherstellungscode geht überall, wo der App-Code gefragt wird. Sonst setzt die Verwaltung den zweiten Faktor unter „Konten“ zurück. Sperrt sich die einzige Verwaltung aus, hilft auf dem Server `node packages/server/dist/bin.js reset-2fa <Name>` (mit Docker per `docker compose exec`). API-Schlüssel gelten unabhängig vom zweiten Faktor. Die Geheimnisse liegen in der Datenbank, also auch in ihren Sicherungen.
+
 ## Andere Apps
 
 Apps wie „Jellyfin for Android TV“ oder „Jellyfin“ für Android sollten sich genauso verbinden lassen: Serveradresse eingeben, dann mit Name und Passwort oder Quick Connect anmelden. Ausprobiert wurde das nicht.

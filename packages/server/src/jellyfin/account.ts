@@ -7,8 +7,10 @@ import type {
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   AuthError,
+  ForbiddenError,
   normalizeLanguage,
   NotFoundError,
+  TotpRequiredError,
   ValidationError,
 } from '@sonovavi/core';
 import { mayAccessRemotely, type UserRow } from '@sonovavi/db';
@@ -89,11 +91,21 @@ export function accountRoutes(app: FastifyInstance, ctx: AppContext): void {
     const body = bodyOf(request);
     const name = String(body.username ?? '');
     if (!name) throw new ValidationError('Es fehlt der Name.');
-    const user = await ctx.auth.login(
-      name,
-      String(body.pw ?? body.password ?? ''),
-      request.ip,
-    );
+    // Jellyfin-Apps haben kein Feld für einen Code. Statt ihn ans Passwort
+    // anzuhängen, geht es für solche Konten nur über Quick Connect.
+    let user: UserRow;
+    try {
+      user = await ctx.auth.login(
+        name,
+        String(body.pw ?? body.password ?? ''),
+        request.ip,
+      );
+    } catch (error) {
+      if (!(error instanceof TotpRequiredError)) throw error;
+      throw new TotpRequiredError(
+        'Dieses Konto nutzt die Zwei-Faktor-Anmeldung. Melde dich in der App mit „Quick Connect“ an und bestätige den Code in der Web-App.',
+      );
+    }
     return signIn(request, user, device(request));
   });
   app.post('/Users/AuthenticateWithQuickConnect', open, (request) => {
@@ -138,6 +150,13 @@ export function accountRoutes(app: FastifyInstance, ctx: AppContext): void {
   });
   app.post('/QuickConnect/Authorize', (request, reply) => {
     const { user } = subjectOf(ctx, request);
+    // Hier ließe sich kein Code abfragen; das gilt auch, wenn die Verwaltung
+    // im Namen eines anderen Kontos bestätigen will.
+    if (ctx.auth.hasSecondFactor(user.id)) {
+      throw new ForbiddenError(
+        'Bei Zwei-Faktor-Anmeldung bestätigst du den Code in der Web-App.',
+      );
+    }
     const ok = ctx.auth.quickConnect.authorize(
       queryOf(request).str('code') ?? '',
       user.id,

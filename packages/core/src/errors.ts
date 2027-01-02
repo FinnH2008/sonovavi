@@ -26,6 +26,12 @@ export class AuthError extends AppError {
     super('auth', message, 401);
   }
 }
+/** Name und Geheimnis stimmen, es fehlt der Code des zweiten Faktors. */
+export class TotpRequiredError extends AppError {
+  constructor(message = 'Gib den Code aus deiner Authenticator-App ein.') {
+    super('totp_required', message, 401);
+  }
+}
 export class ForbiddenError extends AppError {
   constructor(message = 'Dafür fehlt dir das Recht.') {
     super('forbidden', message, 403);
